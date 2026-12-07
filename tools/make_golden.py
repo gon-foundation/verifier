@@ -252,4 +252,5 @@ def main():
     for v in vectors:
         e = v["expected"]
         print(f"  {v['name']:40s} -> {str(e['final_epistemic_state']):26s} {e['status']}")
-main()
+if __name__ == "__main__":
+    main()

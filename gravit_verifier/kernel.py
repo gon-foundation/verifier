@@ -46,6 +46,7 @@ from __future__ import annotations
 import decimal
 import hashlib
 import json
+import re
 import math
 from dataclasses import dataclass, field
 from enum import Enum
@@ -160,6 +161,10 @@ class DecisionRecord:
     excluded_evidence: List[Dict[str, str]] = field(default_factory=list)  # CANON-SIG-011
     registry_digest: Optional[str] = None  # SHA-256 of the verifier registry used, if any
     trust_root_digest: Optional[str] = None  # SHA-256 of the trust root that accepted it
+    # GEVP-14 re-evaluation (CANON-NSD-007): decision_id of the earlier decision on the
+    # same artifact that this one replaces. Omitted from the record when absent, so
+    # records without it, and their decision_ids, are unchanged.
+    supersedes: Optional[str] = None
 
     def __post_init__(self) -> None:
         if not self.decision_id:
@@ -189,10 +194,30 @@ class DecisionRecord:
             "excluded_evidence": self.excluded_evidence,
             "registry_digest": self.registry_digest,
             "trust_root_digest": self.trust_root_digest,
+            **({"supersedes": self.supersedes} if self.supersedes is not None else {}),
         }
 
     def to_json(self, indent: Optional[int] = 2) -> str:
         return json.dumps(self.to_dict(), indent=indent, ensure_ascii=False)
+
+
+_DECISION_ID = re.compile(r"^[0-9a-f]{16}$")
+SUPERSEDES_IGNORED = "supersedes ignored: not a decision_id (16 lowercase hex)"
+
+
+def apply_supersedes(record: "DecisionRecord", context: Dict[str, Any]) -> "DecisionRecord":
+    """GEVP-14 re-evaluation: if the context names the decision_id this decision
+    replaces, record it and recompute decision_id. A malformed value is not
+    recorded; the reason says so. Without the key the record is unchanged."""
+    if "supersedes" not in context:
+        return record
+    value = context["supersedes"]
+    if isinstance(value, str) and _DECISION_ID.match(value):
+        record.supersedes = value
+    else:
+        record.reason = f"{record.reason}; {SUPERSEDES_IGNORED}"
+    record.decision_id = record.content_id()
+    return record
 
 
 def canonical_json(value: Any) -> str:
@@ -775,9 +800,10 @@ class VerifierKernel:
             constraint_results[rid] = result
             gevp_results[rid] = {"metrics": {"constraint_ok": result.get("ok"), **result.get("metrics", {})}}
 
-        return self.composer.compose(
+        record = self.composer.compose(
             state_gates, constraints, request, gevp_results, classifications, constraint_results,
             excluded_evidence=excluded,
             registry_digest=self.verifier_registry.digest if self.verifier_registry else None,
             trust_root_digest=self.verifier_registry.trust_root_digest if self.verifier_registry else None,
         )
+        return apply_supersedes(record, request.context)

@@ -146,10 +146,13 @@ print(decision.final_epistemic_state, decision.status)
 
 ## Known open work (not finalized here)
 
-- `CANON-NSD-007` is a re-verification-over-time invariant; this kernel is
-  stateless per call and only records it as informative. A production
-  deployment needs a scheduler that re-runs `verify()` per `artifact_id`
-  and emits an explicit transition when evidence expires.
+- `CANON-NSD-007` is a re-verification-over-time invariant. The kernel is
+  stateless per call; a deployment decides *when* to re-run `verify()` for an
+  `artifact_id` (evidence expired, key revoked, new registry). Since GEVP-14 the
+  new decision names the one it replaces: put the earlier `decision_id` in
+  `context.supersedes` and the record carries `supersedes`
+  ([docs/re-evaluation.md](docs/re-evaluation.md)). The scheduler itself is not
+  part of this repository.
 - `CANON-FRS-005` checks a real Freshness Bound only when the caller puts
   `evaluation_time` and `freshness_max_age_seconds` in the context; the
   right maximum age is domain-specific, so there is no built-in default.
