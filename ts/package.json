@@ -7,7 +7,7 @@
   "type": "module",
   "engines": { "node": ">=22.18" },
   "scripts": {
-    "test": "node --test test/",
+    "test": "node --test test/golden.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
