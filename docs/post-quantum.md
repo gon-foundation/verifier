@@ -84,39 +84,46 @@ Parameter sets (sizes from FIPS 204/205):
 | Phase | Content | Depends on |
 |---|---|---|
 | P0 | honest status on the website | done 7 Dec 2026 |
-| P1 | code in Python and Rust, test keys, vectors H-001 to H-010 | approval of this document |
+| P1 | code in Python and Rust, test keys, vectors H-001 to H-011 | done 7 Dec 2026; not used by the kernel yet |
 | P2 | second root key ceremony with hybrid key pairs (D1) | P1 |
 | P3 | hosted service: hybrid receipts, SLH-DSA log roots | P1 |
 | P4 | TLS with ML-KEM | hosting provider |
 | P5 | GEVP-13 section "Hybrid Signature Profile" | P1 |
 
-## 8. Test vectors (planned)
+## 8. Test vectors (P1, `tests/golden/hybrid_vectors.json`)
 
 | ID | Case | Expected |
 |---|---|---|
 | H-001 | both signatures valid | admitted |
-| H-002 | ML-DSA missing in hybrid mode | excluded `missing_signature_mldsa` |
+| H-002 | ML-DSA missing | excluded `missing_signature_mldsa` |
 | H-003 | ML-DSA altered | excluded `bad_signature_mldsa` |
 | H-004 | Ed25519 altered, ML-DSA valid | excluded `bad_signature` |
-| H-005 | both valid but over different messages | excluded |
-| H-006 | v1 signature presented as v2 | excluded |
-| H-007 | registry: root with only one of its two signatures | root not counted |
-| H-008 | registry: 3 hybrid roots valid | accepted |
+| H-005 | both valid but over different messages | excluded `bad_signature_mldsa` |
+| H-006 | both signatures over the v1 message | excluded `bad_signature` |
+| H-007 | registry: root with only one of its two signatures valid | root not counted; threshold not met |
+| H-008 | registry: 2 hybrid roots valid, threshold 2 | accepted |
 | H-009 | log root SLH-DSA valid | sealed |
-| H-010 | log root SLH-DSA altered | rejected |
+| H-010 | log root SLH-DSA altered | `bad_signature_slhdsa` |
+| H-011 | ML-DSA signed with a non-empty context string | excluded `bad_signature_mldsa` |
 
-Plus the official NIST ACVP vectors for ML-DSA and SLH-DSA, and RFC 8032 for Ed25519.
+Python (`tests/test_hybrid.py`) and Rust (`rust/tests/hybrid.rs`, `cargo test --features pq`)
+replay the same file in CI. The libraries were also checked against the official NIST
+ACVP sigVer vectors (`tools/acvp_check.py`, report `reports/pq-p1-2026-12-07.md`).
 
-## 9. Libraries (to be confirmed before P1)
+## 9. Libraries (P1)
 
-- Rust: RustCrypto `ml-dsa` and `slh-dsa` crates (exist; independent audit status to check).
-- Python: `liboqs-python` (Open Quantum Safe) or `cryptography` if its release supports
-  ML-DSA at P1 time.
-- Not used: unknown or unmaintained packages.
+| Use | Python | Rust |
+|---|---|---|
+| ML-DSA-65 | `cryptography` >= 51 | RustCrypto `ml-dsa` 0.1.2 |
+| SLH-DSA-SHA2-128s | `SLH-DSA` 0.2.5 (pure Python, LGPL-3.0, optional dependency) | RustCrypto `slh-dsa` 0.2.0 |
+
+Both are optional: `pip install "gravit-verifier[pq]"`, `cargo test --features pq`.
+No library listed here has had an independent audit for this use; that belongs to A2.
 
 ## 10. Not claimed
 
-- No post-quantum protection exists in Gravit today.
+- No post-quantum protection is in use in Gravit today. The P1 code is tested but not
+  wired into the kernel, the registry in use or the hosted service.
 - Hybrid signatures protect who signed; they do not make evidence content true.
 
 ## 11. Decisions (7 December 2026)

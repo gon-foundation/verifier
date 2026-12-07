@@ -254,8 +254,9 @@ class VerifierRegistry:
         return cls.from_bytes(path.read_bytes(), sig_path.read_text(encoding="utf-8"), trust_root)
 
 
-def signing_message(artifact_id: str, record: Any) -> bytes:
-    """The exact bytes a verifier signs. Raises MalformedRecord."""
+def signing_message(artifact_id: str, record: Any, domain: str = SIGNING_DOMAIN) -> bytes:
+    """The exact bytes a verifier signs. Raises MalformedRecord.
+    `domain` is the first line; the hybrid profile (hybrid.py) uses "gravit-evidence-v2"."""
     text_fields = [
         artifact_id,
         record.record_id,
@@ -284,7 +285,7 @@ def signing_message(artifact_id: str, record: Any) -> bytes:
         raise MalformedRecord("result must be true, false or null")
 
     lines = [
-        SIGNING_DOMAIN,
+        domain,
         artifact_id,
         record.record_id,
         theta_text,

@@ -12,6 +12,9 @@ use sha2::{Digest, Sha256};
 use sha3::Sha3_256;
 use std::collections::{HashMap, HashSet};
 
+#[cfg(feature = "pq")]
+pub mod hybrid;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Epistemic {
     Raw,
@@ -167,7 +170,7 @@ pub struct TrustRoot {
 
 /// Validated `[{key_id, public_key, ...}]`: canonical base64 of 32 bytes,
 /// key_id derived from the key, no duplicates. Mirrors `_public_key_entries`.
-fn public_key_entries<'a>(entries: &'a Value, what: &str) -> Result<Vec<(String, [u8; 32], &'a Value)>, String> {
+pub(crate) fn public_key_entries<'a>(entries: &'a Value, what: &str) -> Result<Vec<(String, [u8; 32], &'a Value)>, String> {
     let list = entries.as_array().ok_or(format!("'{}' must be a list", what))?;
     let mut out = Vec::new();
     let mut seen_ids: HashSet<String> = HashSet::new();
@@ -194,13 +197,13 @@ fn public_key_entries<'a>(entries: &'a Value, what: &str) -> Result<Vec<(String,
 }
 
 /// Like Python, a key that is not a valid curve point never verifies.
-fn verify_ed25519(public_key: &[u8; 32], signature: &[u8; 64], message: &[u8]) -> bool {
+pub(crate) fn verify_ed25519(public_key: &[u8; 32], signature: &[u8; 64], message: &[u8]) -> bool {
     VerifyingKey::from_bytes(public_key)
         .map(|vk| vk.verify(message, &Signature::from_bytes(signature)).is_ok())
         .unwrap_or(false)
 }
 
-fn parse_json(data: &[u8], what: &str) -> Result<Value, String> {
+pub(crate) fn parse_json(data: &[u8], what: &str) -> Result<Value, String> {
     serde_json::from_slice(data).map_err(|e| format!("{} is not valid JSON: {}", what, e))
 }
 
@@ -265,12 +268,12 @@ pub fn verify_registry_signatures(data: &[u8], signatures: &str, root: &TrustRoo
     Ok(out)
 }
 
-fn sha256_hex(data: &[u8]) -> String {
+pub(crate) fn sha256_hex(data: &[u8]) -> String {
     Sha256::digest(data).iter().map(|b| format!("{:02x}", b)).collect()
 }
 
 /// Standard base64 with padding; None unless `s` is its canonical encoding.
-fn b64decode_strict(s: &str) -> Option<Vec<u8>> {
+pub(crate) fn b64decode_strict(s: &str) -> Option<Vec<u8>> {
     let raw = B64.decode(s).ok()?;
     if B64.encode(&raw) == s { Some(raw) } else { None }
 }
@@ -300,6 +303,11 @@ impl Registry {
 
 /// The exact bytes a verifier signs; None if the Record is malformed.
 pub fn signing_message(artifact_id: &str, e: &Evidence) -> Option<Vec<u8>> {
+    signing_message_with_domain("gravit-evidence-v1", artifact_id, e)
+}
+
+/// `signing_message` with another first line; the hybrid profile uses "gravit-evidence-v2".
+pub fn signing_message_with_domain(domain: &str, artifact_id: &str, e: &Evidence) -> Option<Vec<u8>> {
     let text = [artifact_id, &e.record_id, &e.timestamp, &e.provenance, &e.integrity_hash];
     if text.iter().any(|s| s.contains('\n') || s.contains('\r')) {
         return None;
@@ -318,7 +326,7 @@ pub fn signing_message(artifact_id: &str, e: &Evidence) -> Option<Vec<u8>> {
         _ => return None,
     };
     let lines = [
-        "gravit-evidence-v1", artifact_id, &e.record_id, &theta, result,
+        domain, artifact_id, &e.record_id, &theta, result,
         &e.timestamp, &e.provenance, &e.integrity_hash,
     ];
     Some(lines.join("\n").into_bytes())
