@@ -17,7 +17,7 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - name: Install
-        run: pip install -e . pytest jsonschema
+        run: pip install -e ".[pq]" pytest jsonschema
       - name: Tests
         run: pytest -v
       - name: Golden vectors reproduce
@@ -41,3 +41,9 @@ jobs:
         env:
           RUSTFLAGS: -D warnings
         run: cargo test
+
+      - name: Hybrid signature profile (ML-DSA-65, SLH-DSA), same vectors as Python
+        working-directory: rust
+        env:
+          RUSTFLAGS: -D warnings
+        run: cargo test --features pq

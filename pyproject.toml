@@ -9,6 +9,13 @@ dependencies = [
     "cryptography>=42",
 ]
 
+[project.optional-dependencies]
+# Hybrid signature profile, phase P1 (docs/post-quantum.md, gravit_verifier/hybrid.py).
+pq = [
+    "cryptography>=51",
+    "SLH-DSA==0.2.5",
+]
+
 [project.scripts]
 gravit-verify = "gravit_verifier.cli:main"
 
