@@ -822,9 +822,28 @@ pub fn verify(
         "registry_digest": registry.map(|r| r.digest.clone()),
         "trust_root_digest": registry.map(|r| r.trust_root_digest.clone()),
     });
+    apply_supersedes(&mut record, context);
     let id = decision_id(&record);
     record["decision_id"] = json!(id);
     record
+}
+
+pub const SUPERSEDES_IGNORED: &str = "supersedes ignored: not a decision_id (16 lowercase hex)";
+
+/// GEVP-14 re-evaluation, mirrors `apply_supersedes` in kernel.py: a valid
+/// `context.supersedes` (16 lowercase hex) is copied into the record; a
+/// malformed one is not, and the reason says so. Absent: no change.
+fn apply_supersedes(record: &mut Value, context: &Value) {
+    let Some(v) = context.get("supersedes") else { return };
+    match v.as_str() {
+        Some(s) if s.len() == 16 && s.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)) => {
+            record["supersedes"] = json!(s);
+        }
+        _ => {
+            let reason = record["reason"].as_str().unwrap_or("").to_string();
+            record["reason"] = json!(format!("{}; {}", reason, SUPERSEDES_IGNORED));
+        }
+    }
 }
 
 /// First 16 hex chars of SHA3-256 over the RFC 8785 canonical JSON of the

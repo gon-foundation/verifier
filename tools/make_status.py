@@ -36,9 +36,10 @@ def derive() -> dict:
     golden = len(json.loads((ROOT / "tests/golden/vectors.json").read_text()))
     h = json.loads((ROOT / "tests/golden/hybrid_vectors.json").read_text())
     hybrid = sum(len(h[k]) for k in ("record_vectors", "registry_vectors", "log_root_vectors"))
+    revision = len(json.loads((ROOT / "tests/golden/revision_vectors.json").read_text())["vectors"])
     if f"return {CONVERGENCE}" not in (ROOT / "gravit_verifier/kernel.py").read_text():
         raise SystemExit(f"kernel.py no longer returns '{CONVERGENCE}'; update CONVERGENCE")
-    return {"verifier_release": f"v{version}", "golden_vectors": golden, "hybrid_vectors": hybrid,
+    return {"verifier_release": f"v{version}", "golden_vectors": golden, "hybrid_vectors": hybrid, "revision_vectors": revision,
             "convergence": CONVERGENCE + ", at least two independent representatives"}
 
 
@@ -54,6 +55,7 @@ repositories link here instead of repeating these numbers.
 | Reference verifier | {s['verifier_release']}, Python and Rust, Apache-2.0 |
 | Golden test vectors | {s['golden_vectors']}, reproduced by Python and Rust in CI |
 | Hybrid signature vectors | {s['hybrid_vectors']} (H-001 to H-{s['hybrid_vectors']:03d}) |
+| Re-evaluation vectors | {s['revision_vectors']} (R-001 to R-{s['revision_vectors']:03d}), field `supersedes` |
 | Protocol draft | [{d}](https://datatracker.ietf.org/doc/draft-gravit-gevp/{d.rsplit('-', 1)[1]}/), posted {s['gevp_posted']} |
 | Policy draft | [{s['policy_draft']}](https://datatracker.ietf.org/doc/{s['policy_draft'].rsplit('-', 1)[0]}/) |
 | Convergence rule | {s['convergence']} |
