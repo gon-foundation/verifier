@@ -1,0 +1,557 @@
+// TypeScript port of gravit_verifier/kernel.py and registry.py (Python is the
+// reference; Rust and Go ports in ../rust and ../go).
+//
+// It conforms only while `npm test` reproduces every vector in ../tests/golden:
+// vectors.json, revision_vectors.json and jcs_vectors.json. Node.js 22.18 or
+// later; no runtime dependencies (node:crypto for Ed25519, SHA-256, SHA3-256).
+// The experimental hybrid profile (hybrid.py) is not ported.
+
+import { createHash, createPublicKey, verify as cryptoVerify } from "node:crypto";
+
+/** A JSON number with the exact text it was written as (1 and 1.0 differ for integer fields). */
+export class JNum {
+  readonly value: number;
+  readonly source: string;
+  constructor(value: number, source: string) {
+    this.value = value;
+    this.source = source;
+  }
+}
+
+export type Json = null | boolean | string | number | JNum | Json[] | { [k: string]: Json };
+type Obj = { [k: string]: Json };
+
+/** JSON.parse that keeps the source text of every number (needs Node 21+). */
+export function parseJSON(text: string): Json {
+  return JSON.parse(text, (_k, v, ctx?: { source?: string }) =>
+    typeof v === "number" ? new JNum(v, ctx?.source ?? String(v)) : v);
+}
+
+const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v) && !(v instanceof JNum);
+const strOr = (v: unknown): string => (typeof v === "string" ? v : "");
+const U64_MAX = (1n << 64n) - 1n;
+
+/** serde_json as_u64: an integer written without fraction or exponent. */
+function exactUint(v: unknown): bigint | null {
+  if (!(v instanceof JNum) || !/^(0|[1-9][0-9]*)$/.test(v.source)) return null;
+  const n = BigInt(v.source);
+  return n <= U64_MAX ? n : null;
+}
+
+export const STATES = ["RAW", "VALIDATED", "Speculative Claim", "Probabilistic Assessment", "Verified Fact"] as const;
+/** Index into STATES: 0 RAW ... 4 Verified Fact. */
+export type Epistemic = 0 | 1 | 2 | 3 | 4;
+const FACT: Epistemic = 4;
+const PROBABILISTIC: Epistemic = 3;
+
+export function epistemicFromName(s: string): Epistemic | null {
+  const i = (STATES as readonly string[]).indexOf(s);
+  return i < 0 ? null : (i as Epistemic);
+}
+
+export interface Evidence {
+  recordId: string; verifierId: string; timestamp: string; provenance: string;
+  integrityHash: string; keyId: string; signature: string;
+  theta: number; thetaIsNumber: boolean;
+  result: Json | undefined;
+  wellFormed: boolean;
+  reportedId: string | null;
+}
+
+/** Mirrors Evidence::from_value (Rust) and record_is_well_formed (Python). */
+export function evidenceFromValue(v: Json): Evidence {
+  const m = isObj(v) ? v : null;
+  const get = (k: string): Json | undefined => (m ? m[k] : undefined);
+  const textOK = (k: string, required: boolean): boolean => {
+    if (!m) return false;
+    if (!(k in m)) return !required;
+    return typeof m[k] === "string";
+  };
+  const t = get("theta");
+  const isNumber = t instanceof JNum;
+  const theta = isNumber ? t.value : 0;
+  const thetaOK = isNumber && Number.isFinite(theta);
+  const r = get("result");
+  const resultOK = r === undefined || r === null || typeof r === "boolean";
+  let wf = m !== null && thetaOK && resultOK;
+  for (const k of ["record_id", "verifier_id", "timestamp", "provenance", "integrity_hash"]) wf = wf && textOK(k, true);
+  for (const k of ["key_id", "signature"]) wf = wf && textOK(k, false);
+  const rid = get("record_id");
+  return {
+    recordId: strOr(rid), verifierId: strOr(get("verifier_id")), timestamp: strOr(get("timestamp")),
+    provenance: strOr(get("provenance")), integrityHash: strOr(get("integrity_hash")), keyId: strOr(get("key_id")),
+    signature: strOr(get("signature")), theta, thetaIsNumber: isNumber, result: r, wellFormed: wf,
+    reportedId: typeof rid === "string" ? rid : null,
+  };
+}
+
+function tier(state: string): number {
+  return ({ RAW: 0, VALIDATED: 1, VERIFIED: 2, COMMITTED: 3 } as Record<string, number>)[state] ?? -1;
+}
+
+function at(v: Json | undefined, ...keys: (string | number)[]): Json | undefined {
+  for (const k of keys) {
+    if (typeof k === "number") v = Array.isArray(v) ? v[k] : undefined;
+    else v = isObj(v) ? v[k] : undefined;
+  }
+  return v;
+}
+
+const kindOf = (b: Json): string => (typeof at(b, "kind") === "string" ? (at(b, "kind") as string) : "state_gate");
+const rid = (b: Json): string => strOr(at(b, "requirement_id"));
+
+// ---------------------------------------------------------------------------
+// Verifier registry and signed evidence (CANON-SIG-011); mirrors registry.py
+// ---------------------------------------------------------------------------
+
+interface RegisteredKey { publicKey: Buffer; operator: string; revoked: boolean }
+
+export interface Registry {
+  keys: Map<string, RegisteredKey>;
+  digest: string;
+  trustRootDigest: string;
+  signers: string[];
+}
+
+export interface TrustRoot { keys: Map<string, Buffer>; threshold: number; digest: string }
+
+const sha256Hex = (b: Uint8Array): string => createHash("sha256").update(b).digest("hex");
+
+/** Canonical padded standard base64 only. */
+function b64decodeStrict(s: string): Buffer | null {
+  const raw = Buffer.from(s, "base64");
+  return raw.toString("base64") === s ? raw : null;
+}
+
+function publicKeyEntries(entries: Json | undefined, what: string): { kid: string; pk: Buffer; v: Obj }[] {
+  if (!Array.isArray(entries)) throw new Error(`'${what}' must be a list`);
+  const out: { kid: string; pk: Buffer; v: Obj }[] = [];
+  const seenIds = new Set<string>(), seenPk = new Set<string>();
+  entries.forEach((v, i) => {
+    if (!isObj(v)) throw new Error(`${what}[${i}] must be an object`);
+    const pk = typeof v.public_key === "string" ? b64decodeStrict(v.public_key) : null;
+    if (!pk || pk.length !== 32) throw new Error(`${what}[${i}].public_key must be base64 of 32 bytes`);
+    const kid = sha256Hex(pk).slice(0, 16);
+    if (v.key_id !== kid) throw new Error(`${what}[${i}].key_id does not match its public_key`);
+    const hexPk = pk.toString("hex");
+    if (seenIds.has(kid) || seenPk.has(hexPk)) throw new Error(`${what}[${i}] duplicates an earlier key`);
+    seenIds.add(kid); seenPk.add(hexPk);
+    out.push({ kid, pk, v });
+  });
+  return out;
+}
+
+const SPKI_ED25519 = Buffer.from("302a300506032b6570032100", "hex");
+
+function verifyEd25519(pk: Buffer, sig: Buffer, msg: Uint8Array): boolean {
+  try {
+    const key = createPublicKey({ key: Buffer.concat([SPKI_ED25519, pk]), format: "der", type: "spki" });
+    return cryptoVerify(null, msg, key, sig);
+  } catch {
+    return false;
+  }
+}
+
+function parseDoc(data: Uint8Array, what: string): Json {
+  try {
+    return parseJSON(Buffer.from(data).toString("utf8"));
+  } catch (e) {
+    throw new Error(`${what} is not valid JSON: ${(e as Error).message}`);
+  }
+}
+
+export function trustRootFromBytes(data: Uint8Array): TrustRoot {
+  const doc = parseDoc(data, "trust root");
+  if (!isObj(doc) || exactUint(doc.trust_root_version) !== 1n) throw new Error("trust_root_version must be 1");
+  const entries = publicKeyEntries(doc.root_keys, "root_keys");
+  const t = exactUint(doc.threshold);
+  if (t === null || t < 1n) throw new Error("threshold must be a positive integer");
+  if (t > BigInt(entries.length)) throw new Error("threshold is larger than the number of root keys");
+  if (2n * t <= BigInt(entries.length)) throw new Error("threshold must be more than half of the root keys");
+  return { keys: new Map(entries.map((e) => [e.kid, e.pk])), threshold: Number(t), digest: sha256Hex(data) };
+}
+
+export function registrySigningMessage(registry: Uint8Array): Buffer {
+  return Buffer.concat([Buffer.from("gravit-registry-v1\n"), registry]);
+}
+
+export function verifyRegistrySignatures(data: Uint8Array, signatures: string, root: TrustRoot): string[] {
+  const msg = registrySigningMessage(data);
+  const signers = new Set<string>();
+  signatures.split("\n").forEach((raw, n) => {
+    const line = raw.replace(/^[ \t\r]+|[ \t\r]+$/g, "");
+    if (line === "" || line.startsWith("#")) return;
+    const parts = line.split(" ");
+    if (parts.length !== 2 || !parts[0] || !parts[1]) throw new Error(`signature line ${n + 1} must be '<key_id> <signature>'`);
+    const sig = b64decodeStrict(parts[1]);
+    if (!sig || sig.length !== 64) throw new Error(`signature line ${n + 1} is not base64 of 64 bytes`);
+    const pk = root.keys.get(parts[0]);
+    if (pk && verifyEd25519(pk, sig, msg)) signers.add(parts[0]);
+  });
+  if (signers.size < root.threshold) {
+    throw new Error(`registry has ${signers.size} valid root signature(s), ${root.threshold} required`);
+  }
+  return [...signers].sort();
+}
+
+export function registryFromBytes(data: Uint8Array, signatures: string, root: TrustRoot): Registry {
+  const signers = verifyRegistrySignatures(data, signatures, root);
+  const doc = parseDoc(data, "registry");
+  if (!isObj(doc) || exactUint(doc.registry_version) !== 1n) throw new Error("registry_version must be 1");
+  const keys = new Map<string, RegisteredKey>();
+  publicKeyEntries(doc.verifiers, "verifiers").forEach((e, i) => {
+    const op = e.v.operator;
+    if (typeof op !== "string" || op === "") throw new Error(`verifiers[${i}].operator must be a non-empty string`);
+    let revoked = false;
+    if ("revoked" in e.v) {
+      if (typeof e.v.revoked !== "boolean") throw new Error(`verifiers[${i}].revoked must be true or false`);
+      revoked = e.v.revoked;
+    }
+    keys.set(e.kid, { publicKey: e.pk, operator: op, revoked });
+  });
+  return { keys, digest: sha256Hex(data), trustRootDigest: root.digest, signers };
+}
+
+/** Python's "%.6f" (and Rust's {:.6}) for a finite double, exact for large values too. */
+function fixed6(x: number): string {
+  if (Object.is(x, -0)) return "-0.000000"; // toFixed drops the sign of -0; Python and Rust keep it
+  if (Math.abs(x) < 1e21) return x.toFixed(6);
+  return BigInt(x).toString() + ".000000"; // |x| >= 1e21 is an integer
+}
+
+/** The exact bytes a verifier signs, or null if the Record is malformed. */
+export function signingMessage(artifactId: string, e: Evidence): Buffer | null {
+  for (const s of [artifactId, e.recordId, e.timestamp, e.provenance, e.integrityHash]) {
+    if (s.includes("\n") || s.includes("\r")) return null;
+  }
+  if (!e.thetaIsNumber || !Number.isFinite(e.theta)) return null;
+  const theta = fixed6(e.theta);
+  if (Number(theta) !== e.theta) return null;
+  let result: string;
+  if (e.result === true) result = "true";
+  else if (e.result === false) result = "false";
+  else if (e.result === null || e.result === undefined) result = "null";
+  else return null;
+  return Buffer.from(["gravit-evidence-v1", artifactId, e.recordId, theta, result, e.timestamp, e.provenance, e.integrityHash].join("\n"), "utf8");
+}
+
+function exclusionReason(reg: Registry, artifactId: string, e: Evidence): string | null {
+  if (e.keyId === "" || e.signature === "") return "unsigned";
+  const key = reg.keys.get(e.keyId);
+  if (!key) return "unknown_key";
+  if (key.revoked) return "revoked_key";
+  const msg = signingMessage(artifactId, e);
+  if (!msg) return "malformed";
+  const sig = b64decodeStrict(e.signature);
+  if (!sig || sig.length !== 64) return "bad_signature";
+  return verifyEd25519(key.publicKey, sig, msg) ? null : "bad_signature";
+}
+
+interface Admitted { e: Evidence; operator: string }
+interface Screening { admissible: Admitted[]; excluded: Json[] }
+
+function screen(reg: Registry, artifactId: string, evidence: Evidence[]): Screening {
+  const s: Screening = { admissible: [], excluded: [] };
+  for (const e of evidence) {
+    const reason = e.wellFormed ? exclusionReason(reg, artifactId, e) : "malformed";
+    if (reason === null) s.admissible.push({ e, operator: reg.keys.get(e.keyId)!.operator });
+    else s.excluded.push({ record_id: e.reportedId, reason });
+  }
+  return s;
+}
+
+function countedEvidence(evidence: Evidence[], s: Screening | null): [Evidence[], Json[]] {
+  if (s) return [s.admissible.map((a) => a.e), s.excluded];
+  return [evidence.filter((e) => e.wellFormed),
+    evidence.filter((e) => !e.wellFormed).map((e) => ({ record_id: e.reportedId, reason: "malformed" }))];
+}
+
+/** GEVP Section 4.5 over source representatives. */
+function convergence(reps: Evidence[]): [boolean, number, number] {
+  const n = reps.length;
+  const h = reps.filter((e) => e.theta >= 0.7).length / n;
+  const f = reps.filter((e) => e.theta < 0.5).length / n;
+  return [h > 0.7 && f < 0.3, h, f];
+}
+
+const independentByVerifier = (ev: Evidence[]): Evidence[] => independentSubset(ev, ev.map((e) => e.verifierId));
+
+/** One representative per independent source (CANON-IND-004). */
+function independentSubset(evidence: Evidence[], identities: string[]): Evidence[] {
+  const parent = evidence.map((_, i) => i);
+  const find = (i: number): number => {
+    while (parent[i] !== i) { parent[i] = parent[parent[i]]; i = parent[i]; }
+    return i;
+  };
+  const first = new Map<string, number>();
+  evidence.forEach((e, i) => {
+    for (const key of ["identity\u0000" + identities[i], "provenance\u0000" + e.provenance]) {
+      if (!first.has(key)) first.set(key, i);
+      const ri = find(i), rj = find(first.get(key)!);
+      parent[ri] = rj;
+    }
+  });
+  const rep = new Map<number, number>();
+  evidence.forEach((e, i) => {
+    const root = find(i);
+    const r = rep.get(root);
+    if (r !== undefined && evidence[r].theta <= e.theta) return;
+    rep.set(root, i);
+  });
+  return [...rep.values()].sort((a, b) => a - b).map((i) => evidence[i]);
+}
+
+function gevpEvaluate(binding: Json, evidence: Evidence[]): [boolean, Obj] {
+  switch (strOr(at(binding, "verification_condition", "required_verification_state"))) {
+    case "COMMITTED": {
+      const ind = independentByVerifier(evidence);
+      if (ind.length < 2) return [false, { independent_records: ind.length }];
+      const [ok, h, f] = convergence(ind);
+      return [ok, { h, f, independent_records: ind.length }];
+    }
+    case "VERIFIED":
+    case "VALIDATED":
+      return [evidence.length > 0, { record_count: evidence.length }];
+    case "RAW":
+      return [true, { record_count: evidence.length }];
+  }
+  return [false, {}];
+}
+
+function classify(binding: Json, ok: boolean): Epistemic | null {
+  if (!ok) return null;
+  const a = at(binding, "policy_obligation", "allowed_epistemic_states");
+  const allowed = new Set(Array.isArray(a) ? a.filter((x) => typeof x === "string") : []);
+  for (const s of [4, 3, 2, 1, 0] as Epistemic[]) if (allowed.has(STATES[s])) return s;
+  return null;
+}
+
+interface ConstraintResult { ok: boolean; reason: string; informative: boolean; cap: Epistemic | null; metrics: Obj }
+
+const check = (ok: boolean, reason: string): ConstraintResult =>
+  ({ ok, reason: ok ? "" : reason, informative: false, cap: null, metrics: {} });
+
+function signedEvidence(tentative: Epistemic | null, s: Screening | null): ConstraintResult {
+  if (tentative !== FACT) return check(true, "");
+  if (!s) {
+    return { ...check(false, "no verifier registry loaded; Verified Fact requires signed evidence"), cap: PROBABILISTIC, metrics: { registry: false } };
+  }
+  const records = s.admissible.map((a) => a.e);
+  const sources = independentSubset(records, s.admissible.map((a) => a.operator));
+  const hashes = new Set(records.map((e) => e.integrityHash));
+  const metrics: Obj = { registry: true, admissible_records: records.length, independent_sources: sources.length, integrity_hashes: hashes.size };
+  if (hashes.size > 1) {
+    return { ...check(false, `counted records refer to different content (${hashes.size} distinct integrity_hash values)`), cap: PROBABILISTIC, metrics };
+  }
+  let ok = false;
+  if (sources.length >= 2) {
+    const [conv, h, f] = convergence(sources);
+    ok = conv; metrics.h = h; metrics.f = f;
+  }
+  return { ...check(ok, "signed evidence from independent operators does not converge"), cap: PROBABILISTIC, metrics };
+}
+
+function signedResult(tentative: Epistemic | null, evidence: Evidence[], s: Screening | null): ConstraintResult {
+  if (tentative !== FACT) return check(true, "");
+  const counted: Admitted[] = s ? s.admissible : evidence.map((e) => ({ e, operator: e.verifierId }));
+  const supporting = counted.filter((a) => a.e.result === true);
+  const contradicting = counted.filter((a) => a.e.result === false).map((a) => a.e.recordId);
+  const noVerdict = counted.filter((a) => typeof a.e.result !== "boolean").map((a) => a.e.recordId);
+  const sources = independentSubset(supporting.map((a) => a.e), supporting.map((a) => a.operator)).length;
+  let reason = "";
+  if (contradicting.length > 0) reason = `${contradicting.length} record(s) report result=false: the claim is contradicted`;
+  else if (noVerdict.length > 0 && sources < 2) reason = `only ${sources} independent source(s) report result=true (${noVerdict.length} record(s) report no verdict)`;
+  return { ...check(reason === "", reason), cap: PROBABILISTIC,
+    metrics: { supporting_sources: sources, contradicting_records: contradicting, no_verdict_records: noVerdict } };
+}
+
+/** Seconds since 1970 for exactly 'YYYY-MM-DDTHH:MM:SSZ', else null. */
+export function parseUtcTimestamp(ts: string): number | null {
+  if (ts.length !== 20 || ts[4] !== "-" || ts[7] !== "-" || ts[10] !== "T" || ts[13] !== ":" || ts[16] !== ":" || ts[19] !== "Z") return null;
+  const num = (lo: number, hi: number): number | null => (/^[0-9]+$/.test(ts.slice(lo, hi)) ? Number(ts.slice(lo, hi)) : null);
+  const [y, mo, d, h, mi, s] = [num(0, 4), num(5, 7), num(8, 10), num(11, 13), num(14, 16), num(17, 19)];
+  if (y === null || mo === null || d === null || h === null || mi === null || s === null) return null;
+  const leap = y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0);
+  const md = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  if (mo < 1 || mo > 12 || d < 1 || d > md[mo - 1] || h > 23 || mi > 59 || s > 59) return null;
+  const yy = mo <= 2 ? y - 1 : y;
+  const era = Math.trunc((yy >= 0 ? yy : yy - 399) / 400);
+  const yoe = yy - era * 400;
+  const doy = Math.trunc((153 * (mo > 2 ? mo - 3 : mo + 9) + 2) / 5) + d - 1;
+  const doe = yoe * 365 + Math.trunc(yoe / 4) - Math.trunc(yoe / 100) + doy;
+  return (era * 146097 + doe - 719468) * 86400 + h * 3600 + mi * 60 + s;
+}
+
+function freshnessCheck(evidence: Evidence[], context: Obj): ConstraintResult {
+  if (!("evaluation_time" in context) && !("freshness_max_age_seconds" in context)) {
+    return check(evidence.every((e) => e.timestamp !== ""), "evidence missing Freshness Bound timestamp");
+  }
+  const t = context.evaluation_time;
+  const now = typeof t === "string" ? parseUtcTimestamp(t) : null;
+  const maxAge = exactUint(context.freshness_max_age_seconds);
+  if (now === null || maxAge === null) return check(false, "invalid Freshness Bound policy in context");
+  for (const e of evidence) {
+    const ts = parseUtcTimestamp(e.timestamp);
+    if (ts === null) return check(false, "evidence timestamp missing or not YYYY-MM-DDTHH:MM:SSZ");
+    if (ts > now) return check(false, "evidence timestamp after evaluation_time");
+    if (BigInt(now - ts) > maxAge) return check(false, "evidence older than Freshness Bound");
+  }
+  return check(true, "");
+}
+
+function constraintEvaluate(id: string, evidence: Evidence[], context: Obj, tentative: Epistemic | null, s: Screening | null): ConstraintResult {
+  switch (id) {
+    case "CANON-IND-004":
+      return check(tentative !== FACT || independentByVerifier(evidence).length >= 2, "records not independently produced");
+    case "CANON-FRS-005":
+      return freshnessCheck(evidence, context);
+    case "CANON-PRV-006":
+      if (context.high_impact !== true) return check(true, "");
+      return check(evidence.every((e) => e.integrityHash !== "" && e.provenance !== ""), "high-impact decision lacks strong provenance binding");
+    case "CANON-SIG-011":
+      return signedEvidence(tentative, s);
+    case "CANON-RES-012":
+      return signedResult(tentative, evidence, s);
+    case "CANON-NSD-007":
+      return { ...check(true, ""), informative: true };
+  }
+  return check(true, "");
+}
+
+/** Full verify pipeline; returns the DecisionRecord, decision_id included. */
+export function verify(bindings: Json[], artifactId: string, claimed: Epistemic | null, evidence: Evidence[],
+  context: Obj | null, reg: Registry | null): Obj {
+  const ctx: Obj = context ?? {};
+  const s = reg ? screen(reg, artifactId, evidence) : null;
+  const [counted, excluded] = countedEvidence(evidence, s);
+  const normative = bindings.filter((b) => at(b, "status") === "normative");
+  const gates = normative.filter((b) => kindOf(b) === "state_gate");
+  const constraints = normative.filter((b) => kindOf(b) === "constraint");
+
+  const metrics: Obj = {};
+  const classifications = new Map<string, Epistemic>();
+  for (const b of gates) {
+    const [ok, m] = gevpEvaluate(b, counted);
+    metrics[rid(b)] = m;
+    const st = classify(b, ok);
+    if (st !== null) classifications.set(rid(b), st);
+  }
+  const req = (b: Json): number => tier(strOr(at(b, "verification_condition", "required_verification_state")));
+  const ranked = [...gates].sort((a, b) => req(b) - req(a)); // Array.prototype.sort is stable
+  let achieved: Epistemic | null = null;
+  let winning: string | null = null;
+  for (const b of ranked) {
+    const st = classifications.get(rid(b));
+    if (st !== undefined) { achieved = st; winning = rid(b); break; }
+  }
+  const tentative = achieved;
+
+  const results: [string, ConstraintResult][] = [];
+  for (const c of constraints) {
+    const id = rid(c);
+    const r = constraintEvaluate(id, counted, ctx, tentative, s);
+    metrics[id] = { ...r.metrics, constraint_ok: r.ok };
+    results.push([id, r]);
+  }
+
+  const reasons: string[] = [];
+  if (achieved === null) reasons.push("no state_gate Binding's verification condition was satisfied");
+  let demoted = false;
+  for (const [id, r] of results) {
+    if (r.informative || r.ok || achieved === null) continue;
+    if (r.cap !== null) {
+      if (achieved > r.cap) { demoted = true; reasons.push(`${id}: ${r.reason}`); achieved = r.cap; }
+      continue;
+    }
+    demoted = true;
+    reasons.push(`${id}: ${r.reason}`);
+    achieved = achieved === 0 ? null : ((achieved - 1) as Epistemic);
+  }
+
+  let status = "SUCCESS";
+  if (achieved === null) status = "REJECTED";
+  else if (claimed === null) status = "SUCCESS";
+  else if (achieved === claimed) status = demoted ? "DEGRADED" : "SUCCESS";
+  else if (achieved < claimed) {
+    reasons.push(`claimed '${STATES[claimed]}' not justified by evidence; capped at '${STATES[achieved]}'`);
+    status = "DEGRADED";
+  }
+
+  const all = [...gates, ...constraints];
+  const reverse: Json[] = [];
+  for (const b of all) {
+    const id = rid(b);
+    const st = classifications.get(id);
+    const achievedName = st === undefined ? "None" : STATES[st];
+    const desc = strOr(at(b, "policy_obligation", "description")).trim();
+    const obligation = desc === "" ? "" : Array.from(desc).slice(0, 120).join("") + "...";
+    const cref = typeof at(b, "canonical_reference", 0) === "string" ? (at(b, "canonical_reference", 0) as string) : "unknown";
+    const isWin = winning === id ? "True" : "False";
+    for (const ev of evidence) {
+      reverse.push({ evidence_id: ev.reportedId, binding_id: id, canon_reference: cref, policy_obligation: obligation,
+        achieved_state: achievedName, is_winning_gate: isWin });
+    }
+  }
+  const canon = all.map((b) => at(b, "canonical_reference", 0)).filter((c): c is string => typeof c === "string");
+  const record: Obj = {
+    artifact_id: artifactId,
+    requirement_ids: all.map(rid),
+    final_epistemic_state: achieved === null ? null : STATES[achieved],
+    status,
+    evidence_ids: evidence.map((e) => e.reportedId),
+    convergence_metrics: metrics,
+    canon_trace: canon,
+    reverse_trace: reverse,
+    reason: reasons.length ? reasons.join("; ") : "All applicable Bindings satisfied",
+    c_down: achieved !== null && status !== "REJECTED",
+    c_up: winning !== null,
+    excluded_evidence: excluded,
+    registry_digest: reg ? reg.digest : null,
+    trust_root_digest: reg ? reg.trustRootDigest : null,
+  };
+  applySupersedes(record, ctx);
+  record.decision_id = decisionId(record);
+  return record;
+}
+
+export const SUPERSEDES_IGNORED = "supersedes ignored: not a decision_id (16 lowercase hex)";
+
+function applySupersedes(record: Obj, context: Obj): void {
+  if (!("supersedes" in context)) return;
+  const v = context.supersedes;
+  if (typeof v === "string" && /^[0-9a-f]{16}$/.test(v)) record.supersedes = v;
+  else record.reason = `${record.reason as string}; ${SUPERSEDES_IGNORED}`;
+}
+
+function decisionId(record: Obj): string {
+  return createHash("sha3-256").update(canonicalJSON(record), "utf8").digest("hex").slice(0, 16);
+}
+
+const I64_MIN = -(1n << 63n);
+
+/** JSON Canonicalization Scheme, RFC 8785. Object keys sort by UTF-16 code units (JavaScript's own order). */
+export function canonicalJSON(v: Json | undefined): string {
+  if (v === null || v === undefined) return "null";
+  if (typeof v === "boolean") return v ? "true" : "false";
+  if (typeof v === "number") return jcsNumber(v);
+  if (v instanceof JNum) {
+    if (/^-?(0|[1-9][0-9]*)$/.test(v.source)) {
+      const n = BigInt(v.source);
+      if (n >= I64_MIN && n <= U64_MAX) return n.toString();
+    }
+    return jcsNumber(v.value);
+  }
+  if (typeof v === "string") return jsonString(v);
+  if (Array.isArray(v)) return "[" + v.map(canonicalJSON).join(",") + "]";
+  const keys = Object.keys(v).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  return "{" + keys.map((k) => jsonString(k) + ":" + canonicalJSON(v[k])).join(",") + "}";
+}
+
+/** RFC 8785 string escaping; JSON.stringify already does exactly this. */
+const jsonString = (s: string): string => JSON.stringify(s);
+
+/** ECMAScript Number::toString (RFC 8785, Section 3.2.2.3). */
+export function jcsNumber(x: number): string {
+  if (!Number.isFinite(x)) throw new Error("non-finite number in canonical JSON");
+  return x === 0 ? "0" : String(x);
+}

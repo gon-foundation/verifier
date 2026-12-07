@@ -100,6 +100,21 @@ DecisionRecords as the Rust port (and therefore as Python) on 200,000 mutated ca
 cases with `supersedes` values (`reports/difftest-go-2026-12-07/`). The experimental hybrid
 signature module is not ported.
 
+### TypeScript port
+
+`ts/` is a fourth implementation in TypeScript for Node.js 22.18 or later, with no runtime
+dependencies (`node:crypto`). Node runs the `.ts` files directly; `tsc` only checks types. It keeps
+the source text of every JSON number, so an integer field written as `1.0` is refused as in Python
+and Rust. It reproduces the same vectors:
+
+```bash
+(cd ts && npm ci && npm run typecheck && npm test)
+```
+
+`ts/tools/replay.ts` has the same contract as the Rust and Go replay helpers; on 7 Dec 2026 it gave
+the same DecisionRecords on the same 200,000 + 50,000 cases (`reports/difftest-ts-2026-12-07/`).
+The experimental hybrid signature module is not ported.
+
 ### Differential run: Python against Rust
 
 `tools/difftest.py` takes the golden vectors, applies 1 to 4 random mutations to each case, runs every case through the Python kernel and the Rust port and compares the full DecisionRecords, `decision_id` included. Deterministic for a given seed.

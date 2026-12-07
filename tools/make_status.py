@@ -53,7 +53,7 @@ repositories link here instead of repeating these numbers.
 | Item | Today |
 |---|---|
 | Reference verifier | {s['verifier_release']}, Python and Rust, Apache-2.0 |
-| Third implementation | Go (`go/`), same vectors; in `main`, not yet in a release |
+| Further implementations | Go (`go/`) and TypeScript (`ts/`), same vectors; in `main`, not yet in a release |
 | Golden test vectors | {s['golden_vectors']}, reproduced by Python and Rust in CI |
 | Hybrid signature vectors | {s['hybrid_vectors']} (H-001 to H-{s['hybrid_vectors']:03d}) |
 | Re-evaluation vectors | {s['revision_vectors']} (R-001 to R-{s['revision_vectors']:03d}), field `supersedes` |
