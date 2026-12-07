@@ -2,6 +2,10 @@
 
 The current numbers (release, vectors, draft, keys) are in [STATUS.md](STATUS.md).
 
+## Unreleased
+
+- **Go port** (`go/`, standard library only): a third implementation. Reproduces the 60 golden vectors, R-001 to R-004 and the canonical-JSON vectors; identical to the Rust port on 200,000 mutated cases and 50,000 cases with `supersedes` (`reports/difftest-go-2026-12-07/`). CI job `go`. The hybrid module is not ported.
+
 ## v0.9.0 (7 Dec 2026)
 
 Specified in draft-gravit-gevp-14. The 60 golden vectors and their `decision_id`s are unchanged from v0.8.0.
