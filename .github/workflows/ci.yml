@@ -22,6 +22,8 @@ jobs:
         run: pytest -v
       - name: Golden vectors reproduce
         run: python tools/verify_golden.py
+      - name: STATUS.md is current
+        run: python tools/make_status.py --check
       - name: Worked example of decision explanations is reproducible
         run: |
           python tools/make_explained_examples.py

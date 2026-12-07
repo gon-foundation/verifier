@@ -31,6 +31,11 @@ Aggregate(V1, ..., Vn)  ⇏  VerifiedFact
 in the absence of independent verification evidence satisfying `COMMITTED`
 convergence (`h > 0.7 ∧ f < 0.3`, ≥2 independently-produced Records).
 
+## Status
+
+Release, number of test vectors, current draft, thresholds and key status:
+**[STATUS.md](STATUS.md)** (generated, checked in CI). Version history: [CHANGELOG.md](CHANGELOG.md).
+
 ## What changed during finalization
 
 The design conversation this repo consolidates had drifted into an
@@ -149,7 +154,7 @@ print(decision.final_epistemic_state, decision.status)
   `evaluation_time` and `freshness_max_age_seconds` in the context; the
   right maximum age is domain-specific, so there is no built-in default.
 
-## Decision explanations (since v0.7.0)
+## Decision explanations
 
 `gravit-verify artifact.json … --explain` outputs the decision together with an explanation: whether
 the claim was **evaluated** or **not evaluable** (e.g. no registry), the **revision** of every rule
@@ -161,39 +166,4 @@ The kernel's decisions and golden vectors are unchanged. Details and a worked ex
 
 ## Known limit: relayed provenance
 
-Two golden vectors (60 in total) record a limit reported by James He on 30 Oct 2026. `provenance` is self-reported: an operator that relays another operator's evidence under its own provenance creates an apparent second root. Declared, the relay counts as one root (`relay_declared_one_root`); undeclared, it reaches *Verified Fact* (`relay_undeclared_known_limit`). The protocol cannot detect this; the kernel is unchanged and the vector keeps the limit visible. See GEVP Security Considerations (draft -12).
-
-## v0.7 changes (from an external review)
-
-An external reviewer replayed v0.6.0 at commit 41a22510 in Python and Rust and reported four points; all four were confirmed and fixed.
-
-- **One content per decision.** Records counted towards a *Verified Fact* must carry the same `integrity_hash`; otherwise `CANON-SIG-011` caps the state at *Probabilistic Assessment* and says why. Before, Records about different content could reach *Verified Fact* together (GEVP Safety Property 2 assumes one hash). `examples/artifact_signed.json` now uses one hash.
-- **Excluded Records never count.** With a registry, every rule (state gates, independence, freshness, provenance, signed result) counts only the admissible Records, as GEVP Section 6 says. Before, the first convergence check still saw excluded Records, so one unsigned Record could block a *Verified Fact*.
-- **`decision_id` uses RFC 8785 (JCS).** Keys sorted by UTF-16 code units, numbers formatted as ECMAScript does (`1` not `1.0`, `1e-7` not `1e-07`). An independent implementation can now reproduce every id with any JCS library. All ids change.
-- **`theta` is never coerced.** A `theta` that is not a finite JSON number (for example the string `"0.85"` or `true`) makes the Record malformed: excluded with that reason, in Python and Rust alike, with or without a registry. The CLI no longer converts strings to numbers.
-- 54 golden vectors (7 new). Outcomes of the 47 earlier vectors are unchanged except `not_high_impact_missing_hash_ok` (two different hashes, now *Probabilistic Assessment*); 6 signed-evidence vectors keep their outcome with a shorter reason, because the excluded Record no longer reaches the convergence check.
-
-## v0.6 additions
-
-- **Fix: the signed `result` is now applied** (`CANON-RES-012`). Up to v0.5.0 the kernel ignored it, so records signed with `result=false` or `null` counted towards a *Verified Fact*. Now `true` = supports, `false` = contradicts (blocks *Verified Fact*), `null` = no verdict (not support); the decision keeps the ids of contradicting and verdict-less records. Reported and reproduced by Iman Schrock (EMILIA Protocol). Details: [docs/signed-result.md](docs/signed-result.md).
-- 47 golden vectors (7 new for the signed result). The outcomes and reasons of the 40 earlier vectors are unchanged; their `decision_id`s change because the decision now lists one more rule.
-
-## v0.5 additions
-
-- The verifier registry must be signed by at least `threshold` root keys of a pinned trust root (`TrustRoot`, `--trust-root`); the trust root itself must require more than half of its keys. Procedure: `docs/root-key-custody.md`; holders: `registry/ROOT_KEYS.md`.
-- DecisionRecord gains `trust_root_digest` and `artifact_id`; `decision_id` is now a content hash (same inputs → same id), not time-based.
-- Freshness Bound policy for CANON-FRS-005 via `context.evaluation_time` + `context.freshness_max_age_seconds`.
-- CLI exit code `3` for `DEGRADED` (was `0`).
-- 40 golden vectors (7 new for freshness).
-
-## v0.4 additions
-
-- `CANON-SIG-011` + `gravit_verifier/registry.py` — Records carry `key_id` and an Ed25519 `signature`; only Records signed by registered, non-revoked keys count toward `Verified Fact`, and keys of one operator count as one source. Design: `docs/sybil-design.md`; registry key custody: `docs/root-key-custody.md`.
-- DecisionRecord gains `excluded_evidence` (record + reason) and `registry_digest`.
-- 33 golden vectors (10 new for signed evidence), reproduced by Python and Rust.
-
-## v0.3 additions
-
-- `tests/golden/` + `tools/` — language-neutral golden vectors generated from this Python kernel (`python tools/make_golden.py`, replay with `python tools/verify_golden.py`).
-- `rust/` — Rust port; `cd rust && cargo test` reproduces all golden vectors. Python remains the reference; see `CONFORMANCE.md`.
-- `CONFORMANCE.md` — what was and was not verified, plus observed weaknesses of the reference kernel.
+Two golden vectors record a limit reported by James He on 30 Oct 2026. `provenance` is self-reported: an operator that relays another operator's evidence under its own provenance creates an apparent second root. Declared, the relay counts as one root (`relay_declared_one_root`); undeclared, it reaches *Verified Fact* (`relay_undeclared_known_limit`). The protocol cannot detect this; the kernel is unchanged and the vector keeps the limit visible. See the Security Considerations of the GEVP draft.
