@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 # Facts that cannot be derived from the code. Edit here, then run the script.
 FACTS = {
-    "gevp_draft": "draft-gravit-gevp-13",
+    "gevp_draft": "draft-gravit-gevp-14",
     "gevp_posted": "2026-12-07",
     "policy_draft": "draft-gravit-verifiable-epistemic-decision-00",
     "root_keys": "test keys only; the production root key ceremony has not been held",
