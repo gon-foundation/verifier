@@ -6,7 +6,7 @@ repositories link here instead of repeating these numbers.
 | Item | Today |
 |---|---|
 | Reference verifier | v0.9.0, Python and Rust, Apache-2.0 |
-| Third implementation | Go (`go/`), same vectors; in `main`, not yet in a release |
+| Further implementations | Go (`go/`) and TypeScript (`ts/`), same vectors; in `main`, not yet in a release |
 | Golden test vectors | 60, reproduced by Python and Rust in CI |
 | Hybrid signature vectors | 11 (H-001 to H-011) |
 | Re-evaluation vectors | 4 (R-001 to R-004), field `supersedes` |

@@ -64,3 +64,17 @@ jobs:
           test -z "$(gofmt -l .)"
           go vet ./...
           go test -v ./...
+
+  typescript:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: TypeScript port reproduces the golden, revision and canonical-JSON vectors
+        working-directory: ts
+        run: |
+          npm ci --no-audit --no-fund
+          npm run typecheck
+          npm test
