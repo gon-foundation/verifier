@@ -389,7 +389,7 @@ fn counted_evidence(evidence: &[Evidence], screening: Option<&Screening>) -> (Ve
     }
 }
 
-/// GEVP §10.3 over source representatives: (h > 0.7 && f < 0.3, h, f).
+/// GEVP Section 4.5 (draft -13) over source representatives: (h > 0.7 && f < 0.3, h, f).
 fn convergence(reps: &[&Evidence]) -> (bool, f64, f64) {
     let n = reps.len() as f64;
     let h = reps.iter().filter(|e| e.theta >= 0.7).count() as f64 / n;

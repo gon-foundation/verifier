@@ -377,7 +377,7 @@ class GEVPEvaluator:
         return {"ok": False, "metrics": {}}
 
     def _check_convergence(self, evidence: List[EvidenceRecord]) -> Dict[str, Any]:
-        """Convergence per GEVP §10.3-10.4: h > 0.7, f < 0.3, >= 2
+        """Convergence per GEVP Section 4.5 (draft -13): h > 0.7, f < 0.3, >= 2
         independent Records. Independence per CANON-IND-004 (VEDS §4.6.2):
         see independent_subset()."""
         independent = self.independent_subset(evidence)
@@ -392,7 +392,7 @@ class GEVPEvaluator:
 
     @staticmethod
     def convergence(representatives: List[EvidenceRecord]) -> Tuple[bool, float, float]:
-        """GEVP §10.3: (h > 0.7 and f < 0.3, h, f) over source representatives."""
+        """GEVP Section 4.5 (draft -13): (h > 0.7 and f < 0.3, h, f) over source representatives."""
         thetas = [e.theta for e in representatives]
         h = sum(1 for t in thetas if t >= 0.7) / len(thetas)
         f = sum(1 for t in thetas if t < 0.5) / len(thetas)
