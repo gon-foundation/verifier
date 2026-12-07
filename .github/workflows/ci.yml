@@ -50,3 +50,17 @@ jobs:
         env:
           RUSTFLAGS: -D warnings
         run: cargo test --features pq
+
+  go:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+      - name: Go port reproduces the golden, revision and canonical-JSON vectors
+        working-directory: go
+        run: |
+          test -z "$(gofmt -l .)"
+          go vet ./...
+          go test -v ./...

@@ -86,6 +86,20 @@ pip install pytest jsonschema   # for the schema-validation test
 pytest -v
 ```
 
+### Go port
+
+`go/` is a third implementation, in Go with the standard library only (Go 1.24 or later). It
+reproduces the 60 golden vectors, the 4 re-evaluation vectors and the canonical-JSON vectors:
+
+```bash
+(cd go && go test ./...)
+```
+
+`go/cmd/replay` has the same contract as the Rust replay helper. On 7 Dec 2026 it gave the same
+DecisionRecords as the Rust port (and therefore as Python) on 200,000 mutated cases and on 50,000
+cases with `supersedes` values (`reports/difftest-go-2026-12-07/`). The experimental hybrid
+signature module is not ported.
+
 ### Differential run: Python against Rust
 
 `tools/difftest.py` takes the golden vectors, applies 1 to 4 random mutations to each case, runs every case through the Python kernel and the Rust port and compares the full DecisionRecords, `decision_id` included. Deterministic for a given seed.
