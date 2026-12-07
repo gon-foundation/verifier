@@ -10,8 +10,8 @@ prepared now so that the scope is fixed before any firm is asked.
 | Item | Value |
 |---|---|
 | Repository | https://github.com/gon-foundation/verifier |
-| Frozen tag | `v0.8.0`, commit `a912838` (2 Dec 2026). No code under `gravit_verifier/`, `rust/`, `tools/`, `bindings/`, `schemas/` has changed since. |
-| After the ceremony | a new tag that pins the five real root public keys and threshold 3; the audit runs on that tag, the diff to `v0.8.0` is limited to `registry/` |
+| Frozen tag | `v0.9.0` (7 Dec 2026). Changes from `v0.8.0`: the optional `supersedes` field (re-evaluation, GEVP-14) and the experimental hybrid signature module `hybrid.py` / `hybrid.rs` (feature `pq`), which the kernel does not use. The 60 golden vectors are unchanged. |
+| After the ceremony | a new tag that pins the five real root public keys and threshold 3; the audit runs on that tag, the diff to `v0.9.0` is limited to `registry/` |
 | Size | Python kernel and registry ~1,300 lines (`gravit_verifier/`), Rust port ~880 lines (`rust/src/lib.rs`), ceremony tool ~260 lines (`tools/ceremony.py`), tests ~830 lines plus 60 golden vectors |
 
 ## 2. In scope
@@ -28,11 +28,13 @@ prepared now so that the scope is fixed before any firm is asked.
    (`TrustRoot`, `verify_registry_signatures`), revocation, operator grouping.
 5. **Ceremony tool** (`tools/ceremony.py`): challenge bytes, proof-of-possession
    check, plain-Ed25519 detection, the encrypted-key fallback (`keygen`, `sign`).
-6. **Parity**: that Python and Rust cannot decide differently on any input.
+6. **Re-evaluation** (`apply_supersedes`, GEVP-14): only a 16-hex value is recorded; nothing else changes the record.
+7. **Parity**: that Python and Rust cannot decide differently on any input.
 
 ## 3. Out of scope
 
 - Hosted services (gravitverifier.space API, websites), partner PoCs, adapters.
+- The experimental hybrid signature module (`hybrid.py`, `hybrid.rs`): not used for decisions.
 - Who may be listed in the registry, and whether two operators are really different
   organisations: the registry is trusted input (`docs/sybil-design.md` §7).
 - The truth of evidence content: a valid signature proves who produced a Record, not
@@ -54,7 +56,8 @@ prepared now so that the scope is fixed before any firm is asked.
 |---|---|
 | What is verified, pass by pass | `CONFORMANCE.md` |
 | 60 golden vectors, reproduced by both kernels | `tests/golden/vectors.json`, `tools/verify_golden.py` |
-| Differential run, 100,000,000 cases, 0 differences | `reports/difftest-2026-11-07/` |
+| Differential run, 100,000,000 cases, 0 differences (v0.8.0) | `reports/difftest-2026-11-07/` |
+| Differential run on v0.9.0: 200,000 cases plus 50,000 with `supersedes`, 0 differences | `reports/difftest-2026-12-07/` |
 | Extended differential run on malformed and adversarial input, 100,000,000 cases, 0 differences | `reports/difftest-ext-2026-11-10/` |
 | 10,000,000 cases re-run on a second machine, identical | `reports/rerun-2026-11-14/` |
 | RFC 8785 member ordering vectors | `tests/golden/jcs_vectors.json` |

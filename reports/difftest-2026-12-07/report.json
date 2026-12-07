@@ -1,0 +1,19 @@
+{
+ "cases": 200000,
+ "identical_by_state_status": {
+  "('Probabilistic Assessment', 'DEGRADED')": 90794,
+  "('Probabilistic Assessment', 'SUCCESS')": 23556,
+  "('Speculative Claim', 'DEGRADED')": 15822,
+  "('Speculative Claim', 'SUCCESS')": 3350,
+  "('VALIDATED', 'DEGRADED')": 1832,
+  "('VALIDATED', 'SUCCESS')": 1570,
+  "('Verified Fact', 'SUCCESS')": 17465,
+  "(None, 'REJECTED')": 45611
+ },
+ "outcomes": {
+  "identical": 200000
+ },
+ "python_seconds": 132.8,
+ "rust_seconds": 63.34,
+ "seed": 20261207
+}
