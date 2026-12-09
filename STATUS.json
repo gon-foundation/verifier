@@ -1,7 +1,7 @@
 {
   "verifier_release": "v0.9.0",
   "golden_vectors": 60,
-  "hybrid_vectors": 11,
+  "hybrid_vectors": 13,
   "revision_vectors": 4,
   "convergence": "h > 0.7 and f < 0.3, at least two independent representatives",
   "gevp_draft": "draft-gravit-gevp-14",

@@ -1,5 +1,5 @@
 """Hybrid signature profile, phase P1: replays tests/golden/hybrid_vectors.json
-(H-001 to H-011). The Rust port replays the same file (rust/tests/hybrid.rs)."""
+(H-001 to H-013). The Rust port replays the same file (rust/tests/hybrid.rs)."""
 import base64
 import json
 from pathlib import Path
@@ -45,8 +45,26 @@ def test_log_root_vectors(t):
     assert log_root_rejection_reason(pk, t["log_root"], t["signature"]) == t["expected_reason"]
 
 
-def test_eleven_vectors():
-    assert len(V["record_vectors"]) + len(V["registry_vectors"]) + len(V["log_root_vectors"]) == 11
+@pytest.mark.parametrize("t", V["binding_vectors"], ids=lambda t: t["id"])
+def test_binding_vectors(t):
+    """GEVP Section 10.2: the root signatures over the registry bind the
+    Ed25519 and the ML-DSA-65 key of an entry (H-012 accept, H-013 refuse)."""
+    root = HybridTrustRoot.from_bytes(V["trust_root"].encode())
+    try:
+        got = verify_hybrid_registry_signatures(t["registry"].encode(), t["signatures"], root)
+    except RegistryError:
+        got = None
+    assert got == t["expected_signers"]
+    if got is not None:
+        entry = json.loads(t["registry"])["verifiers"][0]
+        ml = base64.b64decode(entry["public_key_mldsa"])
+        rec = next(r for r in V["record_vectors"] if r["id"] == t["record_vector"])["record"]
+        assert hybrid_exclusion_reason(ED, ml, V["artifact_id"], SimpleNamespace(**rec)) == t["expected_reason"]
+
+
+def test_thirteen_vectors():
+    n = sum(len(V[k]) for k in ("record_vectors", "registry_vectors", "log_root_vectors", "binding_vectors"))
+    assert n == 13
 
 
 def test_v1_registry_signature_file_is_not_hybrid():

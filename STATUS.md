@@ -8,7 +8,7 @@ repositories link here instead of repeating these numbers.
 | Reference verifier | v0.9.0, Python and Rust, Apache-2.0 |
 | Further implementations | Go (`go/`) and TypeScript (`ts/`), same vectors; in `main`, not yet in a release |
 | Golden test vectors | 60, reproduced by Python and Rust in CI |
-| Hybrid signature vectors | 11 (H-001 to H-011) |
+| Hybrid signature vectors | 13 (H-001 to H-013) |
 | Re-evaluation vectors | 4 (R-001 to R-004), field `supersedes` |
 | Protocol draft | [draft-gravit-gevp-14](https://datatracker.ietf.org/doc/draft-gravit-gevp/14/), posted 2026-12-07 |
 | Policy draft | [draft-gravit-verifiable-epistemic-decision-00](https://datatracker.ietf.org/doc/draft-gravit-verifiable-epistemic-decision/) |

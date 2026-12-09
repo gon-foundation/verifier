@@ -4,6 +4,7 @@ The current numbers (release, vectors, draft, keys) are in [STATUS.md](STATUS.md
 
 ## Unreleased
 
+- **Hybrid key binding vectors H-012, H-013** (`tools/make_binding_vectors.py`): a registry entry with both the Ed25519 and the ML-DSA-65 key, signed by two roots, and the same registry with only the ML-DSA-65 key replaced (refused). Exercises GEVP Section 10.2. H-001 to H-011 are byte-identical. Prompted by an independent review by Konrad Gruszka.
 - **TypeScript port** (`ts/`, Node.js 22.18+, no runtime dependencies): a fourth implementation. Same vectors as Go; identical to the Rust port on the same 200,000 + 50,000 cases (`reports/difftest-ts-2026-12-07/`). CI job `typescript` (tsc type check, node --test). The hybrid module is not ported.
 - **Go port** (`go/`, standard library only): a third implementation. Reproduces the 60 golden vectors, R-001 to R-004 and the canonical-JSON vectors; identical to the Rust port on 200,000 mutated cases and 50,000 cases with `supersedes` (`reports/difftest-go-2026-12-07/`). CI job `go`. The hybrid module is not ported.
 
