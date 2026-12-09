@@ -35,7 +35,7 @@ def derive() -> dict:
     version = re.search(r'^version = "([^"]+)"', (ROOT / "pyproject.toml").read_text(), re.M).group(1)
     golden = len(json.loads((ROOT / "tests/golden/vectors.json").read_text()))
     h = json.loads((ROOT / "tests/golden/hybrid_vectors.json").read_text())
-    hybrid = sum(len(h[k]) for k in ("record_vectors", "registry_vectors", "log_root_vectors"))
+    hybrid = sum(len(h[k]) for k in ("record_vectors", "registry_vectors", "log_root_vectors", "binding_vectors") if k in h)
     revision = len(json.loads((ROOT / "tests/golden/revision_vectors.json").read_text())["vectors"])
     if f"return {CONVERGENCE}" not in (ROOT / "gravit_verifier/kernel.py").read_text():
         raise SystemExit(f"kernel.py no longer returns '{CONVERGENCE}'; update CONVERGENCE")

@@ -104,10 +104,14 @@ Parameter sets (sizes from FIPS 204/205):
 | H-008 | registry: 2 hybrid roots valid, threshold 2 | accepted |
 | H-009 | log root SLH-DSA valid | sealed |
 | H-010 | log root SLH-DSA altered | `bad_signature_slhdsa` |
-| H-011 | ML-DSA signed with a non-empty context string | excluded `bad_signature_mldsa` |
+| H-011 | ML-DSA signed with a non-empty context string (`"gravit"`) | excluded `bad_signature_mldsa` |
+| H-012 | registry entry lists both keys, signed by 2 roots; record checked with the ML-DSA key from that entry | accepted, record admitted |
+| H-013 | as H-012, only the ML-DSA key replaced, signatures kept | registry refused |
 
 Python (`tests/test_hybrid.py`) and Rust (`rust/tests/hybrid.rs`, `cargo test --features pq`)
-replay the same file in CI. The libraries were also checked against the official NIST
+replay the same file in CI. H-012 and H-013 (`tools/make_binding_vectors.py`) exercise the
+key binding of GEVP Section 10.2; they were added on 9 Dec 2026 after an independent review by
+Konrad Gruszka noted that the signed registry of H-007/H-008 lists only the Ed25519 key. The libraries were also checked against the official NIST
 ACVP sigVer vectors (`tools/acvp_check.py`, report `reports/pq-p1-2026-12-07.md`).
 
 ## 9. Libraries (P1)
