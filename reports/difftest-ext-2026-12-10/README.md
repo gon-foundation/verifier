@@ -75,3 +75,7 @@ three runs (3 × 10^8 cases) the bound is 10^-8 for the classes they share.
   Go, TypeScript) and a part of a run repeated by someone outside the team.
 - Both implementations compared here come from the same team. An implementation
   written by another party would be a stronger test.
+
+## External reproduction
+
+On 13 December 2026, 100 of these seeds were reproduced outside the Foundation, with identical results: `reports/external-2026-12-13`.
