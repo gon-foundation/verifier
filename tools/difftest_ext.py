@@ -41,6 +41,10 @@ for k in kernels.values():
     for b in load_bindings_from_dir(REPO / "bindings"):
         k.load_binding(b)
 golden = json.loads((G / "vectors.json").read_text(encoding="utf-8"))
+# The base set stays the 60 vectors of v0.9.0, so that a seed generates the same
+# cases as before; the vectors added for GHSA-8m5r-qjj5-7697 carry Records
+# without a string verifier_id and are left out.
+golden = [v for v in golden if all(isinstance(e.get("verifier_id"), str) for e in v["evidence"])]
 signed = [v for v in golden if any(e.get("signature") for e in v["evidence"])]
 STATES = sorted({v["claimed_state"] for v in golden if v["claimed_state"]}) + [None]
 CONTEXTS = [json.loads(s) for s in sorted({json.dumps(v["context"], sort_keys=True) for v in golden})]

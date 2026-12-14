@@ -64,8 +64,8 @@ func TestGoldenVectors(t *testing.T) {
 	bindings := golden(t, "bindings.json").([]any)
 	reg := registry(t, "registry")
 	vectors := golden(t, "vectors.json").([]any)
-	if len(vectors) != 60 {
-		t.Fatalf("expected 60 vectors, found %d", len(vectors))
+	if len(vectors) != 65 {
+		t.Fatalf("expected 65 vectors, found %d", len(vectors))
 	}
 	for _, x := range vectors {
 		v := obj(x)

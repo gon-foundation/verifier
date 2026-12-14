@@ -82,6 +82,10 @@ pub struct Evidence {
     /// Every text member a string, theta a finite number, result true/false/null,
     /// no required member absent. Mirrors `record_is_well_formed` in registry.py.
     pub well_formed: bool,
+    /// The same without verifier_id, which is not signed: with a registry the
+    /// verifier identity is the key's Operator, so only the members of the
+    /// signing message decide "malformed" (GEVP Section 6, GHSA-8m5r-qjj5-7697).
+    pub well_formed_signed: bool,
     /// record_id as reported in a DecisionRecord: the string, or null.
     pub reported_id: Value,
 }
@@ -96,11 +100,12 @@ impl Evidence {
         };
         let theta_ok = v.get("theta").map_or(false, |t| t.is_number() && t.as_f64().map_or(false, |x| x.is_finite()));
         let result_ok = matches!(v.get("result"), None | Some(Value::Null) | Some(Value::Bool(_)));
-        let well_formed = v.is_object()
-            && ["record_id", "verifier_id", "timestamp", "provenance", "integrity_hash"].iter().all(|k| text_ok(k, true))
+        let well_formed_signed = v.is_object()
+            && ["record_id", "timestamp", "provenance", "integrity_hash"].iter().all(|k| text_ok(k, true))
             && ["key_id", "signature"].iter().all(|k| text_ok(k, false))
             && theta_ok
             && result_ok;
+        let well_formed = well_formed_signed && text_ok("verifier_id", true);
         let reported_id = match v.get("record_id") {
             Some(Value::String(x)) => Value::String(x.clone()),
             _ => Value::Null,
@@ -117,6 +122,7 @@ impl Evidence {
             key_id: s("key_id"),
             signature: s("signature"),
             well_formed,
+            well_formed_signed,
             reported_id,
         }
     }
@@ -362,7 +368,7 @@ struct Screening<'a> {
 fn screen<'a>(registry: &'a Registry, artifact_id: &str, evidence: &'a [Evidence]) -> Screening<'a> {
     let mut s = Screening { admissible: Vec::new(), excluded: Vec::new() };
     for e in evidence {
-        let reason = if e.well_formed { exclusion_reason(registry, artifact_id, e) } else { Some("malformed") };
+        let reason = if e.well_formed_signed { exclusion_reason(registry, artifact_id, e) } else { Some("malformed") };
         match reason {
             None => s.admissible.push((e, registry.keys[&e.key_id].operator.as_str())),
             Some(reason) => s.excluded.push(json!({ "record_id": e.reported_id, "reason": reason })),

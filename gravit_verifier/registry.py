@@ -43,14 +43,23 @@ class _Missing:
 
 MISSING = _Missing()
 RECORD_TEXT_FIELDS = ("record_id", "verifier_id", "timestamp", "provenance", "integrity_hash", "key_id", "signature")
+SIGNED_TEXT_FIELDS = tuple(f for f in RECORD_TEXT_FIELDS if f != "verifier_id")
 
 
-def record_is_well_formed(record: Any) -> bool:
+def record_is_well_formed(record: Any, signed: bool = False) -> bool:
     """A Record is well formed when every text member is a string, theta is a
     finite JSON number (not a boolean) and result is true, false or null.
     A malformed Record is excluded with reason "malformed" before any other
-    check; it never counts and never makes the request fail."""
-    if any(not isinstance(getattr(record, f, MISSING), str) for f in RECORD_TEXT_FIELDS):
+    check; it never counts and never makes the request fail.
+
+    With a registry (`signed`), verifier_id is not part of the signing
+    message and the verifier identity is the Operator of the key (GEVP
+    Section 4.5), so verifier_id is ignored: "malformed" means only that the
+    signing message cannot be formed (Section 6). Otherwise removing the
+    unsigned verifier_id from a signed false Record would exclude it and
+    lift its veto (GHSA-8m5r-qjj5-7697)."""
+    fields = SIGNED_TEXT_FIELDS if signed else RECORD_TEXT_FIELDS
+    if any(not isinstance(getattr(record, f, MISSING), str) for f in fields):
         return False
     theta = getattr(record, "theta", MISSING)
     if isinstance(theta, bool) or not isinstance(theta, (int, float)) or not math.isfinite(theta):
@@ -305,7 +314,7 @@ def screen_evidence(
     admissible: List[Tuple[Any, str]] = []
     excluded: List[Dict[str, str]] = []
     for e in evidence:
-        reason = "malformed" if not record_is_well_formed(e) else _exclusion_reason(registry, artifact_id, e)
+        reason = "malformed" if not record_is_well_formed(e, signed=True) else _exclusion_reason(registry, artifact_id, e)
         if reason is None:
             admissible.append((e, registry.keys[e.key_id].operator))
         else:

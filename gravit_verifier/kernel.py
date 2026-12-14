@@ -440,7 +440,10 @@ class GEVPEvaluator:
         (CANON-SIG-011 passes the registry operator).
         """
         if identities is None:
-            identities = [e.verifier_id for e in evidence]
+            # With a registry a counted Record may lack a string verifier_id
+            # (it is not signed, GHSA-8m5r-qjj5-7697); such Records share the
+            # identity "", as in the Rust, Go and TypeScript ports.
+            identities = [e.verifier_id if isinstance(e.verifier_id, str) else "" for e in evidence]
         parent = list(range(len(evidence)))
 
         def find(i: int) -> int:
