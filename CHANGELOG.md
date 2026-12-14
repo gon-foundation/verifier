@@ -2,7 +2,7 @@
 
 The current numbers (release, vectors, draft, keys) are in [STATUS.md](STATUS.md).
 
-## Unreleased
+## v0.9.1 (14 Dec 2026)
 
 - **Security fix, GHSA-8m5r-qjj5-7697 (reported by James He, 14 Dec 2026).** With a registry, a signed Record was excluded as `malformed` when its `verifier_id` was missing or not a string, although `verifier_id` is not part of the signing message. Anyone relaying a request could remove it from a signed `result: false` Record and so lift its veto: two true Records plus that Record gave Verified Fact instead of Probabilistic Assessment. Now, with a registry, `malformed` means only that the signing message cannot be formed (GEVP Section 6); `verifier_id` is ignored for that check, and Records without a string `verifier_id` share the identity `""` for CANON-IND-004 in all four implementations. Without a registry nothing changes. 5 new golden vectors (`verifier_id_*`, 65 in total; the 60 earlier ones byte-identical); the code before the fix fails 4 of them in Python and Rust. `tools/difftest_ext.py` keeps the 60 vectors of v0.9.0 as its base set, so a seed generates the same cases as before; on seeds 30001 to 30012 Python and Rust remain identical, and the fix changes the decision in about 1 % of those mutated cases, all of them Records with a missing or non-string `verifier_id`.
 - **Extended differential run of 9 to 10 Dec 2026** (`reports/difftest-ext-2026-12-10/`): 100,000,000 new cases (seeds 30001 to 40000), Python and Rust identical on all of them; 300,000,000 identical cases across the three runs. New `tools/difftest_runner.py` runs a seed range in parallel and writes one line per seed.
