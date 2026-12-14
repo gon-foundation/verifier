@@ -107,6 +107,7 @@ type Evidence struct {
 	ThetaIsNumber                                                                bool
 	Result                                                                       any // true, false or nil when well formed
 	WellFormed                                                                   bool
+	WellFormedSigned                                                             bool // without verifier_id, which is not signed (GHSA-8m5r-qjj5-7697)
 	ReportedID                                                                   any // record_id as reported: the string, or nil
 }
 
@@ -144,13 +145,14 @@ func EvidenceFromValue(v any) Evidence {
 			resultOK = true
 		}
 	}
-	wf := m != nil && thetaOK && resultOK
-	for _, k := range []string{"record_id", "verifier_id", "timestamp", "provenance", "integrity_hash"} {
-		wf = wf && textOK(k, true)
+	wfs := m != nil && thetaOK && resultOK
+	for _, k := range []string{"record_id", "timestamp", "provenance", "integrity_hash"} {
+		wfs = wfs && textOK(k, true)
 	}
 	for _, k := range []string{"key_id", "signature"} {
-		wf = wf && textOK(k, false)
+		wfs = wfs && textOK(k, false)
 	}
+	wf := wfs && textOK("verifier_id", true)
 	var reported any
 	if s, ok := str(get("record_id")); ok {
 		reported = s
@@ -162,7 +164,7 @@ func EvidenceFromValue(v any) Evidence {
 		RecordID: strOr(get("record_id")), VerifierID: strOr(get("verifier_id")), Timestamp: strOr(get("timestamp")),
 		Provenance: strOr(get("provenance")), IntegrityHash: strOr(get("integrity_hash")), KeyID: strOr(get("key_id")),
 		Signature: strOr(get("signature")), Theta: theta, ThetaIsNumber: isNumber, Result: get("result"),
-		WellFormed: wf, ReportedID: reported,
+		WellFormed: wf, WellFormedSigned: wfs, ReportedID: reported,
 	}
 }
 
@@ -454,7 +456,7 @@ func screen(reg *Registry, artifactID string, evidence []Evidence) *screening {
 	for i := range evidence {
 		e := &evidence[i]
 		reason := "malformed"
-		if e.WellFormed {
+		if e.WellFormedSigned {
 			reason = exclusionReason(reg, artifactID, *e)
 		}
 		if reason == "" {

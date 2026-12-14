@@ -27,6 +27,7 @@ from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 
 TS = "2026-09-06T12:00:00Z"
 AUTO = object()  # sign with the key named like the verifier_id
+DELETE = object()  # tamper value: remove the member after signing
 
 def ev(i, theta, v, p, h="h", ts=TS, key=AUTO, sign_for=None, tamper=None, sig=None, result=True):
     """key: key name, AUTO (= v) or None (unsigned). sign_for: artifact_id to
@@ -68,7 +69,11 @@ def finish_record(artifact_id, rec):
         else:
             msg = signing_message(spec["sign_for"] or artifact_id, EvidenceRecord(**rec))
             rec["signature"] = base64.b64encode(sk.sign(msg)).decode()
-    rec.update(spec["tamper"])
+    for k, v in spec["tamper"].items():
+        if v is DELETE:
+            rec.pop(k, None)
+        else:
+            rec[k] = v
     return rec
 
 DUMMY_SIG = base64.b64encode(bytes(64)).decode()
@@ -212,6 +217,22 @@ COVERAGE_CASES = [
     [ev(1,.9,"v1","A",h="",ts="")], False),
 ]
 
+# GHSA-8m5r-qjj5-7697, reported by James He, 14 Dec 2026: verifier_id is not
+# signed, so removing or changing it after signing must not exclude the Record.
+# A signed false Record keeps its veto; a signed true Record still counts.
+UNSIGNED_MEMBER_CASES = [
+ ("verifier_id_removed_false_still_blocks", "Verified Fact", {},
+    [ev(1,.9,"v1","A"), ev(2,.9,"v2","B"), ev(3,.9,"v3","C",result=False,tamper={"verifier_id": DELETE})], True),
+ ("verifier_id_null_false_still_blocks", "Verified Fact", {},
+    [ev(1,.9,"v1","A"), ev(2,.9,"v2","B"), ev(3,.9,"v3","C",result=False,tamper={"verifier_id": None})], True),
+ ("verifier_id_number_false_still_blocks", "Verified Fact", {},
+    [ev(1,.9,"v1","A"), ev(2,.9,"v2","B"), ev(3,.9,"v3","C",result=False,tamper={"verifier_id": 5})], True),
+ ("verifier_id_removed_true_still_counts", "Verified Fact", {},
+    [ev(1,.9,"v1","A"), ev(2,.9,"v2","B",tamper={"verifier_id": DELETE})], True),
+ ("verifier_id_removed_no_registry_malformed", "Probabilistic Assessment", {},
+    [ev(1,.9,"v1","A",key=None), ev(2,.9,"v2","B",key=None,tamper={"verifier_id": DELETE})], False),
+]
+
 def build_kernel(registry=None):
     k = VerifierKernel(registry)
     for b in load_bindings_from_dir(ROOT / "bindings"):
@@ -228,12 +249,12 @@ def main():
     registry = VerifierRegistry.from_bytes(reg_bytes, reg_sigs, TrustRoot.from_bytes(root_bytes))
     kernels = {True: build_kernel(registry), False: build_kernel()}
     vectors = []
-    for name, claim, ctx, evidence, use_registry in [(*c, True) for c in CASES] + SIG_CASES + FRESH_CASES + RES_CASES + REVIEW_CASES + KNOWN_LIMIT_CASES + COVERAGE_CASES:
+    for name, claim, ctx, evidence, use_registry in [(*c, True) for c in CASES] + SIG_CASES + FRESH_CASES + RES_CASES + REVIEW_CASES + KNOWN_LIMIT_CASES + COVERAGE_CASES + UNSIGNED_MEMBER_CASES:
         evidence = [finish_record(name, dict(e)) for e in evidence]
         req = VerificationRequest(
             artifact_id=name,
             claimed_state=EpistemicState(claim) if claim else None,
-            evidence=[EvidenceRecord(**e) for e in evidence],
+            evidence=[EvidenceRecord.from_json(e) for e in evidence],
             context=ctx)
         k = kernels[use_registry]
         d = k.verify(req).to_dict()

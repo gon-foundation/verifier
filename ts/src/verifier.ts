@@ -55,6 +55,7 @@ export interface Evidence {
   theta: number; thetaIsNumber: boolean;
   result: Json | undefined;
   wellFormed: boolean;
+  wellFormedSigned: boolean; // without verifier_id, which is not signed (GHSA-8m5r-qjj5-7697)
   reportedId: string | null;
 }
 
@@ -73,14 +74,15 @@ export function evidenceFromValue(v: Json): Evidence {
   const thetaOK = isNumber && Number.isFinite(theta);
   const r = get("result");
   const resultOK = r === undefined || r === null || typeof r === "boolean";
-  let wf = m !== null && thetaOK && resultOK;
-  for (const k of ["record_id", "verifier_id", "timestamp", "provenance", "integrity_hash"]) wf = wf && textOK(k, true);
-  for (const k of ["key_id", "signature"]) wf = wf && textOK(k, false);
+  let wfs = m !== null && thetaOK && resultOK;
+  for (const k of ["record_id", "timestamp", "provenance", "integrity_hash"]) wfs = wfs && textOK(k, true);
+  for (const k of ["key_id", "signature"]) wfs = wfs && textOK(k, false);
+  const wf = wfs && textOK("verifier_id", true);
   const rid = get("record_id");
   return {
     recordId: strOr(rid), verifierId: strOr(get("verifier_id")), timestamp: strOr(get("timestamp")),
     provenance: strOr(get("provenance")), integrityHash: strOr(get("integrity_hash")), keyId: strOr(get("key_id")),
-    signature: strOr(get("signature")), theta, thetaIsNumber: isNumber, result: r, wellFormed: wf,
+    signature: strOr(get("signature")), theta, thetaIsNumber: isNumber, result: r, wellFormed: wf, wellFormedSigned: wfs,
     reportedId: typeof rid === "string" ? rid : null,
   };
 }
@@ -253,7 +255,7 @@ interface Screening { admissible: Admitted[]; excluded: Json[] }
 function screen(reg: Registry, artifactId: string, evidence: Evidence[]): Screening {
   const s: Screening = { admissible: [], excluded: [] };
   for (const e of evidence) {
-    const reason = e.wellFormed ? exclusionReason(reg, artifactId, e) : "malformed";
+    const reason = e.wellFormedSigned ? exclusionReason(reg, artifactId, e) : "malformed";
     if (reason === null) s.admissible.push({ e, operator: reg.keys.get(e.keyId)!.operator });
     else s.excluded.push({ record_id: e.reportedId, reason });
   }

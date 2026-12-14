@@ -15,10 +15,10 @@ const registry = (name: string): Registry => registryFromBytes(golden(`${name}.j
 const bindings = json("bindings.json") as Json[];
 const claimed = (v: Json) => (typeof v === "string" ? epistemicFromName(v) : null);
 
-test("60 golden vectors", () => {
+test("65 golden vectors", () => {
   const reg = registry("registry");
   const vectors = json("vectors.json") as any[];
-  assert.equal(vectors.length, 60);
+  assert.equal(vectors.length, 65);
   for (const v of vectors) {
     const got = verify(bindings, v.name, claimed(v.claimed_state), v.evidence.map(evidenceFromValue), v.context,
       v.use_registry ? reg : null);
