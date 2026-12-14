@@ -108,7 +108,7 @@ type Evidence struct {
 	Result                                                                       any // true, false or nil when well formed
 	WellFormed                                                                   bool
 	WellFormedSigned                                                             bool // without verifier_id, which is not signed (GHSA-8m5r-qjj5-7697)
-	ReportedID                                                                   any // record_id as reported: the string, or nil
+	ReportedID                                                                   any  // record_id as reported: the string, or nil
 }
 
 // EvidenceFromValue mirrors Evidence::from_value (Rust) and record_is_well_formed (Python).
