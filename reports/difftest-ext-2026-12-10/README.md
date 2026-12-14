@@ -79,3 +79,4 @@ three runs (3 × 10^8 cases) the bound is 10^-8 for the classes they share.
 ## External reproduction
 
 On 13 December 2026, 100 of these seeds were reproduced outside the Foundation, with identical results: `reports/external-2026-12-13`.
+On the same day, a second outside checker reproduced 98 further seeds of this range offline, with identical results, and ran 1,000,000 further cases with 0 mismatches: `reports/external-2026-12-13-b7n0de`.
