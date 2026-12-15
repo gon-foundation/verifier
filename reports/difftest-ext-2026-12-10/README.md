@@ -62,6 +62,14 @@ machine A and machine B are listed above; both give the same counts for the
 same seed, as the re-run of 14 Nov 2026 (`reports/rerun-2026-11-14`) showed for
 the earlier run.
 
+**Reproduce against `f820543`** (or `97fedf4`): run `git checkout f820543` first.
+Seeds generated on 0.9.1 or later differ in `identical_by_state_status` because
+of [GHSA-8m5r-qjj5-7697](https://github.com/gon-foundation/verifier/security/advisories/GHSA-8m5r-qjj5-7697):
+Python and Rust still agree there, but the fix changes some decisions, so no
+seed equals its published line. Suggested by Lars Kroehl (MolTrust), who
+found on 15 Dec 2026 that seeds 36391 to 36490 match on `f820543` (100 of 100)
+and none do on main at `21370f0`.
+
 ## What this shows and what it does not
 
 With no difference in 10^8 cases, a difference rate above 3 × 10^-8 per case is
