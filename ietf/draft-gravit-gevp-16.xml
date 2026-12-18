@@ -209,7 +209,11 @@
           is null supports nothing and contradicts nothing. Counted
           Records are the admissible Records
           (<xref target="screening"/>) when a Verifier Registry is in
-          use, and all Records otherwise. The Decision Record
+          use, and all Records otherwise. For this rule, sources
+          (<xref target="convergence"/>) are formed from the counted
+          Records whose result is true only; a Record with result false or
+          null does not join two groups of such Records into one source.
+          The Decision Record
           <bcp14>MUST</bcp14> list the record_id of every counted Record
           with result false and of every counted Record with result null,
           so that a contradicted claim and a claim without a verdict
@@ -229,6 +233,14 @@
           <bcp14>MUST NOT</bcp14> contain line breaks. A Record whose
           theta cannot be represented exactly with six decimals is
           malformed.
+        </t>
+        <t>
+          theta is read as an IEEE 754 binary64 value. Its text in the
+          signing message is the correctly rounded decimal representation
+          of that value with exactly six digits after the decimal point,
+          preceded by "-" for negative values; negative zero is written
+          "0.000000". The Record is malformed if this text, read back as
+          binary64, does not equal theta.
         </t>
         <t>
           Binding the artifact_id into the message prevents a valid
@@ -270,6 +282,19 @@
         valid signatures.
       </t>
       <t>
+        The key_id of a root key is derived from its Ed25519 public key
+        as for verifier keys (<xref target="record"/>); this also holds
+        for the root key pairs of the hybrid profile
+        (<xref target="hybrid-registry"/>). The detached signature file
+        is UTF-8 text with one signature per line: the root key_id, a
+        single space, and the Base64 encoding of the 64-octet Ed25519
+        signature. Spaces, tabs and carriage returns at the start and end
+        of a line are removed; empty lines and lines beginning with "#"
+        are ignored. Any other line makes the registry rejected. A line
+        whose key_id is not in the Trust Root, or whose signature does
+        not verify, is not counted.
+      </t>
+      <t>
         Without an accepted Verifier Registry, an implementation
         <bcp14>MUST NOT</bcp14> classify an Artifact higher than
         Probabilistic Assessment, and the Decision Record
@@ -291,7 +316,13 @@
         it only removes the Record from the evidence that counts.
       </t>
       <t>
-        Malformed refers only to the members that form the signing
+        Before any other check, and with or without a Verifier Registry,
+        a Record whose members do not have the types of
+        <xref target="record"/> (text members that are strings, theta a
+        finite number, result true, false or null) is excluded with the
+        reason malformed. Without a Verifier Registry, verifier_id is one
+        of these text members. With a Verifier Registry, malformed refers
+        only to the members that form the signing
         message (<xref target="signature"/>), together with key_id and
         signature. verifier_id is not signed: a missing, null or
         otherwise invalid verifier_id <bcp14>MUST NOT</bcp14> make a
@@ -309,10 +340,12 @@
         The evaluation context <bcp14>MAY</bcp14> declare a freshness
         policy with evaluation_time (a timestamp in the Record format)
         and freshness_max_age_seconds (a non-negative integer). If either
-        is present, both <bcp14>MUST</bcp14> be valid and every Record
-        <bcp14>MUST</bcp14> satisfy 0 &lt;= evaluation_time - timestamp
+        is present, both <bcp14>MUST</bcp14> be valid and every counted
+        Record (<xref target="result"/>) <bcp14>MUST</bcp14> satisfy 0 &lt;= evaluation_time - timestamp
         &lt;= freshness_max_age_seconds; otherwise the classification is
-        lowered. Without a policy, a non-empty timestamp is required.
+        lowered (<xref target="composition"/>). Without a policy, every
+        counted Record needs a non-empty timestamp. Excluded Records are
+        not checked for freshness.
         The implementation never reads its own clock; the caller decides
         what "now" is, which keeps decisions reproducible.
       </t>
@@ -336,17 +369,17 @@
       <t>
         Evaluating an Artifact produces a Decision Record with: the
         artifact_id; the identifiers of every rule applied; the final
-        state; a status of SUCCESS (the claimed state is justified),
-        DEGRADED (a lower state is justified) or REJECTED (no state is
-        justified); the record_id of every Record; the convergence
+        state; a status of SUCCESS, DEGRADED or REJECTED
+        (<xref target="composition"/>); the record_id of every Record; the convergence
         metrics of every rule; the reason; the excluded Records with
         their reasons; and the SHA-256 digests of the Verifier Registry
         and Trust Root used, if any.
       </t>
       <t>
         The decision_id is the first 16 hexadecimal characters of the
-        SHA3-256 hash of the canonical JSON of all other fields (keys
-        sorted, no insignificant whitespace). Identical inputs therefore
+        SHA3-256 hash of the JSON Canonicalization Scheme
+        <xref target="RFC8785"/> serialization of all other members
+        (<xref target="decision-members"/>). Identical inputs therefore
         give an identical Decision Record on any machine and in any
         conformant implementation.
       </t>
@@ -398,6 +431,13 @@
           freshness policy in the context was incomplete. An evaluated
           refusal and a check that could not be completed
           <bcp14>MUST NOT</bcp14> be reported with the same value.
+        </t>
+        <t>
+          The evaluation result is not a member of the Decision Record and
+          is not covered by decision_id. Portable expected values for it
+          are not yet part of the published test vectors; adding them is
+          planned. A freshness policy that is present but invalid or
+          incomplete makes the result "not_evaluable".
         </t>
         <t>
           The four verification states of
@@ -453,6 +493,118 @@
           re-evaluate is a matter of deployment policy.
         </t>
       </section>
+
+      <section anchor="composition" numbered="true" toc="default">
+        <name>Composing the Final State</name>
+        <t>
+          The classification uses the order RAW &lt; Validated &lt;
+          Speculative Claim &lt; Probabilistic Assessment &lt; Verified
+          Fact. Rules are of two kinds. A state gate grants a state when
+          its condition holds: CANON-NAL-001 grants Verified Fact,
+          CANON-VER-003 and CANON-VAL-002 the states their rule revisions
+          name. The gate state is the state granted by the satisfied gate
+          with the highest required verification state (COMMITTED, then
+          VERIFIED, then VALIDATED); if no gate grants a state, there is
+          no final state.
+        </t>
+        <t>
+          Constraints are then evaluated against the gate state and
+          applied to the current state in this fixed order, which does not
+          depend on how rule identifiers sort:
+        </t>
+        <ol spacing="normal">
+          <li><t>CANON-FRS-005, freshness (<xref target="freshness"/>): lowers by one state.</t></li>
+          <li><t>CANON-IND-004, independence (<xref target="convergence"/>): lowers by one state.</t></li>
+          <li><t>CANON-NSD-007, re-verification over time: informative, never lowers.</t></li>
+          <li><t>CANON-PRV-006, provenance for decisions the context marks as high impact: lowers by one state.</t></li>
+          <li><t>CANON-RES-012, the signed result (<xref target="result"/>): caps at Probabilistic Assessment.</t></li>
+          <li><t>CANON-SIG-011, signed evidence (<xref target="registry"/>): caps at Probabilistic Assessment.</t></li>
+        </ol>
+        <t>
+          Each failing constraint that lowers moves the current state one
+          step down; lowering RAW leaves no final state. Each failing cap
+          sets the current state to Probabilistic Assessment if it is
+          higher. Since every cap follows every lowering, the final state
+          is the gate state lowered by one step per failing lowering
+          constraint, and then capped. A later revision that adds a rule
+          <bcp14>MUST</bcp14> state its position in this order.
+        </t>
+        <t>
+          The status is REJECTED when there is no final state. Otherwise
+          it is SUCCESS when no state was claimed, when the final state is
+          higher than the claimed state, or when it equals the claimed
+          state and no constraint lowered or capped the state. It is
+          DEGRADED when the final state is lower than the claimed state,
+          or when it equals the claimed state but was reached only after
+          a constraint lowered or capped it. DEGRADED thus also tells the
+          reader that a rule took effect on the way to a modest claim.
+        </t>
+      </section>
+
+      <section anchor="decision-members" numbered="true" toc="default">
+        <name>Decision Record Members</name>
+        <t>
+          This section defines the members of a Decision Record as JSON,
+          so that an independent implementation can reproduce a published
+          decision_id from the inputs of <xref target="reproducibility"/>.
+          The rule texts and identifiers come from the rule revisions
+          (the Binding files) in use; they are inputs, and their revision
+          is published with the implementation. "Every rule" below means
+          the state gates and then the constraints, each group sorted by
+          requirement_id.
+        </t>
+        <dl newline="true" spacing="normal">
+          <dt>artifact_id:</dt><dd>The artifact_id of the request.</dd>
+          <dt>requirement_ids:</dt><dd>The requirement_id of every rule.</dd>
+          <dt>final_epistemic_state:</dt><dd>The final state as its name, or null.</dd>
+          <dt>status:</dt><dd>"SUCCESS", "DEGRADED" or "REJECTED".</dd>
+          <dt>evidence_ids:</dt><dd>The record_id of every Record of the
+          request, excluded ones included, in request order; null where
+          the record_id is not a string.</dd>
+          <dt>convergence_metrics:</dt><dd>An object with one member per
+          rule, named by its requirement_id. For a constraint it holds
+          constraint_ok (true or false) and the counts and lists the rule
+          reports; for a state gate, the counts and the shares h and f it
+          computed (<xref target="convergence"/>). The members of each
+          rule are those shown in the published test vectors.</dd>
+          <dt>canon_trace:</dt><dd>For every rule that names one, the first
+          entry of its canonical_reference.</dd>
+          <dt>reverse_trace:</dt><dd>For every rule, and within it for
+          every Record of the request, an object with evidence_id (as in
+          evidence_ids), binding_id (the requirement_id), canon_reference
+          (the first canonical reference, or "unknown"),
+          policy_obligation (the first 120 characters of the rule's
+          description with leading and trailing white space removed,
+          followed by "...", or "" if the description is empty),
+          achieved_state (the state the rule granted as its name, or the
+          string "None") and is_winning_gate (the string "True" for the
+          gate that set the gate state, otherwise "False").</dd>
+          <dt>reason:</dt><dd>"All applicable Bindings satisfied" if no
+          reason applies; otherwise the reasons joined by "; ": "no
+          state_gate Binding's verification condition was satisfied" when
+          no gate grants a state, then, for each constraint that lowered
+          or capped the state, its requirement_id, ": " and its reason,
+          and, when the final state is below the claimed state, "claimed
+          '&lt;claimed&gt;' not justified by evidence; capped at
+          '&lt;final&gt;'". The reason texts of the rules are those of the
+          reference implementation (<xref target="implementation-status"/>).</dd>
+          <dt>c_down:</dt><dd>true if the status is SUCCESS or DEGRADED.</dd>
+          <dt>c_up:</dt><dd>true if a gate granted a state.</dd>
+          <dt>excluded_evidence:</dt><dd>One object per excluded Record,
+          in request order, with record_id (or null) and reason.</dd>
+          <dt>registry_digest, trust_root_digest:</dt><dd>Lowercase
+          hexadecimal SHA-256 of the octets of the Verifier Registry and
+          of the Trust Root, or null.</dd>
+          <dt>supersedes:</dt><dd>Present only as described in
+          <xref target="re-evaluation"/>.</dd>
+        </dl>
+        <t>
+          A machine-readable statement of every reason text and every
+          metric member, independent of the reference code, is planned;
+          until then the published test vectors are authoritative for
+          them.
+        </t>
+      </section>
     </section>
 
     <section anchor="receipts" numbered="true" toc="default">
@@ -467,6 +619,29 @@
         exact result returned, and the SHA-256 hash of the previous
         receipt of the same account (all zeros for the first). The
         service signs the canonical JSON of the receipt with Ed25519.
+      </t>
+      <t>
+        As implemented by the reference service, a receipt is a JSON
+        object with these members: format ("gravit-verifier-receipt-1"),
+        service, service_key_id, account, seq (an integer starting at 1
+        per account), issued_at (a timestamp in the Record format),
+        verifier_version, artifact_id, decision_id,
+        final_epistemic_state, status, registry_status (which registry
+        was used), request_sha256, result_sha256 and prev_entry_hash
+        (64 "0" characters for seq 1). Hashes are lowercase hexadecimal.
+        request_sha256 covers the canonical JSON of the request object as
+        submitted, and result_sha256 the canonical JSON of the result
+        returned. Canonical JSON here is <xref target="RFC8785"/>; for
+        these members, which are strings and one integer, it equals JSON
+        with sorted keys, no insignificant white space and UTF-8 text.
+        The signature is the Base64 Ed25519 signature over that
+        serialization of the receipt and is carried next to the receipt,
+        not inside it, so prev_entry_hash, the SHA-256 of the previous
+        receipt's canonical JSON, does not cover the previous signature.
+        Test vectors for a valid receipt are published with the service
+        software development kits; vectors for altered and removed
+        receipts are planned. Detecting a removed last receipt needs a
+        trusted checkpoint, such as a signed log head.
       </t>
       <t>
         An auditor who holds the service's public key can then check,
@@ -518,6 +693,19 @@
           ML-DSA-65 signature is absent is excluded with the reason
           "missing_signature_mldsa"; one whose ML-DSA-65 signature does not verify
           is excluded with the reason "bad_signature_mldsa".
+        </t>
+        <t>
+          A Record is hybrid when the registry entry of its key_id lists
+          an ML-DSA-65 public key. The reference module checks a hybrid
+          Record in this order and gives the first failing check as the
+          reason: malformed (member types), unsigned,
+          missing_signature_mldsa, malformed (the signing message cannot
+          be formed), bad_signature, bad_signature_mldsa. Where the
+          registry checks unknown_key and revoked_key fall in this order,
+          and whether a key with an ML-DSA-65 entry may still sign
+          "gravit-evidence-v1" Records, are open questions of this
+          experimental profile; the profile is not used for decisions
+          until they are settled and covered by test vectors.
         </t>
         <t>
           Because the domain line differs, a signature over a
@@ -1052,6 +1240,17 @@
           <seriesInfo name="RFC" value="8174"/>
           <seriesInfo name="DOI" value="10.17487/RFC8174"/>
         </reference>
+        <reference anchor="RFC8785" target="https://www.rfc-editor.org/info/rfc8785">
+          <front>
+            <title>JSON Canonicalization Scheme (JCS)</title>
+            <author initials="A." surname="Rundgren" fullname="A. Rundgren"><organization/></author>
+            <author initials="B." surname="Jordan" fullname="B. Jordan"><organization/></author>
+            <author initials="S." surname="Erdtman" fullname="S. Erdtman"><organization/></author>
+            <date year="2020" month="June"/>
+          </front>
+          <seriesInfo name="RFC" value="8785"/>
+          <seriesInfo name="DOI" value="10.17487/RFC8785"/>
+        </reference>
         <reference anchor="RFC8032" target="https://www.rfc-editor.org/info/rfc8032">
           <front>
             <title>Edwards-Curve Digital Signature Algorithm (EdDSA)</title>
@@ -1315,6 +1514,23 @@ gevp-record = {
         evaluation of one Artifact, and checking a decision never
         requires contacting a service. Prompted by Mark Atwood on the
         audit@ietf.org list.</t></li>
+        <li><t>Written to state what the reference implementation does,
+        prompted by the clean-room review of Konrad Gruszka (issues 44 to
+        54 of the verifier repository): the order of lowering and capping
+        and the status rules (<xref target="composition"/>); the members
+        of the Decision Record (<xref target="decision-members"/>); the
+        JSON Canonicalization Scheme <xref target="RFC8785"/> named
+        normatively; freshness applies to counted Records
+        (<xref target="freshness"/>); malformed Records are excluded with
+        or without a registry (<xref target="screening"/>); sources for
+        the signed result are formed from Records with result true; the
+        six-decimal rule for theta; the line form of the registry
+        signature file and the derivation of root key_ids; the receipt
+        members; the hybrid criterion and the open points of its
+        screening order; the evaluation result is not covered by
+        decision_id. In the published test vectors the artifact_id of a
+        request equals the vector's name. No decision and no test vector
+        changes.</t></li>
       </ul>
       <t>Changes in draft-gravit-gevp-15, from -14:</t>
       <ul spacing="normal">
@@ -1420,7 +1636,9 @@ gevp-record = {
         draft-gravit-gevp-15 before running the code, that an unsigned
         member could make a signed Record with result false not count.
         Vladislav Lenskii, Konrad Gruszka and James He repeated parts of
-        the differential run outside the team. Contributors Canon Final
+        the differential run outside the team. Konrad Gruszka built a
+        clean-room checker from draft-gravit-gevp-15 and its vectors and
+        reported where the text did not determine the result. Contributors Canon Final
         v1.1.
       </t>
     </section>
