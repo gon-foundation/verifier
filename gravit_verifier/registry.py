@@ -280,6 +280,8 @@ def signing_message(artifact_id: str, record: Any, domain: str = SIGNING_DOMAIN)
     theta = record.theta
     if isinstance(theta, bool) or not isinstance(theta, (int, float)) or not math.isfinite(theta):
         raise MalformedRecord("theta must be a finite number")
+    if theta == 0:
+        theta = 0.0  # issue #35: -0 and 0 sign over the same text, "0.000000"
     theta_text = f"{theta:.6f}"
     if float(theta_text) != float(theta):
         raise MalformedRecord("theta must have at most 6 decimals")
