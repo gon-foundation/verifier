@@ -25,7 +25,7 @@ import hashlib
 import json
 from typing import Any, Dict, List, Optional
 
-from .kernel import DecisionRecord, VerificationRequest, VerifierKernel
+from .kernel import DecisionRecord, VerificationRequest, VerifierKernel, freshness_check
 from .registry import screen_evidence
 
 EXPLANATION_VERSION = "1"
@@ -48,8 +48,10 @@ def _not_evaluable_reasons(request: VerificationRequest, decision: DecisionRecor
     reasons = []
     if kernel.verifier_registry is None:
         reasons.append("no verifier registry loaded: independent signed evidence (CANON-SIG-011) cannot be evaluated")
-    frs = (decision.convergence_metrics or {}).get("CANON-FRS-005", {})
-    if isinstance(frs, dict) and "policy" in str(frs.get("reason", "")).lower():
+    # Issue #51: the kernel keeps only constraint_ok in the CANON-FRS-005 metrics, so the
+    # policy itself is checked here (with no Records, only the policy can fail).
+    context = request.context if isinstance(request.context, dict) else {}
+    if not freshness_check([], context)["ok"]:
         reasons.append("the freshness policy in the request is invalid or incomplete")
     return reasons
 

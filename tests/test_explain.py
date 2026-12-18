@@ -65,3 +65,33 @@ def test_explanation_does_not_change_golden_decisions():
 def test_malformed_independence_evidence_rejected(bad):
     with pytest.raises(RegistryError):
         _independence_evidence(bad, 0)
+
+
+def _golden_explanation(name):
+    """Explanation for one golden vector, with the golden registry when the vector uses it."""
+    from gravit_verifier.kernel import EpistemicState, EvidenceRecord, VerificationRequest, VerifierKernel
+    from gravit_verifier.explain import explain
+    from gravit_verifier.loader import load_bindings_from_dir
+    from gravit_verifier.registry import TrustRoot, VerifierRegistry
+    g = ROOT / "tests" / "golden"
+    v = next(v for v in json.loads((g / "vectors.json").read_text()) if v["name"] == name)
+    reg = VerifierRegistry.from_file(g / "registry.json", TrustRoot.from_file(g / "trust_root.json")) if v["use_registry"] else None
+    k = VerifierKernel(reg)
+    for b in load_bindings_from_dir(ROOT / "bindings"):
+        k.load_binding(b)
+    req = VerificationRequest(v["name"], EpistemicState(v["claimed_state"]) if v["claimed_state"] else None,
+                              [EvidenceRecord.from_json(e) for e in v["evidence"]], v["context"])
+    return explain(req, k.verify(req), k)
+
+
+def test_incomplete_freshness_policy_is_not_evaluable():  # issue #51, GEVP Sec 8.2
+    e = _golden_explanation("freshness_policy_incomplete_demotes")
+    assert e["evaluation"]["result"] == "not_evaluable"
+    assert any("freshness policy" in r for r in e["evaluation"]["reasons"])
+
+
+def test_complete_freshness_policy_stays_evaluated():
+    for v in json.loads((ROOT / "tests" / "golden" / "vectors.json").read_text()):
+        ctx = v["context"]
+        if v["use_registry"] and "evaluation_time" in ctx and isinstance(ctx.get("freshness_max_age_seconds"), int):
+            assert _golden_explanation(v["name"])["evaluation"]["result"] == "evaluated", v["name"]
