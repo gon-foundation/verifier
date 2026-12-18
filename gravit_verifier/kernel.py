@@ -201,7 +201,7 @@ class DecisionRecord:
         return json.dumps(self.to_dict(), indent=indent, ensure_ascii=False)
 
 
-_DECISION_ID = re.compile(r"^[0-9a-f]{16}$")
+_DECISION_ID = re.compile(r"[0-9a-f]{16}")
 SUPERSEDES_IGNORED = "supersedes ignored: not a decision_id (16 lowercase hex)"
 
 
@@ -212,7 +212,7 @@ def apply_supersedes(record: "DecisionRecord", context: Dict[str, Any]) -> "Deci
     if "supersedes" not in context:
         return record
     value = context["supersedes"]
-    if isinstance(value, str) and _DECISION_ID.match(value):
+    if isinstance(value, str) and _DECISION_ID.fullmatch(value):
         record.supersedes = value
     else:
         record.reason = f"{record.reason}; {SUPERSEDES_IGNORED}"

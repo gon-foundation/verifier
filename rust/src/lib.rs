@@ -321,8 +321,10 @@ pub fn signing_message_with_domain(domain: &str, artifact_id: &str, e: &Evidence
     if !e.theta_is_number || !e.theta.is_finite() {
         return None;
     }
-    let theta = format!("{:.6}", e.theta);
-    if theta.parse::<f64>().ok()? != e.theta {
+    // Issue #35: -0 and 0 sign over the same text, "0.000000".
+    let theta_val = if e.theta == 0.0 { 0.0 } else { e.theta };
+    let theta = format!("{:.6}", theta_val);
+    if theta.parse::<f64>().ok()? != theta_val {
         return None;
     }
     let result = match &e.result {
@@ -626,7 +628,8 @@ fn freshness_check(evidence: &[Evidence], context: &Value) -> ConstraintResult {
     let now = context["evaluation_time"].as_str().and_then(parse_utc_timestamp);
     let max_age = context["freshness_max_age_seconds"].as_u64();
     let (now, max_age) = match (now, max_age) {
-        (Some(n), Some(m)) => (n, m as i64),
+        // Issue #34: values from 2^63 no longer wrap to negative ages.
+        (Some(n), Some(m)) => (n, i64::try_from(m).unwrap_or(i64::MAX)),
         _ => return ConstraintResult::check(false, "invalid Freshness Bound policy in context"),
     };
     for e in evidence {
