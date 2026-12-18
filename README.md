@@ -31,6 +31,23 @@ Aggregate(V1, ..., Vn)  ⇏  VerifiedFact
 in the absence of independent verification evidence satisfying `COMMITTED`
 convergence (`h > 0.7 ∧ f < 0.3`, ≥2 independently-produced Records).
 
+## Check us independently
+
+Every claim we make about this verifier is meant to be checked by people who do not depend on us.
+Three ways, each welcome:
+
+1. **Our scenario, our script.** Repeat a published run (for example the guides on
+   [agoranet.work/check/](https://agoranet.work/)) and compare your results line by line.
+2. **Our scenario, your own code.** Decide the published cases with an implementation or a
+   comparison you wrote yourself.
+3. **Your scenario, your tool.** Choose or generate the cases yourself, decide how results are
+   compared, and fix your choices before you look at our numbers. This is the strongest check.
+
+We publish every receipt with the checker's name and method, whether it confirms a claim or
+contradicts it; findings go to the issues of this repository and are credited to their finder.
+Details, ways to work together and the Foundation's planned recognition from 2027:
+**[gravitopennetwork.org/check-us](https://gravitopennetwork.org/check-us/)**.
+
 ## Status
 
 Release, number of test vectors, current draft, thresholds and key status:
