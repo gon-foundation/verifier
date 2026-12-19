@@ -18,6 +18,12 @@ const MandateRule = "CANON-MND-013"
 // MandateSigningDomain is the first line of the signed mandate event message.
 const MandateSigningDomain = "gravit-mandate-event-v1"
 
+// MandateSigningDomainV2 is the first line for events that carry reason.
+const MandateSigningDomainV2 = "gravit-mandate-event-v2"
+
+const compromiseReason = "compromise"
+const resumeNeedsNewKey = "resumption after compromise needs a key registered after the suspension"
+
 var eventTypes = map[string]bool{"mandate-suspended": true, "mandate-resumed": true, "mandate-revoked": true, "stream-verification": true}
 var eventTextFields = []string{"mandate_id", "event_type", "suspension_id", "event_timestamp", "issuer", "set_sha256"}
 var profileMembers = map[string]bool{
@@ -56,9 +62,17 @@ func nonemptyText(v any) (string, bool) {
 
 // MandateEventSigningMessage returns the exact bytes the mandate issuer signs.
 func MandateEventSigningMessage(e map[string]any) []byte {
-	lines := []string{MandateSigningDomain}
+	reason, hasReason := e["reason"]
+	domain := MandateSigningDomain
+	if hasReason {
+		domain = MandateSigningDomainV2
+	}
+	lines := []string{domain}
 	for _, f := range eventTextFields {
 		lines = append(lines, strOr(e[f]))
+	}
+	if hasReason {
+		lines = append(lines, strOr(reason))
 	}
 	return []byte(strings.Join(lines, "\n"))
 }
@@ -83,6 +97,11 @@ func eventMalformed(x any) bool {
 	}
 	if (ty == "mandate-suspended" || ty == "mandate-resumed") && strOr(e["suspension_id"]) == "" {
 		return true
+	}
+	if r, present := e["reason"]; present {
+		if _, ok := nonemptyText(r); !ok {
+			return true
+		}
 	}
 	h := strOr(e["set_sha256"])
 	if len(h) != 64 || strings.Trim(h, "0123456789abcdef") != "" {
@@ -173,14 +192,58 @@ func MandateState(context map[string]any, reg *Registry) map[string]any {
 		evalTime = &t
 	}
 
-	var counted []map[string]any
-	excluded := []any{}
+	type indexed struct {
+		i int
+		e map[string]any
+	}
+	type exclusion struct {
+		i   int
+		why string
+	}
+	var countedIx []indexed
+	var excl []exclusion
 	for i, e := range events {
 		if why := eventExclusion(e, mid, issuer, reg, evalTime); why != "" {
-			excluded = append(excluded, map[string]any{"index": i, "reason": why})
+			excl = append(excl, exclusion{i, why})
 		} else {
-			counted = append(counted, e.(map[string]any))
+			countedIx = append(countedIx, indexed{i, e.(map[string]any)})
 		}
+	}
+	// docs/compromise-resumption.md: a suspension with reason "compromise" is
+	// closed only by a resumption signed with a key whose valid_from is later
+	// than the suspension; none or unparseable never qualifies.
+	compromised := map[string]int64{}
+	for _, c := range countedIx {
+		if strOr(c.e["event_type"]) == "mandate-suspended" && strOr(c.e["reason"]) == compromiseReason {
+			t, _ := ParseUTCTimestamp(strOr(c.e["event_timestamp"]))
+			sid := strOr(c.e["suspension_id"])
+			if old, ok := compromised[sid]; !ok || t > old {
+				compromised[sid] = t
+			}
+		}
+	}
+	var counted []map[string]any
+	for _, c := range countedIx {
+		if strOr(c.e["event_type"]) == "mandate-resumed" {
+			if tSusp, ok := compromised[strOr(c.e["suspension_id"])]; ok {
+				good := false
+				if vf := reg.keys[strOr(c.e["key_id"])].validFrom; vf != nil {
+					if t, ok := ParseUTCTimestamp(*vf); ok && t > tSusp {
+						good = true
+					}
+				}
+				if !good {
+					excl = append(excl, exclusion{c.i, resumeNeedsNewKey})
+					continue
+				}
+			}
+		}
+		counted = append(counted, c.e)
+	}
+	sort.Slice(excl, func(a, b int) bool { return excl[a].i < excl[b].i })
+	excluded := []any{}
+	for _, x := range excl {
+		excluded = append(excluded, map[string]any{"index": x.i, "reason": x.why})
 	}
 	sorted := make([]string, len(counted))
 	for i, e := range counted {

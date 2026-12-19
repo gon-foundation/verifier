@@ -5,10 +5,13 @@
 use crate::{b64decode_strict, canonical_json, parse_utc_timestamp, verify_ed25519, Registry};
 use serde_json::{json, Value};
 use sha3::{Digest, Sha3_256};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 pub const MANDATE_RULE: &str = "CANON-MND-013";
 pub const MANDATE_SIGNING_DOMAIN: &str = "gravit-mandate-event-v1";
+pub const MANDATE_SIGNING_DOMAIN_V2: &str = "gravit-mandate-event-v2";
+const COMPROMISE: &str = "compromise";
+const RESUME_NEEDS_NEW_KEY: &str = "resumption after compromise needs a key registered after the suspension";
 const EVENT_TYPES: [&str; 4] = ["mandate-suspended", "mandate-resumed", "mandate-revoked", "stream-verification"];
 const EVENT_TEXT_FIELDS: [&str; 6] = ["mandate_id", "event_type", "suspension_id", "event_timestamp", "issuer", "set_sha256"];
 const PROFILE_MEMBERS: [&str; 8] = [
@@ -37,9 +40,14 @@ fn nonempty_text(v: Option<&Value>) -> Option<&str> {
 
 /// The exact bytes the mandate issuer signs; mirrors `mandate_event_signing_message`.
 pub fn mandate_event_signing_message(e: &Value) -> Vec<u8> {
-    let mut lines = vec![MANDATE_SIGNING_DOMAIN.to_string()];
+    let reason = e.get("reason");
+    let domain = if reason.is_some() { MANDATE_SIGNING_DOMAIN_V2 } else { MANDATE_SIGNING_DOMAIN };
+    let mut lines = vec![domain.to_string()];
     for f in EVENT_TEXT_FIELDS {
         lines.push(e.get(f).and_then(Value::as_str).unwrap_or("").to_string());
+    }
+    if let Some(r) = reason {
+        lines.push(r.as_str().unwrap_or("").to_string());
     }
     lines.join("\n").into_bytes()
 }
@@ -63,6 +71,9 @@ fn event_malformed(e: &Value) -> bool {
     if matches!(s("event_type"), "mandate-suspended" | "mandate-resumed")
         && e.get("suspension_id").and_then(Value::as_str).unwrap_or("").is_empty()
     {
+        return true;
+    }
+    if e.get("reason").is_some() && nonempty_text(e.get("reason")).is_none() {
         return true;
     }
     let h = s("set_sha256");
@@ -149,14 +160,42 @@ pub fn mandate_state(context: &Value, registry: Option<&Registry>) -> Value {
         },
     };
 
-    let mut counted: Vec<&Value> = Vec::new();
-    let mut excluded = Vec::new();
+    let mut counted_ix: Vec<(usize, &Value)> = Vec::new();
+    let mut excluded: Vec<(usize, &str)> = Vec::new();
     for (i, e) in events.iter().enumerate() {
         match event_exclusion(e, mid, issuer, registry, eval_time) {
-            None => counted.push(e),
-            Some(why) => excluded.push(json!({"index": i, "reason": why})),
+            None => counted_ix.push((i, e)),
+            Some(why) => excluded.push((i, why)),
         }
     }
+    // docs/compromise-resumption.md: a suspension with reason "compromise" is
+    // closed only by a resumption signed with a key whose valid_from is later
+    // than the suspension; none or unparseable never qualifies.
+    let mut compromised: HashMap<String, i64> = HashMap::new();
+    for (_, e) in &counted_ix {
+        if e["event_type"] == "mandate-suspended" && e.get("reason").and_then(Value::as_str) == Some(COMPROMISE) {
+            let t = parse_utc_timestamp(e["event_timestamp"].as_str().unwrap_or("")).unwrap_or(i64::MIN);
+            let sid = e["suspension_id"].as_str().unwrap_or("").to_string();
+            let m = compromised.entry(sid).or_insert(t);
+            *m = (*m).max(t);
+        }
+    }
+    let mut counted: Vec<&Value> = Vec::new();
+    for (i, e) in counted_ix {
+        if e["event_type"] == "mandate-resumed" {
+            if let Some(&t_susp) = compromised.get(e["suspension_id"].as_str().unwrap_or("")) {
+                let vf = registry.keys.get(e["key_id"].as_str().unwrap_or("")).and_then(|k| k.valid_from.as_deref());
+                let ok = vf.and_then(parse_utc_timestamp).map(|t| t > t_susp).unwrap_or(false);
+                if !ok {
+                    excluded.push((i, RESUME_NEEDS_NEW_KEY));
+                    continue;
+                }
+            }
+        }
+        counted.push(e);
+    }
+    excluded.sort();
+    let excluded: Vec<Value> = excluded.into_iter().map(|(i, why)| json!({"index": i, "reason": why})).collect();
     let mut sorted: Vec<String> = counted.iter().map(|e| canonical_json(e)).collect();
     sorted.sort();
     out["counted_events"] = json!(counted.len());

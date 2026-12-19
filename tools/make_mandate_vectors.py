@@ -1,6 +1,8 @@
 """Writes tests/golden/mandate_vectors.json: vectors M-001 to M-017 for mandate
-events (CANON-MND-013, docs/suspension-events.md) and P-001 to P-008 for
-evidence profiles (docs/evidence-profiles.md).
+events (CANON-MND-013, docs/suspension-events.md), P-001 to P-008 for
+evidence profiles (docs/evidence-profiles.md) and C-001 to C-009 for
+resumption after a reported compromise (docs/compromise-resumption.md), which
+also writes tests/golden/registry_valid_from.json with its signatures.
 
 TEST keys only (tools/make_golden.py). The mandate issuer is the registry
 Operator op-v5 (key v5), except where a vector says otherwise. Every vector
@@ -35,11 +37,22 @@ MANDATE = {"mandate_id": "m-1", "issuer": "op-v5"}
 BASE = {"evaluation_time": EVAL, "freshness_max_age_seconds": 3600}
 
 
-def evt(n, event_type, ts, sid=None, key="v5", issuer="op-v5", mandate="m-1", tamper=None):
+# Keys of op-v5 that exist only in registry_valid_from.json (C vectors):
+# v5n registered after the suspensions at 12:30, v5e exactly at 12:30,
+# v5w without valid_from, v5b with an unparseable valid_from.
+VF_KEYS = {"v5n": "2026-09-06T12:45:00Z", "v5e": "2026-09-06T12:30:00Z", "v5w": None, "v5b": "not-a-date"}
+for _k in VF_KEYS:
+    g.KEYS[_k] = g.test_key(_k)
+VF_V5 = "2026-01-01T00:00:00Z"  # valid_from of the old key v5 in registry_valid_from.json
+
+
+def evt(n, event_type, ts, sid=None, key="v5", issuer="op-v5", mandate="m-1", tamper=None, reason=None):
     e = {"mandate_id": mandate, "event_type": event_type, "event_timestamp": ts, "issuer": issuer,
          "set_sha256": hashlib.sha256(f"test-set-{n}".encode()).hexdigest()}
     if sid is not None:
         e["suspension_id"] = sid
+    if reason is not None:
+        e["reason"] = reason
     sk = g.KEYS[key]
     e["key_id"] = key_id_for(g.raw_public(sk))
     e["signature"] = base64.b64encode(sk.sign(mandate_event_signing_message(e))).decode()
@@ -88,6 +101,30 @@ MANDATE_CASES = [
      "registry", {}, [evt(1, S, "2026-09-06T12:30:00Z", "s1", mandate="m-2")]),
 ]
 
+C_SUSP = lambda reason="compromise", **kw: evt(1, S, "2026-09-06T12:30:00Z", "s1", reason=reason, **kw)  # noqa: E731
+C_RES = lambda key, ts="2026-09-06T12:50:00Z": evt(2, R, ts, "s1", key=key)  # noqa: E731
+
+COMPROMISE_CASES = [
+    ("C-001", "compromise_resumed_by_old_key", "suspension for compromise, resumed by the old key: suspended",
+     "valid_from", {}, [C_SUSP(), C_RES("v5")]),
+    ("C-002", "compromise_resumed_by_new_key", "resumed by a key registered after the suspension: active",
+     "valid_from", {}, [C_SUSP(), C_RES("v5n")]),
+    ("C-003", "compromise_resumed_key_without_valid_from", "resuming key has no valid_from: suspended",
+     "valid_from", {}, [C_SUSP(), C_RES("v5w")]),
+    ("C-004", "compromise_resumed_key_valid_from_equal", "valid_from equal to the suspension time: suspended",
+     "valid_from", {}, [C_SUSP(), C_RES("v5e")]),
+    ("C-005", "compromise_resumed_key_valid_from_unparseable", "unparseable valid_from counts as absent: suspended",
+     "valid_from", {}, [C_SUSP(), C_RES("v5b")]),
+    ("C-006", "other_reason_resumed_by_old_key", "reason other than compromise, old key resumes: active",
+     "valid_from", {}, [C_SUSP("policy"), C_RES("v5")]),
+    ("C-007", "compromise_reason_changed_after_signing", "reason changed after signing: suspension excluded; active",
+     "valid_from", {}, [C_SUSP(tamper={"reason": "policy"}), C_RES("v5")]),
+    ("C-008", "compromise_resume_recorded_first", "resumption by the new key recorded first still closes it: active",
+     "valid_from", {}, [C_RES("v5n", "2026-09-06T12:20:00Z"), C_SUSP()]),
+    ("C-009", "compromise_no_valid_from_registry", "registry without valid_from: no key can resume; suspended",
+     "registry", {}, [C_SUSP(), C_RES("v5")]),
+]
+
 PAY = {"profile_id": "gevp-profile/payment", "version": 1, "claimed_state": "Verified Fact",
        "freshness_max_age_seconds": 3600, "registry_required": True, "mandate_required": True}
 CONSENT = {"profile_id": "gevp-profile/health-consent", "version": 1, "claimed_state": "Verified Fact",
@@ -117,16 +154,39 @@ PROFILE_CASES = [
 ]
 
 
+def valid_from_registry_bytes() -> bytes:
+    """tests/golden/registry.json plus valid_from on v5 and four more op-v5 keys."""
+    doc = json.loads(g.registry_bytes())
+    for entry in doc["verifiers"]:
+        if entry["operator"] == "op-v5":
+            entry["valid_from"] = VF_V5
+    for name, vf in VF_KEYS.items():
+        pk = g.raw_public(g.KEYS[name])
+        entry = {"key_id": key_id_for(pk), "public_key": base64.b64encode(pk).decode(),
+                 "operator": "op-v5", "revoked": False}
+        if vf is not None:
+            entry["valid_from"] = vf
+        doc["verifiers"].append(entry)
+    return (json.dumps(doc, indent=1, sort_keys=True) + "\n").encode("utf-8")
+
+
 def main() -> None:
     root = TrustRoot.from_bytes(g.trust_root_bytes())
     reg = g.registry_bytes()
+    vf_reg = valid_from_registry_bytes()
+    vf_sigs = g.registry_signatures(vf_reg)
+    (OUT / "registry_valid_from.json").write_bytes(vf_reg)
+    (OUT / "registry_valid_from.json.sig").write_text(vf_sigs, encoding="utf-8")
     kernels = {"registry": g.build_kernel(VerifierRegistry.from_bytes(reg, g.registry_signatures(reg), root)),
+               "valid_from": g.build_kernel(VerifierRegistry.from_bytes(vf_reg, vf_sigs, root)),
                "none": g.build_kernel()}
     vectors = []
     cases = [(vid, name, desc, "Verified Fact", kname, {**BASE, "mandate": MANDATE, **extra}, events)
              for vid, name, desc, kname, extra, events in MANDATE_CASES]
     cases += [(vid, name, desc, claim, "registry", dict(BASE, **extra), events)
               for vid, name, desc, claim, extra, events in PROFILE_CASES]
+    cases += [(vid, name, desc, "Verified Fact", kname, {**BASE, "mandate": MANDATE, **extra}, events)
+              for vid, name, desc, kname, extra, events in COMPROMISE_CASES]
     for vid, name, desc, claim, kname, ctx, events in cases:
         evidence = [g.finish_record(name, dict(e)) for e in
                     (g.ev(1, .9, "v1", "A", ts=EV_TS), g.ev(2, .9, "v2", "B", ts=EV_TS))]
@@ -138,7 +198,7 @@ def main() -> None:
         assert got == kernels[kname].verify(req()).to_dict()
         vectors.append(dict(id=vid, name=name, description=desc, claimed_state=claim, registry=kname,
                             evidence=evidence, context=ctx, expected=got))
-    doc = {"note": "TEST keys only. registry: tests/golden/registry.json; none: no registry. "
+    doc = {"note": "TEST keys only. registry: tests/golden/registry.json; valid_from: tests/golden/registry_valid_from.json; none: no registry. "
                    "Mandate issuer op-v5 (key v5) unless the context names another.",
            "vectors": vectors}
     (OUT / "mandate_vectors.json").write_text(json.dumps(doc, indent=1, ensure_ascii=False, sort_keys=True) + "\n",

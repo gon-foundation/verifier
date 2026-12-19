@@ -23,6 +23,9 @@ from .registry import VerifierRegistry, _verify, b64decode_strict
 
 MANDATE_RULE = "CANON-MND-013"
 MANDATE_SIGNING_DOMAIN = "gravit-mandate-event-v1"
+MANDATE_SIGNING_DOMAIN_V2 = "gravit-mandate-event-v2"  # events that carry reason
+COMPROMISE = "compromise"
+RESUME_NEEDS_NEW_KEY = "resumption after compromise needs a key registered after the suspension"
 EVENT_TYPES = ("mandate-suspended", "mandate-resumed", "mandate-revoked", "stream-verification")
 EVENT_TEXT_FIELDS = ("mandate_id", "event_type", "suspension_id", "event_timestamp", "issuer", "set_sha256")
 _SHA256_HEX = re.compile(r"[0-9a-f]{64}")
@@ -46,8 +49,13 @@ def _text_ok(value: Any) -> bool:
 def mandate_event_signing_message(event: Dict[str, Any]) -> bytes:
     """The exact bytes the mandate issuer signs: the domain line, then the six
     text members in fixed order, joined by line feeds. suspension_id is the
-    empty string for events that carry none."""
-    lines = [MANDATE_SIGNING_DOMAIN] + [event.get(f, "") for f in EVENT_TEXT_FIELDS]
+    empty string for events that carry none. An event with reason uses the
+    domain gravit-mandate-event-v2 and adds reason as the last line; events
+    without reason keep v1 (docs/compromise-resumption.md)."""
+    if "reason" in event:
+        lines = [MANDATE_SIGNING_DOMAIN_V2] + [event.get(f, "") for f in EVENT_TEXT_FIELDS] + [event["reason"]]
+    else:
+        lines = [MANDATE_SIGNING_DOMAIN] + [event.get(f, "") for f in EVENT_TEXT_FIELDS]
     return "\n".join(lines).encode("utf-8")
 
 
@@ -62,6 +70,8 @@ def _event_malformed(e: Any, parse_ts) -> bool:
     if e["event_type"] not in EVENT_TYPES or not e["mandate_id"] or not e["issuer"]:
         return True
     if e["event_type"] in ("mandate-suspended", "mandate-resumed") and not e.get("suspension_id"):
+        return True
+    if "reason" in e and (not _text_ok(e["reason"]) or not e["reason"]):
         return True
     if not _SHA256_HEX.fullmatch(e["set_sha256"]):
         return True
@@ -126,13 +136,35 @@ def mandate_state(context: Dict[str, Any], registry: Optional[VerifierRegistry],
             out["reason"] = "evaluation_time invalid"
             return out
 
-    counted: List[Dict[str, Any]] = []
+    counted_ix: List[Tuple[int, Dict[str, Any]]] = []
+    excluded: List[Tuple[int, str]] = []
     for i, e in enumerate(events):
         why = _event_exclusion(e, ref, registry, eval_time, parse_ts)
         if why is None:
-            counted.append(e)
+            counted_ix.append((i, e))
         else:
-            out["excluded_events"].append({"index": i, "reason": why})
+            excluded.append((i, why))
+
+    # docs/compromise-resumption.md: a suspension with reason "compromise" is
+    # closed only by a resumption signed with a key whose registry valid_from
+    # is later than the suspension. No valid_from, or an unparseable one,
+    # never qualifies (fail-closed).
+    compromised: Dict[str, int] = {}
+    for _, e in counted_ix:
+        if e["event_type"] == "mandate-suspended" and e.get("reason") == COMPROMISE:
+            t = parse_ts(e["event_timestamp"])
+            compromised[e["suspension_id"]] = max(t, compromised.get(e["suspension_id"], t))
+    kept: List[Tuple[int, Dict[str, Any]]] = []
+    for i, e in counted_ix:
+        if e["event_type"] == "mandate-resumed" and e["suspension_id"] in compromised:
+            vf = registry.keys[e["key_id"]].valid_from
+            t = parse_ts(vf) if isinstance(vf, str) else None
+            if t is None or t <= compromised[e["suspension_id"]]:
+                excluded.append((i, RESUME_NEEDS_NEW_KEY))
+                continue
+        kept.append((i, e))
+    counted = [e for _, e in kept]
+    out["excluded_events"] = [{"index": i, "reason": why} for i, why in sorted(excluded)]
     counted_sorted = sorted(counted, key=canonical_json)
     out["counted_events"] = len(counted)
     out["mandate_events_digest"] = hashlib.sha3_256(canonical_json(counted_sorted).encode("utf-8")).hexdigest()

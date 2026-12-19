@@ -66,3 +66,10 @@ No new members. The rule shows in mandate_state, counted_events and excluded_eve
 4. Test vectors, at least: compromise suspension resumed by the old key (stays suspended); resumed by a key with valid_from after the suspension (active); key with valid_from before the suspension (stays suspended); key without valid_from (stays suspended); reason other than compromise, resumed by the old key (active, as today); reason changed after signing (excluded); events without reason give the same decision_id as before.
 5. Differential test over the new inputs, as for CANON-MND-013.
 6. Subsection in draft-gravit-gevp-18.
+
+## Implementation status (experimental)
+
+- Python reference: `gravit_verifier/mandate.py` (rule), `gravit_verifier/registry.py` (valid_from, a non-string value rejects the registry). Rust: `rust/src/mandate.rs`, `rust/src/lib.rs`. Go: `go/mandate.go`, `go/verifier.go`. TypeScript: `ts/src/verifier.ts`.
+- Vectors C-001 to C-009 in `tests/golden/mandate_vectors.json`, with the test registry `tests/golden/registry_valid_from.json` (TEST keys, signed by the test Trust Root). All four implementations reproduce all 34 mandate vectors; M-001 to M-017 and P-001 to P-008 are unchanged byte for byte.
+- With the rule disabled, five vectors differ in each of the four implementations, so the vectors test the rule.
+- Schema: reason in `schemas/mandate-event-0.1.0.json`.
