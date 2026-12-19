@@ -7,7 +7,7 @@
 ]>
 <rfc xmlns:xi="http://www.w3.org/2001/XInclude"
      category="info"
-     docName="draft-gravit-gevp-17"
+     docName="draft-gravit-gevp-18"
      ipr="trust200902"
      xml:lang="en"
      version="3">
@@ -15,7 +15,7 @@
   <front>
     <title abbrev="GEVP">Gravit Epistemic Verification Protocol (GEVP)</title>
 
-    <seriesInfo name="Internet-Draft" value="draft-gravit-gevp-17"/>
+    <seriesInfo name="Internet-Draft" value="draft-gravit-gevp-18"/>
 
     <author initials="A." surname="Konviser" fullname="Alex Konviser">
       <organization>Gravit Open Network</organization>
@@ -299,6 +299,15 @@
         not verify, is not counted.
       </t>
       <t>
+        A registry entry <bcp14>MAY</bcp14> carry valid_from, a timestamp
+        in the Record format stating from when the Trust Root lists the
+        key. It is covered by the root signatures like every other member,
+        so an Operator cannot set it for its own keys. A value that is not
+        a string makes the registry rejected; a string that is not a valid
+        timestamp is treated as absent. valid_from is used only by the
+        experimental rule of <xref target="mandate-compromise"/>.
+      </t>
+      <t>
         Without an accepted Verifier Registry, an implementation
         <bcp14>MUST NOT</bcp14> classify an Artifact higher than
         Probabilistic Assessment, and the Decision Record
@@ -407,15 +416,24 @@
           characters, the SHA-256 of the token as received), key_id and
           signature, and, for mandate-suspended and mandate-resumed, a
           non-empty suspension_id. The event types are mandate-suspended,
-          mandate-resumed, mandate-revoked and stream-verification.
+          mandate-resumed, mandate-revoked and stream-verification. An
+          event <bcp14>MAY</bcp14> carry reason, a non-empty string without
+          line breaks; the value "compromise" on mandate-suspended marks a
+          suspension because a key of the issuer is suspected or known to
+          be compromised (<xref target="mandate-compromise"/>).
         </t>
         <t>
           The issuer signs, with Ed25519 <xref target="RFC8032"/>, the
           UTF-8 octets of these lines joined by a line feed:
           "gravit-mandate-event-v1", mandate_id, event_type,
           suspension_id (the empty string if absent), event_timestamp,
-          issuer and set_sha256. The signature is carried as the Base64
-          encoding of the 64-octet signature.
+          issuer and set_sha256. An event that carries reason is signed
+          over the same lines with the first line
+          "gravit-mandate-event-v2" and reason added as the last line;
+          events without reason keep "gravit-mandate-event-v1", so that
+          their signatures and the decisions that counted them do not
+          change. The signature is carried as the Base64 encoding of the
+          64-octet signature.
         </t>
       </section>
       <section anchor="mandate-rule" numbered="true" toc="default">
@@ -457,12 +475,39 @@
           own expiry plays no part. Position in the order of
           <xref target="composition"/>: after every constraint and cap.
         </t>
+      </section>
+      <section anchor="mandate-compromise" numbered="true" toc="default">
+        <name>Resumption after a Reported Compromise</name>
         <t>
           A forged suspension can at worst cause a refusal; a forged
-          resumption could let an unauthorised action pass. A deployment
-          <bcp14>SHOULD</bcp14> require confirmation of the mandate from
-          its issuer before relying on a resumption that follows a
-          reported compromise, as <xref target="MLE"/> recommends.
+          resumption could let an unauthorised action pass. If a key of the
+          issuer is compromised, whoever holds it can sign a resumption
+          that closes the suspension raised because of it. This
+          subsection closes that case.
+        </t>
+        <t>
+          After the events are counted, a counted mandate-resumed whose
+          suspension_id has a counted mandate-suspended with reason
+          "compromise" stays counted only if its key has a valid_from in
+          the Verifier Registry (<xref target="registry"/>) that is later
+          than the event_timestamp of that suspension, or of the latest
+          such suspension if there are several. Otherwise it is excluded
+          with the reason "resumption after compromise needs a key
+          registered after the suspension", and the mandate stays
+          suspended. A key without a valid timestamp in valid_from never
+          lifts such a suspension. The excluded events are listed in
+          order of their position in the request. Suspensions with any
+          other reason, or none, are resumed as before; revocation stays
+          terminal.
+        </t>
+        <t>
+          The registration of a new key needs the threshold of the Trust
+          Root, which the holder of the compromised key does not have. The
+          issuer therefore suspends with reason "compromise", has a new key
+          added with a valid_from after the suspension and the old key
+          revoked, and resumes with the new key. Until the old key is
+          revoked, its holder can still sign suspensions and revocations;
+          both can only lead to refusals.
         </t>
       </section>
       <section anchor="mandate-record" numbered="true" toc="default">
@@ -1148,13 +1193,18 @@
         (<xref target="screening"/>). Four further vectors cover re-evaluation
         (<xref target="re-evaluation"/>): a revoked key, evidence past
         its Freshness Bound, a registry that becomes available, and a
-        malformed supersedes. 25 vectors cover the experimental Mandate
+        malformed supersedes. 34 vectors cover the experimental Mandate
         State and Evidence Profiles (<xref target="mandate"/>,
         <xref target="profiles"/>): 17 for mandate events (suspension
         before and after the evaluation time, resumption with the same and
         another suspension_id, a resumption counted first, revocation
         followed by resumption, liveness, unknown, revoked and foreign
-        keys, a bad signature, no registry) and 8 for profiles; all four
+        keys, a bad signature, no registry), 8 for profiles and 9 for
+        resumption after a reported compromise (old key, new key, a key
+        without valid_from, valid_from equal to the suspension, an
+        invalid valid_from, another reason, a reason changed after
+        signing, a resumption counted first, a registry without
+        valid_from); all four
         implementations reproduce them, decision_id included, on the main
         branch after v0.9.1. The evaluation result of
         <xref target="result-vocabulary"/> is given by the decision
@@ -1755,7 +1805,23 @@ gevp-record = {
       </t>
     </section>
     <section anchor="changes" numbered="true" toc="default">
-      <name>Changes from draft-gravit-gevp-16</name>
+      <name>Changes from draft-gravit-gevp-17</name>
+      <ul spacing="normal">
+        <li><t>New, experimental: Resumption after a Reported Compromise
+        (<xref target="mandate-compromise"/>). A suspension with reason
+        "compromise" is lifted only by a resumption signed with a key that
+        the Trust Root registered after the suspension; this replaces the
+        recommendation of -17 to require a confirmation from the
+        issuer.</t></li>
+        <li><t>Mandate events <bcp14>MAY</bcp14> carry reason, signed under
+        "gravit-mandate-event-v2"; events without reason are unchanged
+        (<xref target="mandate-inputs"/>).</t></li>
+        <li><t>Verifier Registry: optional valid_from per key
+        (<xref target="registry"/>).</t></li>
+        <li><t>Implementation Status: nine further test vectors,
+        reproduced by all four implementations.</t></li>
+      </ul>
+      <t>Changes in draft-gravit-gevp-17, from -16:</t>
       <ul spacing="normal">
         <li><t>New, experimental: Mandate State
         (<xref target="mandate"/>), rule CANON-MND-013. A suspended,
