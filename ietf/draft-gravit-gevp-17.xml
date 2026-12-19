@@ -7,7 +7,7 @@
 ]>
 <rfc xmlns:xi="http://www.w3.org/2001/XInclude"
      category="info"
-     docName="draft-gravit-gevp-16"
+     docName="draft-gravit-gevp-17"
      ipr="trust200902"
      xml:lang="en"
      version="3">
@@ -15,7 +15,7 @@
   <front>
     <title abbrev="GEVP">Gravit Epistemic Verification Protocol (GEVP)</title>
 
-    <seriesInfo name="Internet-Draft" value="draft-gravit-gevp-16"/>
+    <seriesInfo name="Internet-Draft" value="draft-gravit-gevp-17"/>
 
     <author initials="A." surname="Konviser" fullname="Alex Konviser">
       <organization>Gravit Open Network</organization>
@@ -28,7 +28,7 @@
       </address>
     </author>
 
-    <date year="2026" month="December" day="18"/>
+    <date year="2026" month="December" day="19"/>
 
     <abstract>
       <t>
@@ -41,7 +41,11 @@
         accepted under a threshold of root keys, a content-addressed
         Decision Record that anyone can reproduce, and optional signed
         receipts that let an auditor check a history of decisions
-        offline. It maps these states to the evidence taxonomy of the
+        offline. An experimental extension lets a relying party reject
+        any action taken under a mandate that its issuer has suspended or
+        revoked, even while the agent's token is still valid, and lets
+        both sides name the evidence profile a decision must meet. It
+        maps these states to the evidence taxonomy of the
         Gravit Verifiable Epistemic Decision Standard (VEDS).
       </t>
     </abstract>
@@ -364,6 +368,125 @@
       </t>
     </section>
 
+    <section anchor="mandate" numbered="true" toc="default">
+      <name>Mandate State (Experimental)</name>
+      <t>
+        An agent may act in another organisation under a mandate, the
+        delegated authority given to it by an issuer. When the issuer
+        suspends or revokes the mandate, a relying party that learns of it
+        only when the agent's token expires keeps accepting actions in the
+        meantime. This section lets the relying party take signed mandate
+        events into account, so that a decision is rejected from the time
+        of a suspension or revocation, and so that the Decision Record
+        shows which mandate state the decision relied on. It is
+        experimental; deployments that do not name a mandate are not
+        affected, and their decision_id does not change.
+      </t>
+      <t>
+        The events are those of Mandate Lifecycle Events
+        <xref target="MLE"/>, a proposed profile of the OpenID Shared
+        Signals Framework <xref target="OPENID.SSF"/>, carried as Security
+        Event Tokens <xref target="RFC8417"/>; the Cross-Domain Agent
+        Suspension and Revocation Framework <xref target="ASF"/> describes
+        how such events stop an agent across organisations. This document
+        does not define transport or a new event vocabulary. An adapter
+        receives and checks the tokens and passes the verifier one
+        canonical event per token; the verifier stays offline and never
+        reads a clock.
+      </t>
+      <section anchor="mandate-inputs" numbered="true" toc="default">
+        <name>Inputs</name>
+        <t>
+          The evaluation context <bcp14>MAY</bcp14> name a mandate: an
+          object with mandate_id and issuer, both non-empty strings without
+          line breaks. The issuer is an Operator of the Verifier Registry
+          (<xref target="registry"/>). The context <bcp14>MAY</bcp14> then
+          carry mandate_events, a list of canonical events, each an object
+          with the strings mandate_id, event_type, event_timestamp (in the
+          Record format), issuer, set_sha256 (64 lowercase hexadecimal
+          characters, the SHA-256 of the token as received), key_id and
+          signature, and, for mandate-suspended and mandate-resumed, a
+          non-empty suspension_id. The event types are mandate-suspended,
+          mandate-resumed, mandate-revoked and stream-verification.
+        </t>
+        <t>
+          The issuer signs, with Ed25519 <xref target="RFC8032"/>, the
+          UTF-8 octets of these lines joined by a line feed:
+          "gravit-mandate-event-v1", mandate_id, event_type,
+          suspension_id (the empty string if absent), event_timestamp,
+          issuer and set_sha256. The signature is carried as the Base64
+          encoding of the 64-octet signature.
+        </t>
+      </section>
+      <section anchor="mandate-rule" numbered="true" toc="default">
+        <name>Rule CANON-MND-013</name>
+        <t>
+          Events are checked in request order. An event is excluded, with
+          the first reason that applies, if it is malformed; names another
+          mandate_id or another issuer; is unsigned; is signed by a key
+          that is unknown, revoked or of another Operator than the
+          issuer; has a signature that does not verify; or, when the
+          context has an evaluation_time, has an event_timestamp after it.
+          The other events are counted.
+        </t>
+        <t>
+          The mandate state is derived as follows, following the ordering
+          rules of <xref target="MLE"/>. If any counted event is
+          mandate-revoked, the state is revoked; revocation is terminal.
+          Otherwise, if some suspension_id has a counted mandate-suspended
+          and no counted mandate-resumed, the state is suspended; a
+          resumption closes only the suspension with its own
+          suspension_id, also when it is counted first. Otherwise the
+          state is active. The state is unknown when the mandate
+          reference is malformed, mandate_events is not a list, no
+          Verifier Registry was accepted, or the evaluation_time is
+          invalid.
+        </t>
+        <t>
+          The context <bcp14>MAY</bcp14> set
+          mandate_liveness_max_age_seconds, a non-negative integer. Then an
+          active state additionally needs a counted stream-verification
+          event with 0 &lt;= evaluation_time - event_timestamp &lt;= that
+          value; otherwise, or if the value or the evaluation_time is
+          missing or invalid, the state is unknown. When signals stop
+          arriving, the mandate is no longer trusted.
+        </t>
+        <t>
+          If the request names a mandate and its state is not active,
+          there is no final state and the status is REJECTED. The token's
+          own expiry plays no part. Position in the order of
+          <xref target="composition"/>: after every constraint and cap.
+        </t>
+        <t>
+          A forged suspension can at worst cause a refusal; a forged
+          resumption could let an unauthorised action pass. A deployment
+          <bcp14>SHOULD</bcp14> require confirmation of the mandate from
+          its issuer before relying on a resumption that follows a
+          reported compromise, as <xref target="MLE"/> recommends.
+        </t>
+      </section>
+      <section anchor="mandate-record" numbered="true" toc="default">
+        <name>What the Decision Record Shows</name>
+        <t>
+          The Decision Record carries the member mandate
+          (<xref target="decision-members"/>): mandate_id, mandate_state,
+          the number of counted events, the excluded events with their
+          reasons, and mandate_events_digest, the lowercase hexadecimal
+          SHA3-256 of the canonical JSON <xref target="RFC8785"/> of the
+          list of counted events, sorted by their canonical JSON. A third
+          party can thus check offline that a given decision was made with
+          a suspension known and was rejected. Retained tokens and
+          delivery acknowledgements show that a stop was signalled and
+          received; the Decision Record adds which decision took it into
+          account. It does not show that no other decision was made
+          without it; that needs a log of decisions
+          (<xref target="receipts"/>). A later event leads to a new
+          decision (<xref target="re-evaluation"/>); the earlier record is
+          not changed.
+        </t>
+      </section>
+    </section>
+
     <section anchor="decision" numbered="true" toc="default">
       <name>Decision Record</name>
       <t>
@@ -526,7 +649,10 @@
           sets the current state to Probabilistic Assessment if it is
           higher. Since every cap follows every lowering, the final state
           is the gate state lowered by one step per failing lowering
-          constraint, and then capped. A later revision that adds a rule
+          constraint, and then capped. After all of them, CANON-MND-013
+          (<xref target="mandate"/>) and then an evidence profile
+          (<xref target="profiles"/>) apply when the context asks for
+          them; a failing one leaves no final state. A later revision that adds a rule
           <bcp14>MUST</bcp14> state its position in this order.
         </t>
         <t>
@@ -555,7 +681,8 @@
         </t>
         <dl newline="true" spacing="normal">
           <dt>artifact_id:</dt><dd>The artifact_id of the request.</dd>
-          <dt>requirement_ids:</dt><dd>The requirement_id of every rule.</dd>
+          <dt>requirement_ids:</dt><dd>The requirement_id of every rule,
+          followed by "CANON-MND-013" when the context names a mandate.</dd>
           <dt>final_epistemic_state:</dt><dd>The final state as its name, or null.</dd>
           <dt>status:</dt><dd>"SUCCESS", "DEGRADED" or "REJECTED".</dd>
           <dt>evidence_ids:</dt><dd>The record_id of every Record of the
@@ -586,7 +713,12 @@
           or capped the state, its requirement_id, ": " and its reason,
           and, when the final state is below the claimed state, "claimed
           '&lt;claimed&gt;' not justified by evidence; capped at
-          '&lt;final&gt;'". The reason texts of the rules are those of the
+          '&lt;final&gt;'"; then, when the mandate state is not active,
+          "CANON-MND-013: mandate &lt;state&gt; (&lt;reason&gt;)"; then, when
+          an evidence profile is not met, "evidence profile not met: "
+          followed by the unmet requirements joined by ", ". If the reason
+          was "All applicable Bindings satisfied" before one of these two
+          is added, it is replaced instead of joined. The reason texts of the rules are those of the
           reference implementation (<xref target="implementation-status"/>).</dd>
           <dt>c_down:</dt><dd>true if the status is SUCCESS or DEGRADED.</dd>
           <dt>c_up:</dt><dd>true if a gate granted a state.</dd>
@@ -597,6 +729,18 @@
           of the Trust Root, or null.</dd>
           <dt>supersedes:</dt><dd>Present only as described in
           <xref target="re-evaluation"/>.</dd>
+          <dt>mandate:</dt><dd>Present only when the context names a
+          mandate (<xref target="mandate"/>): an object with mandate_id
+          (or null if the reference is malformed), mandate_state ("active",
+          "suspended", "revoked" or "unknown"), mandate_events_digest (or
+          null), counted_events (an integer), excluded_events (one object
+          per excluded event, in request order, with index and reason) and
+          reason.</dd>
+          <dt>evidence_profile:</dt><dd>Present only when the context
+          names an evidence profile (<xref target="profiles"/>): an object
+          with profile_id, version, profile_digest (each null if the
+          profile is malformed), met (true or false) and unmet (a list of
+          strings).</dd>
         </dl>
         <t>
           A machine-readable statement of every reason text and every
@@ -1004,7 +1148,15 @@
         (<xref target="screening"/>). Four further vectors cover re-evaluation
         (<xref target="re-evaluation"/>): a revoked key, evidence past
         its Freshness Bound, a registry that becomes available, and a
-        malformed supersedes. The evaluation result of
+        malformed supersedes. 25 vectors cover the experimental Mandate
+        State and Evidence Profiles (<xref target="mandate"/>,
+        <xref target="profiles"/>): 17 for mandate events (suspension
+        before and after the evaluation time, resumption with the same and
+        another suspension_id, a resumption counted first, revocation
+        followed by resumption, liveness, unknown, revoked and foreign
+        keys, a bad signature, no registry) and 8 for profiles; all four
+        implementations reproduce them, decision_id included, on the main
+        branch after v0.9.1. The evaluation result of
         <xref target="result-vocabulary"/> is given by the decision
         explanation (option --explain). The same code runs in a web
         browser at https://gravitverifier.space/sandbox/.
@@ -1417,6 +1569,49 @@
           <seriesInfo name="RFC" value="7942"/>
           <seriesInfo name="DOI" value="10.17487/RFC7942"/>
         </reference>
+        <reference anchor="RFC8417" target="https://www.rfc-editor.org/info/rfc8417">
+          <front>
+            <title>Security Event Token (SET)</title>
+            <author initials="P." surname="Hunt" fullname="P. Hunt" role="editor"><organization/></author>
+            <author initials="M." surname="Jones" fullname="M. Jones"><organization/></author>
+            <author initials="W." surname="Denniss" fullname="W. Denniss"><organization/></author>
+            <author initials="M." surname="Ansari" fullname="M. Ansari"><organization/></author>
+            <date year="2018" month="July"/>
+          </front>
+          <seriesInfo name="RFC" value="8417"/>
+          <seriesInfo name="DOI" value="10.17487/RFC8417"/>
+        </reference>
+        <reference anchor="OPENID.SSF" target="https://openid.net/specs/openid-sharedsignals-framework-1_0-final.html">
+          <front>
+            <title>OpenID Shared Signals Framework Specification 1.0</title>
+            <author><organization>OpenID Foundation</organization></author>
+            <date year="2025"/>
+          </front>
+        </reference>
+        <reference anchor="MLE" target="https://github.com/soosproject/MLE">
+          <front>
+            <title>Mandate Lifecycle Events (MLE)</title>
+            <author initials="T." surname="Sato" fullname="T. Sato"><organization>MyAuberge K.K.</organization></author>
+            <date year="2026" month="November"/>
+          </front>
+          <refcontent>Initial review draft</refcontent>
+        </reference>
+        <reference anchor="ASF" target="https://github.com/TomSatoGH/agent-suspension-framework">
+          <front>
+            <title>Cross-Domain Agent Suspension and Revocation Framework</title>
+            <author initials="T." surname="Sato" fullname="T. Sato"><organization>MyAuberge K.K.</organization></author>
+            <date year="2026" month="December"/>
+          </front>
+          <refcontent>Discussion draft, pre-00</refcontent>
+        </reference>
+        <reference anchor="SOOS" target="https://soosproject.ai/">
+          <front>
+            <title>What does it take to run AI agents in mission-critical environments?</title>
+            <author><organization>SOOS project, MyAuberge K.K.</organization></author>
+            <date year="2026" month="December"/>
+          </front>
+          <refcontent>Position for discussion</refcontent>
+        </reference>
       </references>
     </references>
 
@@ -1497,8 +1692,86 @@ gevp-record = {
         <xref target="RFC8032"/> only.
       </t>
     </section>
+    <section anchor="profiles" numbered="true" toc="default">
+      <name>Evidence Profiles (Experimental)</name>
+      <t>
+        This appendix is experimental and not normative for
+        implementations that do not support it. This protocol says how
+        evidence is checked; it does not say how much evidence is enough
+        for a given action. A payment, a consent to treatment and an item
+        of court evidence need different answers, and the parties on both
+        sides of an organisational boundary need to agree on them in
+        advance. An evidence profile is a named, versioned and hashed set
+        of requirements for one class of action. It adds no cryptography;
+        it fixes values of inputs this document already has.
+      </t>
+      <t>
+        The evaluation context <bcp14>MAY</bcp14> carry evidence_profile,
+        an object with profile_id (a non-empty string), version (an
+        integer of at least 1) and any of these members: claimed_state
+        (the state the request must claim), freshness_max_age_seconds
+        (the largest Freshness Bound allowed, <xref target="freshness"/>),
+        high_impact (the context must mark the decision as high impact),
+        registry_required (a Verifier Registry must be accepted),
+        mandate_required (a mandate must be named, <xref target="mandate"/>)
+        and mandate_liveness_max_age_seconds (the largest liveness bound
+        allowed). A member not listed here makes the profile unmet, so
+        that a profile is never reported as met on a requirement that
+        nobody checked. Stronger values than the profile are allowed;
+        weaker or missing ones are not. A profile that is not met leaves
+        no final state (<xref target="composition"/>), and the Decision
+        Record carries profile_digest, the SHA3-256 of the canonical JSON
+        of the profile.
+      </t>
+      <t>
+        First profiles, proposed for discussion with practitioners of
+        each field; the values are not settled:
+      </t>
+      <ul spacing="normal">
+        <li><t>Payment or fee charged: claimed_state Verified Fact, a
+        Freshness Bound tied to the fee document in force, an accepted
+        registry and the agent's payment mandate.</t></li>
+        <li><t>Consent to treatment or data use: claimed_state Verified
+        Fact, high impact, an accepted registry, and a mandate with a
+        short liveness bound, so that a withdrawal of consent stops use
+        at once. Records carry hashes, not health data
+        (<xref target="privacy-considerations"/>).</t></li>
+        <li><t>Chain of evidence: claimed_state Verified Fact and an
+        accepted registry; long retention suggests the hybrid profile
+        (<xref target="hybrid-profile"/>), which a later version of this
+        appendix may add as a member.</t></li>
+        <li><t>Change of a critical setting: claimed_state Verified Fact,
+        a mandate with a liveness bound of minutes and a short Freshness
+        Bound.</t></li>
+      </ul>
+      <t>
+        A profile does not judge whether an action was wise or lawful, and
+        it does not prove intentions; it states which evidence was
+        present and checked. Who publishes and signs profiles (sector
+        bodies, regulators, or the two parties), and whether a registry
+        of profile identifiers is needed, are open questions. The question
+        is also raised in the SOOS project's discussion of agents in
+        critical environments <xref target="SOOS"/>.
+      </t>
+    </section>
     <section anchor="changes" numbered="true" toc="default">
-      <name>Changes from draft-gravit-gevp-15</name>
+      <name>Changes from draft-gravit-gevp-16</name>
+      <ul spacing="normal">
+        <li><t>New, experimental: Mandate State
+        (<xref target="mandate"/>), rule CANON-MND-013. A suspended,
+        revoked or unknown mandate leads to REJECTED even while the
+        agent's token is valid; events use the vocabulary and ordering
+        rules of Mandate Lifecycle Events <xref target="MLE"/>; the
+        Decision Record shows which mandate state was relied on.</t></li>
+        <li><t>New, experimental: Evidence Profiles
+        (<xref target="profiles"/>), named and hashed sets of
+        requirements per class of action.</t></li>
+        <li><t>Composing the Final State and Decision Record Members
+        state the position and the record members of both.</t></li>
+        <li><t>Implementation Status: 25 further test vectors, reproduced
+        by all four implementations.</t></li>
+      </ul>
+      <t>Changes in draft-gravit-gevp-16, from -15:</t>
       <ul spacing="normal">
         <li><t>Admissibility Screening (<xref target="screening"/>):
         malformed refers only to the members of the signing message,
