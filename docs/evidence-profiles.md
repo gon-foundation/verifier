@@ -6,6 +6,10 @@ Status: design proposal, 19 December 2026. Not part of GEVP yet. Target: a separ
 
 GEVP says how evidence is checked. It does not say how much evidence is enough for a given action. A payment, a consent to treatment and an item of court evidence need different answers. Today every deployment sets its own context, so two parties cannot easily agree in advance on what the other side will accept.
 
+## Related question
+
+The SOOS project's discussion page (https://soosproject.ai, December 2026) asks the same question: which grade of evidence a receiver should require for a quote, a purchase order, a payment or a change to a plant's operation, and who sets those thresholds. This note is one answer to the first half; the open questions below concern the second.
+
 ## Idea
 
 An evidence profile is a named, versioned and hashed set of requirements for one class of action. Both sides refer to the same profile; the Decision Record states which profile was applied and whether the request met it. A profile adds no new cryptography. It fixes values of inputs GEVP already has, plus the mandate inputs proposed in docs/suspension-events.md.
