@@ -93,4 +93,4 @@ New members, covered by decision_id: mandate_id, mandate_state (active, suspende
 - Mandate issuers are Operators of the Verifier Registry; an event counts only if signed by a non-revoked key of that Operator. Without an accepted registry the mandate state is unknown.
 - Signed message: the lines `gravit-mandate-event-v1`, mandate_id, event_type, suspension_id (empty if absent), event_timestamp, issuer, set_sha256.
 - Schemas: `schemas/mandate-event-0.1.0.json`, `schemas/mandate-context-0.1.0.json`.
-- Vectors M-001 to M-017 in `tests/golden/mandate_vectors.json` (generator `tools/make_mandate_vectors.py`, test `tests/test_mandate.py`). Rust: `rust/src/mandate.rs`, test `rust/tests/mandate.rs`, 25 of 25 vectors. Go and TypeScript follow in separate pull requests.
+- Vectors M-001 to M-017 in `tests/golden/mandate_vectors.json` (generator `tools/make_mandate_vectors.py`, test `tests/test_mandate.py`). Rust: `rust/src/mandate.rs`, test `rust/tests/mandate.rs`, 25 of 25 vectors. Go: `go/mandate.go`, test `TestMandateVectors`, 25 of 25 vectors. TypeScript follows in a separate pull request.

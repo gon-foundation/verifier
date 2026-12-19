@@ -101,6 +101,23 @@ func TestRevisionVectors(t *testing.T) {
 	}
 }
 
+func TestMandateVectors(t *testing.T) {
+	bindings := golden(t, "bindings.json").([]any)
+	regs := map[string]*Registry{"registry": registry(t, "registry"), "none": nil}
+	vectors := obj(golden(t, "mandate_vectors.json"))["vectors"].([]any)
+	if len(vectors) != 25 {
+		t.Fatalf("expected 25 mandate vectors, found %d", len(vectors))
+	}
+	for _, x := range vectors {
+		v := obj(x)
+		got := Verify(bindings, v["name"].(string), claimedOf(v["claimed_state"]), evidenceOf(v["evidence"]),
+			obj(v["context"]), regs[v["registry"].(string)])
+		if CanonicalJSON(got) != CanonicalJSON(v["expected"]) {
+			t.Errorf("%s:\n got      %s\n expected %s", v["id"], CanonicalJSON(got), CanonicalJSON(v["expected"]))
+		}
+	}
+}
+
 func TestCanonicalJSONVectors(t *testing.T) {
 	for _, x := range obj(golden(t, "jcs_vectors.json"))["vectors"].([]any) {
 		v := obj(x)

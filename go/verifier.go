@@ -2,7 +2,8 @@
 // registry.py (Python is the reference; the Rust port is in ../rust).
 //
 // It conforms only while `go test ./...` reproduces every vector in
-// ../tests/golden: vectors.json, revision_vectors.json and jcs_vectors.json.
+// ../tests/golden: vectors.json, revision_vectors.json, mandate_vectors.json and
+// jcs_vectors.json.
 // Standard library only. The experimental hybrid profile (hybrid.py) is not
 // ported.
 package gravitverifier
@@ -963,6 +964,7 @@ func Verify(bindings []any, artifactID string, claimed *Epistemic, evidence []Ev
 		"reason": reason, "c_down": achieved != nil && status != "REJECTED", "c_up": winning != "",
 		"excluded_evidence": excluded, "registry_digest": regDigest, "trust_root_digest": rootDigest,
 	}
+	applyMandateAndProfile(record, context, claimed, reg)
 	applySupersedes(record, context)
 	record["decision_id"] = decisionID(record)
 	return record
