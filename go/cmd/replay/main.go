@@ -49,7 +49,10 @@ func main() {
 			v := x.(map[string]any)
 			var claimed *gv.Epistemic
 			if s, ok := v["claimed_state"].(string); ok {
-				e, _ := gv.EpistemicFromName(s)
+				e, ok := gv.EpistemicFromName(s)
+				if !ok {
+					panic("unknown claimed_state")
+				}
 				claimed = &e
 			}
 			var ev []gv.Evidence
