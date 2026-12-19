@@ -511,6 +511,7 @@ export function verify(bindings: Json[], artifactId: string, claimed: Epistemic 
     registry_digest: reg ? reg.digest : null,
     trust_root_digest: reg ? reg.trustRootDigest : null,
   };
+  applyMandateAndProfile(record, ctx, claimed, reg);
   applySupersedes(record, ctx);
   record.decision_id = decisionId(record);
   return record;
@@ -556,4 +557,183 @@ const jsonString = (s: string): string => JSON.stringify(s);
 export function jcsNumber(x: number): string {
   if (!Number.isFinite(x)) throw new Error("non-finite number in canonical JSON");
   return x === 0 ? "0" : String(x);
+}
+
+// ---------------------------------------------------------------------------
+// Mandate events (CANON-MND-013) and evidence profiles; mirrors
+// gravit_verifier/mandate.py. Design notes: docs/suspension-events.md,
+// docs/evidence-profiles.md.
+// ---------------------------------------------------------------------------
+
+export const MANDATE_RULE = "CANON-MND-013";
+export const MANDATE_SIGNING_DOMAIN = "gravit-mandate-event-v1";
+const EVENT_TYPES = new Set(["mandate-suspended", "mandate-resumed", "mandate-revoked", "stream-verification"]);
+const EVENT_TEXT_FIELDS = ["mandate_id", "event_type", "suspension_id", "event_timestamp", "issuer", "set_sha256"];
+const PROFILE_MEMBERS = new Set(["profile_id", "version", "claimed_state", "freshness_max_age_seconds", "high_impact",
+  "registry_required", "mandate_required", "mandate_liveness_max_age_seconds"]);
+const EPISTEMIC_VALUES = new Set(["Verified Fact", "Probabilistic Assessment", "Speculative Claim"]);
+const I63 = 1n << 63n;
+
+const sha3Hex = (s: string): string => createHash("sha3-256").update(s, "utf8").digest("hex");
+/** Python orders str by code point; JavaScript's < compares UTF-16 units. */
+const byCodePoint = (a: string, b: string): number => {
+  const x = Array.from(a, (c) => c.codePointAt(0)!), y = Array.from(b, (c) => c.codePointAt(0)!);
+  for (let i = 0; i < Math.min(x.length, y.length); i++) if (x[i] !== y[i]) return x[i] - y[i];
+  return x.length - y.length;
+};
+/** _is_count: a non-negative JSON integer below 2^63. */
+const count = (v: Json | undefined): number | null => {
+  const n = exactUint(v);
+  return n !== null && n < I63 ? Number(n) : null;
+};
+const text = (v: Json | undefined): string | null => (typeof v === "string" && !/[\r\n]/.test(v) ? v : null);
+const nonemptyText = (v: Json | undefined): string | null => { const s = text(v); return s ? s : null; };
+
+export function mandateEventSigningMessage(e: Obj): Buffer {
+  return Buffer.from([MANDATE_SIGNING_DOMAIN, ...EVENT_TEXT_FIELDS.map((f) => strOr(e[f]))].join("\n"), "utf8");
+}
+
+function eventMalformed(e: Json): boolean {
+  if (!isObj(e)) return true;
+  for (const f of EVENT_TEXT_FIELDS) {
+    if (f === "suspension_id" && !(f in e)) continue;
+    if (text(e[f]) === null) return true;
+  }
+  const ty = strOr(e.event_type);
+  if (!EVENT_TYPES.has(ty) || !strOr(e.mandate_id) || !strOr(e.issuer)) return true;
+  if ((ty === "mandate-suspended" || ty === "mandate-resumed") && !strOr(e.suspension_id)) return true;
+  if (!/^[0-9a-f]{64}$/.test(strOr(e.set_sha256))) return true;
+  if (parseUtcTimestamp(strOr(e.event_timestamp)) === null) return true;
+  for (const f of ["key_id", "signature"]) if (f in e && text(e[f]) === null) return true;
+  return false;
+}
+
+function eventExclusion(e: Json, mid: string, issuer: string, reg: Registry, evalTime: number | null): string | null {
+  if (eventMalformed(e)) return "malformed";
+  const o = e as Obj;
+  if (o.mandate_id !== mid) return "other mandate";
+  if (o.issuer !== issuer) return "other issuer";
+  const kid = strOr(o.key_id), sigText = strOr(o.signature);
+  if (!kid || !sigText) return "unsigned";
+  const key = reg.keys.get(kid);
+  if (!key) return "unknown key";
+  if (key.revoked) return "revoked key";
+  if (key.operator !== issuer) return "key of another operator";
+  const sig = b64decodeStrict(sigText);
+  if (!sig || sig.length !== 64 || !verifyEd25519(key.publicKey, sig, mandateEventSigningMessage(o))) return "bad signature";
+  if (evalTime !== null && parseUtcTimestamp(strOr(o.event_timestamp))! > evalTime) return "after evaluation_time";
+  return null;
+}
+
+export function mandateState(context: Obj, reg: Registry | null): Obj {
+  const out: Obj = { mandate_id: null, mandate_state: "unknown", mandate_events_digest: null,
+    counted_events: 0, excluded_events: [], reason: "" };
+  const ref = context.mandate;
+  const mid = isObj(ref) ? nonemptyText(ref.mandate_id) : null;
+  const issuer = isObj(ref) ? nonemptyText(ref.issuer) : null;
+  if (mid === null || issuer === null) { out.reason = "mandate reference malformed"; return out; }
+  out.mandate_id = mid;
+  const events = "mandate_events" in context ? context.mandate_events : [];
+  if (!Array.isArray(events)) { out.reason = "mandate_events is not a list"; return out; }
+  if (!reg) { out.reason = "no accepted Verifier Registry to check mandate events"; return out; }
+  let evalTime: number | null = null;
+  if ("evaluation_time" in context) {
+    evalTime = typeof context.evaluation_time === "string" ? parseUtcTimestamp(context.evaluation_time) : null;
+    if (evalTime === null) { out.reason = "evaluation_time invalid"; return out; }
+  }
+  const counted: Obj[] = [];
+  const excluded: Json[] = [];
+  events.forEach((e, i) => {
+    const why = eventExclusion(e, mid, issuer, reg, evalTime);
+    if (why === null) counted.push(e as Obj); else excluded.push({ index: i, reason: why });
+  });
+  const sorted = counted.map((e) => canonicalJSON(e)).sort(byCodePoint);
+  out.counted_events = counted.length;
+  out.excluded_events = excluded;
+  out.mandate_events_digest = sha3Hex("[" + sorted.join(",") + "]");
+  if (counted.some((e) => e.event_type === "mandate-revoked")) {
+    out.mandate_state = "revoked"; out.reason = "mandate revoked"; return out;
+  }
+  const closed = new Set(counted.filter((e) => e.event_type === "mandate-resumed").map((e) => strOr(e.suspension_id)));
+  if (counted.some((e) => e.event_type === "mandate-suspended" && !closed.has(strOr(e.suspension_id)))) {
+    out.mandate_state = "suspended"; out.reason = "mandate suspended"; return out;
+  }
+  if ("mandate_liveness_max_age_seconds" in context) {
+    const maxAge = count(context.mandate_liveness_max_age_seconds);
+    if (maxAge === null || evalTime === null) { out.reason = "liveness policy incomplete or invalid"; return out; }
+    const now = evalTime;
+    const alive = counted.some((e) => {
+      if (e.event_type !== "stream-verification") return false;
+      const t = parseUtcTimestamp(strOr(e.event_timestamp));
+      return t !== null && now - t >= 0 && now - t <= maxAge;
+    });
+    if (!alive) { out.reason = "no stream verification within the liveness bound"; return out; }
+  }
+  out.mandate_state = "active"; out.reason = "mandate active";
+  return out;
+}
+
+export function profileCheck(context: Obj, claimed: Epistemic | null, reg: Registry | null): Obj {
+  const out: Obj = { profile_id: null, version: null, profile_digest: null, met: false, unmet: [] };
+  const p = context.evidence_profile;
+  const pid = isObj(p) ? nonemptyText(p.profile_id) : null;
+  const version = isObj(p) ? count(p.version) : null;
+  if (!isObj(p) || pid === null || version === null || version < 1) { out.unmet = ["profile malformed"]; return out; }
+  out.profile_id = pid; out.version = version;
+  out.profile_digest = sha3Hex(canonicalJSON(p));
+  const unmet: string[] = [];
+  for (const k of Object.keys(p).sort(byCodePoint)) if (!PROFILE_MEMBERS.has(k)) unmet.push(`unsupported member ${k}`);
+  if ("claimed_state" in p) {
+    const s = p.claimed_state;
+    if (typeof s !== "string" || !EPISTEMIC_VALUES.has(s)) unmet.push("claimed_state invalid in profile");
+    else if (claimed === null || STATES[claimed] !== s) unmet.push("claimed_state differs from profile");
+  }
+  if ("freshness_max_age_seconds" in p) {
+    const v = count(p.freshness_max_age_seconds);
+    const c = "freshness_max_age_seconds" in context ? count(context.freshness_max_age_seconds) : null;
+    if (v === null) unmet.push("freshness_max_age_seconds invalid in profile");
+    else if (c === null || !("evaluation_time" in context) || c > v) unmet.push("freshness policy weaker than profile");
+  }
+  const flags: [string, boolean, string][] = [
+    ["high_impact", context.high_impact === true, "high_impact not set"],
+    ["registry_required", reg !== null, "no accepted Verifier Registry"],
+    ["mandate_required", "mandate" in context, "no mandate named"],
+  ];
+  for (const [flag, ok, msg] of flags) {
+    if (!(flag in p)) continue;
+    if (typeof p[flag] !== "boolean") unmet.push(`${flag} invalid in profile`);
+    else if (p[flag] && !ok) unmet.push(msg);
+  }
+  if ("mandate_liveness_max_age_seconds" in p) {
+    const v = count(p.mandate_liveness_max_age_seconds);
+    const c = "mandate_liveness_max_age_seconds" in context ? count(context.mandate_liveness_max_age_seconds) : null;
+    if (v === null) unmet.push("mandate_liveness_max_age_seconds invalid in profile");
+    else if (c === null || c > v) unmet.push("liveness bound weaker than profile");
+  }
+  out.met = unmet.length === 0;
+  out.unmet = unmet;
+  return out;
+}
+
+function reject(record: Obj, reason: string): void {
+  record.final_epistemic_state = null;
+  record.status = "REJECTED";
+  record.c_down = false;
+  const old = record.reason as string;
+  record.reason = old === "All applicable Bindings satisfied" ? reason : `${old}; ${reason}`;
+}
+
+/** Mirrors apply_mandate_and_profile in kernel.py. */
+function applyMandateAndProfile(record: Obj, context: Obj, claimed: Epistemic | null, reg: Registry | null): void {
+  if ("mandate" in context) {
+    const m = mandateState(context, reg);
+    record.requirement_ids = [...(record.requirement_ids as Json[]), MANDATE_RULE];
+    record.mandate = m;
+    if (m.mandate_state !== "active") reject(record, `${MANDATE_RULE}: mandate ${m.mandate_state as string} (${m.reason as string})`);
+  }
+  if ("evidence_profile" in context) {
+    const pr = profileCheck(context, claimed, reg);
+    record.evidence_profile = pr;
+    if (pr.met !== true) reject(record, "evidence profile not met: " + (pr.unmet as string[]).join(", "));
+  }
 }
