@@ -216,6 +216,8 @@ type registeredKey struct {
 	publicKey [32]byte
 	operator  string
 	revoked   bool
+	// validFrom is the optional registry valid_from (docs/compromise-resumption.md), kept as text.
+	validFrom *string
 }
 
 // Registry is a verifier registry accepted under a TrustRoot.
@@ -385,7 +387,15 @@ func RegistryFromBytes(data []byte, signatures string, root *TrustRoot) (*Regist
 			}
 			revoked = b
 		}
-		keys[e.kid] = registeredKey{e.pk, op, revoked}
+		var validFrom *string
+		if vf, present := e.v["valid_from"]; present && vf != nil {
+			sv, ok := vf.(string)
+			if !ok {
+				return nil, fmt.Errorf("verifiers[%d].valid_from must be a string", i)
+			}
+			validFrom = &sv
+		}
+		keys[e.kid] = registeredKey{e.pk, op, revoked, validFrom}
 	}
 	return &Registry{keys: keys, Digest: sha256Hex(data), TrustRootDigest: root.Digest, Signers: signers}, nil
 }

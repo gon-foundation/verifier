@@ -106,7 +106,8 @@ const rid = (b: Json): string => strOr(at(b, "requirement_id"));
 // Verifier registry and signed evidence (CANON-SIG-011); mirrors registry.py
 // ---------------------------------------------------------------------------
 
-interface RegisteredKey { publicKey: Buffer; operator: string; revoked: boolean }
+/** validFrom: optional registry valid_from (docs/compromise-resumption.md), kept as text. */
+interface RegisteredKey { publicKey: Buffer; operator: string; revoked: boolean; validFrom: string | null }
 
 export interface Registry {
   keys: Map<string, RegisteredKey>;
@@ -209,7 +210,12 @@ export function registryFromBytes(data: Uint8Array, signatures: string, root: Tr
       if (typeof e.v.revoked !== "boolean") throw new Error(`verifiers[${i}].revoked must be true or false`);
       revoked = e.v.revoked;
     }
-    keys.set(e.kid, { publicKey: e.pk, operator: op, revoked });
+    let validFrom: string | null = null;
+    if ("valid_from" in e.v && e.v.valid_from !== null) {
+      if (typeof e.v.valid_from !== "string") throw new Error(`verifiers[${i}].valid_from must be a string`);
+      validFrom = e.v.valid_from;
+    }
+    keys.set(e.kid, { publicKey: e.pk, operator: op, revoked, validFrom });
   });
   return { keys, digest: sha256Hex(data), trustRootDigest: root.digest, signers };
 }
@@ -567,6 +573,9 @@ export function jcsNumber(x: number): string {
 
 export const MANDATE_RULE = "CANON-MND-013";
 export const MANDATE_SIGNING_DOMAIN = "gravit-mandate-event-v1";
+export const MANDATE_SIGNING_DOMAIN_V2 = "gravit-mandate-event-v2";
+const COMPROMISE = "compromise";
+const RESUME_NEEDS_NEW_KEY = "resumption after compromise needs a key registered after the suspension";
 const EVENT_TYPES = new Set(["mandate-suspended", "mandate-resumed", "mandate-revoked", "stream-verification"]);
 const EVENT_TEXT_FIELDS = ["mandate_id", "event_type", "suspension_id", "event_timestamp", "issuer", "set_sha256"];
 const PROFILE_MEMBERS = new Set(["profile_id", "version", "claimed_state", "freshness_max_age_seconds", "high_impact",
@@ -590,6 +599,9 @@ const text = (v: Json | undefined): string | null => (typeof v === "string" && !
 const nonemptyText = (v: Json | undefined): string | null => { const s = text(v); return s ? s : null; };
 
 export function mandateEventSigningMessage(e: Obj): Buffer {
+  if ("reason" in e) {
+    return Buffer.from([MANDATE_SIGNING_DOMAIN_V2, ...EVENT_TEXT_FIELDS.map((f) => strOr(e[f])), strOr(e.reason)].join("\n"), "utf8");
+  }
   return Buffer.from([MANDATE_SIGNING_DOMAIN, ...EVENT_TEXT_FIELDS.map((f) => strOr(e[f]))].join("\n"), "utf8");
 }
 
@@ -602,6 +614,7 @@ function eventMalformed(e: Json): boolean {
   const ty = strOr(e.event_type);
   if (!EVENT_TYPES.has(ty) || !strOr(e.mandate_id) || !strOr(e.issuer)) return true;
   if ((ty === "mandate-suspended" || ty === "mandate-resumed") && !strOr(e.suspension_id)) return true;
+  if ("reason" in e && nonemptyText(e.reason) === null) return true;
   if (!/^[0-9a-f]{64}$/.test(strOr(e.set_sha256))) return true;
   if (parseUtcTimestamp(strOr(e.event_timestamp)) === null) return true;
   for (const f of ["key_id", "signature"]) if (f in e && text(e[f]) === null) return true;
@@ -641,12 +654,35 @@ export function mandateState(context: Obj, reg: Registry | null): Obj {
     evalTime = typeof context.evaluation_time === "string" ? parseUtcTimestamp(context.evaluation_time) : null;
     if (evalTime === null) { out.reason = "evaluation_time invalid"; return out; }
   }
-  const counted: Obj[] = [];
-  const excluded: Json[] = [];
+  const countedIx: [number, Obj][] = [];
+  const excl: [number, string][] = [];
   events.forEach((e, i) => {
     const why = eventExclusion(e, mid, issuer, reg, evalTime);
-    if (why === null) counted.push(e as Obj); else excluded.push({ index: i, reason: why });
+    if (why === null) countedIx.push([i, e as Obj]); else excl.push([i, why]);
   });
+  // docs/compromise-resumption.md: a suspension with reason "compromise" is
+  // closed only by a resumption signed with a key whose valid_from is later
+  // than the suspension; none or unparseable never qualifies.
+  const compromised = new Map<string, number>();
+  for (const [, e] of countedIx) {
+    if (e.event_type === "mandate-suspended" && e.reason === COMPROMISE) {
+      const t = parseUtcTimestamp(strOr(e.event_timestamp))!, sid = strOr(e.suspension_id);
+      const old = compromised.get(sid);
+      compromised.set(sid, old === undefined || t > old ? t : old);
+    }
+  }
+  const counted: Obj[] = [];
+  for (const [i, e] of countedIx) {
+    const tSusp = e.event_type === "mandate-resumed" ? compromised.get(strOr(e.suspension_id)) : undefined;
+    if (tSusp !== undefined) {
+      const vf = reg.keys.get(strOr(e.key_id))!.validFrom;
+      const t = vf === null ? null : parseUtcTimestamp(vf);
+      if (t === null || t <= tSusp) { excl.push([i, RESUME_NEEDS_NEW_KEY]); continue; }
+    }
+    counted.push(e);
+  }
+  excl.sort((a, b) => a[0] - b[0]);
+  const excluded: Json[] = excl.map(([i, why]) => ({ index: i, reason: why }));
   const sorted = counted.map((e) => canonicalJSON(e)).sort(byCodePoint);
   out.counted_events = counted.length;
   out.excluded_events = excluded;

@@ -9,6 +9,7 @@
     "mandate_id": {"type": "string", "minLength": 1},
     "event_type": {"enum": ["mandate-suspended", "mandate-resumed", "mandate-revoked", "stream-verification"]},
     "suspension_id": {"type": "string", "description": "Required, non-empty, for mandate-suspended and mandate-resumed."},
+    "reason": {"type": "string", "minLength": 1, "description": "Optional. \"compromise\" on mandate-suspended: only a key registered after the suspension (registry valid_from) can resume it. Signed with domain gravit-mandate-event-v2 (docs/compromise-resumption.md)."},
     "event_timestamp": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"},
     "issuer": {"type": "string", "minLength": 1, "description": "Operator name in the Verifier Registry."},
     "set_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "SHA-256 of the SET as received."},

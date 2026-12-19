@@ -155,6 +155,8 @@ struct RegisteredKey {
     public_key: [u8; 32],
     operator: String,
     revoked: bool,
+    /// Optional registry valid_from (docs/compromise-resumption.md); kept as text.
+    pub(crate) valid_from: Option<String>,
 }
 
 pub struct Registry {
@@ -302,7 +304,12 @@ impl Registry {
                 Some(Value::Bool(b)) => *b,
                 Some(_) => return Err(format!("verifiers[{}].revoked must be true or false", i)),
             };
-            keys.insert(kid, RegisteredKey { public_key: pk, operator: operator.to_string(), revoked });
+            let valid_from = match v.get("valid_from") {
+                None | Some(Value::Null) => None,
+                Some(Value::String(s)) => Some(s.clone()),
+                Some(_) => return Err(format!("verifiers[{}].valid_from must be a string", i)),
+            };
+            keys.insert(kid, RegisteredKey { public_key: pk, operator: operator.to_string(), revoked, valid_from });
         }
         Ok(Registry { keys, digest: sha256_hex(data), trust_root_digest: root.digest.clone(), signers })
     }

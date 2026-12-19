@@ -1,4 +1,5 @@
-"""Mandate vectors M-001 to M-017 (CANON-MND-013) and profile vectors P-001 to P-008."""
+"""Mandate vectors M-001 to M-017 (CANON-MND-013), profile vectors P-001 to P-008 and
+resumption-after-compromise vectors C-001 to C-009."""
 
 import json
 from pathlib import Path
@@ -7,7 +8,7 @@ import pytest
 
 from gravit_verifier.kernel import EpistemicState, EvidenceRecord, VerificationRequest, VerifierKernel
 from gravit_verifier.loader import load_bindings_from_dir
-from gravit_verifier.registry import TrustRoot, VerifierRegistry
+from gravit_verifier.registry import RegistryError, TrustRoot, VerifierRegistry
 
 ROOT = Path(__file__).resolve().parents[1]
 G = ROOT / "tests" / "golden"
@@ -18,7 +19,8 @@ EXISTING = json.loads((G / "vectors.json").read_text())
 def kernel(which):
     reg = None
     if which != "none":
-        reg = VerifierRegistry.from_bytes((G / "registry.json").read_bytes(), (G / "registry.json.sig").read_text(),
+        name = {"registry": "registry.json", "valid_from": "registry_valid_from.json"}[which]
+        reg = VerifierRegistry.from_bytes((G / name).read_bytes(), (G / (name + ".sig")).read_text(),
                                           TrustRoot.from_file(G / "trust_root.json"))
     k = VerifierKernel(reg)
     for b in load_bindings_from_dir(ROOT / "bindings"):
@@ -48,3 +50,24 @@ def test_without_mandate_or_profile_nothing_changes():
         got = kernel(v["registry"]).verify(VerificationRequest(v["name"], EpistemicState(v["claimed_state"]), recs, ctx))
         assert got.mandate is None and got.evidence_profile is None
         assert "mandate" not in got.to_dict() and "evidence_profile" not in got.to_dict()
+
+
+def test_valid_from_must_be_text():
+    """valid_from is signed by the Trust Root; a non-string value rejects the registry."""
+    import sys
+    sys.path.insert(0, str(ROOT / "tools"))
+    import make_golden as g
+    doc = json.loads(g.registry_bytes())
+    doc["verifiers"][0]["valid_from"] = 20260101
+    data = (json.dumps(doc, indent=1, sort_keys=True) + "\n").encode()
+    with pytest.raises(RegistryError, match="valid_from"):
+        VerifierRegistry.from_bytes(data, g.registry_signatures(data), TrustRoot.from_file(G / "trust_root.json"))
+
+
+def test_events_without_reason_keep_v1_message():
+    from gravit_verifier.mandate import mandate_event_signing_message
+    e = {"mandate_id": "m", "event_type": "mandate-suspended", "suspension_id": "s", "event_timestamp": "t",
+         "issuer": "i", "set_sha256": "h"}
+    assert mandate_event_signing_message(e).startswith(b"gravit-mandate-event-v1\n")
+    assert mandate_event_signing_message(dict(e, reason="compromise")).startswith(b"gravit-mandate-event-v2\n")
+    assert mandate_event_signing_message(dict(e, reason="compromise")).endswith(b"\ncompromise")

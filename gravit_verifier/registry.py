@@ -83,6 +83,10 @@ class RegisteredKey:
     # independence statement under registry/POLICY.md section 3). Informative only: the kernel's
     # decisions do not depend on it; gravit_verifier.explain reports it.
     independence_evidence: Tuple[Dict[str, str], ...] = ()
+    # Optional RFC 3339 time from which the Trust Root lists this key
+    # (docs/compromise-resumption.md). Kept as text; CANON-MND-013 parses it
+    # and treats an unparseable value as absent.
+    valid_from: Optional[str] = None
 
 
 def key_id_for(public_key: bytes) -> str:
@@ -252,7 +256,11 @@ class VerifierRegistry:
             revoked = v.get("revoked", False)
             if not isinstance(revoked, bool):
                 raise RegistryError(f"verifiers[{i}].revoked must be true or false")
-            keys[kid] = RegisteredKey(kid, pk, operator, revoked, _independence_evidence(v.get("independence_evidence"), i))
+            valid_from = v.get("valid_from")
+            if valid_from is not None and not isinstance(valid_from, str):
+                raise RegistryError(f"verifiers[{i}].valid_from must be a string")
+            keys[kid] = RegisteredKey(kid, pk, operator, revoked,
+                                      _independence_evidence(v.get("independence_evidence"), i), valid_from)
         return cls(keys, hashlib.sha256(data).hexdigest(), trust_root.digest, signers)
 
     @classmethod

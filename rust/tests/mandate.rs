@@ -12,8 +12,9 @@ fn registry(which: &str) -> Option<Registry> {
         return None;
     }
     let root = TrustRoot::from_bytes(&fs::read(golden_path("trust_root.json")).unwrap()).unwrap();
-    let data = fs::read(golden_path(&format!("{}.json", which))).unwrap();
-    let sigs = fs::read_to_string(golden_path(&format!("{}.json.sig", which))).unwrap();
+    let file = if which == "valid_from" { "registry_valid_from" } else { which };
+    let data = fs::read(golden_path(&format!("{}.json", file))).unwrap();
+    let sigs = fs::read_to_string(golden_path(&format!("{}.json.sig", file))).unwrap();
     Some(Registry::from_bytes(&data, &sigs, &root).expect("valid test registry"))
 }
 
@@ -23,7 +24,7 @@ fn reproduces_every_mandate_vector() {
     let bindings = bindings.as_array().unwrap();
     let doc: Value = serde_json::from_str(&fs::read_to_string(golden_path("mandate_vectors.json")).unwrap()).unwrap();
     let vectors = doc["vectors"].as_array().unwrap();
-    assert_eq!(vectors.len(), 25);
+    assert_eq!(vectors.len(), 34);
     let mut failures = Vec::new();
     for v in vectors {
         let name = v["name"].as_str().unwrap();
