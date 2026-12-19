@@ -1,6 +1,6 @@
 """Run tools/difftest_mandate.py over a range of seeds, 10,000 cases each.
 
-usage: python tools/difftest_mandate_runner.py <repo> <seed_from> <seed_to> <workers> <out.jsonl>
+usage: python tools/difftest_mandate_runner.py <repo> <seed_from> <seed_to> <workers> <out.jsonl> [compromise]
 
 Builds the Rust and Go replay binaries first. Appends one line per seed to
 <out.jsonl> (report.json plus "mismatches"); keeps mismatches-<seed>.json next
@@ -14,6 +14,7 @@ from pathlib import Path
 REPO = Path(sys.argv[1]).resolve()
 A, B, W = int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4])
 OUT = Path(sys.argv[5]).resolve()
+MODE = sys.argv[6:7]
 N = 10000
 lock = threading.Lock()
 subprocess.run(["cargo", "build", "-q", "--release", "--example", "replay"], cwd=REPO / "rust", check=True)
@@ -27,7 +28,7 @@ if OUT.exists():
 def run(seed):
     d = Path(tempfile.mkdtemp(prefix=f"dm{seed}-"))
     try:
-        subprocess.run([sys.executable, str(REPO / "tools/difftest_mandate.py"), str(REPO), str(N), str(seed), str(d)],
+        subprocess.run([sys.executable, str(REPO / "tools/difftest_mandate.py"), str(REPO), str(N), str(seed), str(d), *MODE],
                        check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
         rep = json.loads((d / "report.json").read_text(encoding="utf-8"))
         mism = json.loads((d / "mismatches.json").read_text(encoding="utf-8"))

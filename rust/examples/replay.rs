@@ -11,12 +11,14 @@ fn golden_path(name: &str) -> PathBuf {
 }
 
 fn main() {
-    let path = env::args().nth(1).expect("usage: replay <vectors.json>");
+    let path = env::args().nth(1).expect("usage: replay <vectors.json> [registry name]");
+    // Optional second argument: the registry file stem in tests/golden (default "registry").
+    let reg_name = env::args().nth(2).unwrap_or_else(|| "registry".to_string());
     let bindings: Value = serde_json::from_str(&fs::read_to_string(golden_path("bindings.json")).unwrap()).unwrap();
     let bindings = bindings.as_array().unwrap().clone();
     let root = TrustRoot::from_bytes(&fs::read(golden_path("trust_root.json")).unwrap()).unwrap();
-    let sigs = fs::read_to_string(golden_path("registry.json.sig")).unwrap();
-    let registry = Registry::from_bytes(&fs::read(golden_path("registry.json")).unwrap(), &sigs, &root).unwrap();
+    let sigs = fs::read_to_string(golden_path(&format!("{}.json.sig", reg_name))).unwrap();
+    let registry = Registry::from_bytes(&fs::read(golden_path(&format!("{}.json", reg_name))).unwrap(), &sigs, &root).unwrap();
     let vectors: Value = serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
     panic::set_hook(Box::new(|_| {}));
     for (i, v) in vectors.as_array().unwrap().iter().enumerate() {

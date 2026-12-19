@@ -25,7 +25,15 @@ inputs nobody thought of. Each case starts from one of the 25 vectors and gets
   claim     another claimed_state, or none
   registry  the case runs without the registry
 
-usage: python tools/difftest_mandate.py <repo> <n> <seed> <outdir>
+usage: python tools/difftest_mandate.py <repo> <n> <seed> <outdir> [compromise]
+
+With the optional fifth argument "compromise" (docs/compromise-resumption.md)
+all cases run with tests/golden/registry_valid_from.json, start from all 34
+vectors including C-001 to C-009, sign events also with the op-v5 keys of
+that registry (registered after, at or before the suspension, without or
+with an invalid valid_from) and give half of the events a reason (mostly
+"compromise"). Without it the cases are exactly those of the first run
+(reports/difftest-mandate-2026-12-19): the 25 vectors M and P, registry.json.
 
 Deterministic for a given seed. Writes cases.json, report.json and
 mismatches.json to <outdir>. A case agrees when all four Decision Records are
@@ -38,18 +46,24 @@ import base64, copy, hashlib, json, random, subprocess, sys, time
 from pathlib import Path
 
 REPO, N, SEED, OUT = Path(sys.argv[1]).resolve(), int(sys.argv[2]), int(sys.argv[3]), Path(sys.argv[4])
+MODE = sys.argv[5] if len(sys.argv) > 5 else ""
+assert MODE in ("", "compromise"), "mode"
+REG_NAME = "registry_valid_from" if MODE else "registry"
 sys.path.insert(0, str(REPO))
 sys.path.insert(0, str(REPO / "tools"))
 import make_golden as g  # noqa: E402
+import make_mandate_vectors as mv  # noqa: E402,F401  (adds the valid_from test keys to g.KEYS)
 from gravit_verifier.kernel import EpistemicState, EvidenceRecord, VerificationRequest  # noqa: E402
 from gravit_verifier.mandate import mandate_event_signing_message  # noqa: E402
 from gravit_verifier.registry import TrustRoot, VerifierRegistry, key_id_for  # noqa: E402
 
 G = REPO / "tests/golden"
 root = TrustRoot.from_file(G / "trust_root.json")
-reg = VerifierRegistry.from_file(G / "registry.json", root)
+reg = VerifierRegistry.from_file(G / f"{REG_NAME}.json", root)
 kernels = {True: g.build_kernel(reg), False: g.build_kernel()}
 BASES = json.loads((G / "mandate_vectors.json").read_text(encoding="utf-8"))["vectors"]
+if not MODE:
+    BASES = [b for b in BASES if not b["id"].startswith("C-")]
 PROFILES = [v["context"]["evidence_profile"] for v in BASES if "evidence_profile" in v["context"]]
 GO_BIN = REPO / "go/.difftest-replay"
 REPLAYS = {
@@ -68,10 +82,15 @@ TIMES = ["2026-09-06T12:00:00Z", "2026-09-06T12:30:00Z", "2026-09-06T12:40:00Z",
 SIDS = ["s1", "s1", "s2", "s3", "", None]
 ISSUERS = ["op-v5"] * 6 + ["op-v1", "op-revoked", "op-unknown", ""]
 KEYNAMES = ["v5"] * 6 + ["v1", "vR", "ghost"]
+if MODE:
+    KEYNAMES = ["v5"] * 4 + ["v5n"] * 4 + ["v5e", "v5w", "v5b", "v1", "vR", "ghost"]
+REASONS = ["compromise"] * 6 + ["policy", "Compromise", "compromise ", "", 1, None]
 MANDATES = ["m-1"] * 8 + ["m-2", ""]
 STATES = ["Verified Fact", "Verified Fact", "Probabilistic Assessment", "Speculative Claim", "VALIDATED", "RAW", None]
 BAD_STATES = ["Unverified Claim", "verified fact", ""]  # not a state name: all four must reject
 EV_FIELDS = ["mandate_id", "event_type", "event_timestamp", "issuer", "set_sha256", "suspension_id", "key_id", "signature"]
+if MODE:
+    EV_FIELDS = EV_FIELDS + ["reason", "reason"]
 ODD = [0, 1, -1, 1.5, None, True, False, [], {}, "", "x" * 300, "Zürich", "检查"]
 rng = random.Random(SEED)
 
@@ -84,11 +103,15 @@ def event(n, mandate_id):
     sid = rng.choice(SIDS)
     if sid is not None:
         e["suspension_id"] = sid
+    if MODE and rng.random() < 0.5:
+        e["reason"] = rng.choice(REASONS)
     sk = g.KEYS[rng.choice(KEYNAMES)]
     e["key_id"] = key_id_for(g.raw_public(sk))
     r = rng.random()
     if r < 0.92:
-        e["signature"] = base64.b64encode(sk.sign(mandate_event_signing_message(e))).decode()
+        # A non-string reason makes the event malformed; sign over "" so that a signature exists.
+        msg = mandate_event_signing_message({**e, "reason": ""} if not isinstance(e.get("reason", ""), str) else e)
+        e["signature"] = base64.b64encode(sk.sign(msg)).decode()
     elif r < 0.96:
         e["signature"] = ""
     # else: unsigned
@@ -112,7 +135,8 @@ def m_tamper(v):
     f, r = rng.choice(EV_FIELDS), rng.random()
     if r < 0.4:
         e[f] = rng.choice({"event_type": TYPES, "event_timestamp": TIMES, "issuer": ISSUERS,
-                           "suspension_id": [s for s in SIDS if s is not None], "mandate_id": MANDATES}.get(f, ["s9"]))
+                           "suspension_id": [s for s in SIDS if s is not None], "mandate_id": MANDATES,
+                           "reason": ["compromise", "policy"]}.get(f, ["s9"]))
     elif r < 0.6:
         e.pop(f, None)
     elif r < 0.75:
@@ -195,7 +219,7 @@ WEIGHTS = [w for _, w in MUTATIONS]
 def make_case():
     b = rng.choice(BASES)
     v = {"name": b["name"], "claimed_state": b["claimed_state"], "evidence": copy.deepcopy(b["evidence"]),
-         "context": copy.deepcopy(b["context"]), "use_registry": b["registry"] == "registry"}
+         "context": copy.deepcopy(b["context"]), "use_registry": b["registry"] != "none"}
     used = []
     for _ in range(rng.randint(1, 4)):
         i = rng.choices(range(len(MUTATIONS)), WEIGHTS)[0]
@@ -228,7 +252,7 @@ secs = {"python": round(time.time() - t0, 2)}
 (OUT / "cases.json").write_text(json.dumps(cases, ensure_ascii=False, allow_nan=False), encoding="utf-8")
 for lang, cmd in REPLAYS.items():
     t = time.time()
-    p = subprocess.run(cmd + [str(OUT / "cases.json")], capture_output=True, text=True, check=True, cwd=REPO)
+    p = subprocess.run(cmd + [str(OUT / "cases.json"), REG_NAME], capture_output=True, text=True, check=True, cwd=REPO)
     secs[lang] = round(time.time() - t, 2)
     lines = [json.loads(x) for x in p.stdout.splitlines()]
     assert len(lines) == N and all(x["i"] == i for i, x in enumerate(lines)), lang
@@ -244,6 +268,9 @@ for i in range(N):
         p = res[0]["got"].get("evidence_profile", {}).get("met", "no_profile")
         key = f"{res[0]['got']['status']}|mandate={m}|profile_met={p}"
         states[key] = states.get(key, 0) + 1
+        if any(x.get("reason", "").startswith("resumption after compromise")
+               for x in res[0]["got"].get("mandate", {}).get("excluded_events", [])):
+            states["compromise_rule_applied"] = states.get("compromise_rule_applied", 0) + 1
     elif all("panic" in r for r in res):
         k = "all_reject"
     else:
@@ -257,7 +284,7 @@ for i in range(N):
         by_mut.setdefault(u, {}).setdefault(k, 0)
         by_mut[u][k] += 1
 
-report = {"tool": "difftest_mandate", "n": N, "seed": SEED, "kinds": kinds, "outcomes": states,
+report = {"tool": "difftest_mandate", "mode": MODE or "base", "n": N, "seed": SEED, "kinds": kinds, "outcomes": states,
           "by_base": by_base, "by_mutation": by_mut, "seconds": secs,
           "cases_sha256": hashlib.sha256((OUT / "cases.json").read_bytes()).hexdigest()}
 (OUT / "report.json").write_text(json.dumps(report, indent=1, sort_keys=True) + "\n", encoding="utf-8")

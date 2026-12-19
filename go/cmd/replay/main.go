@@ -28,14 +28,19 @@ func must[T any](v T, err error) T {
 }
 
 func main() {
-	if len(os.Args) != 2 {
-		fmt.Fprintln(os.Stderr, "usage: replay <vectors.json>")
+	if len(os.Args) != 2 && len(os.Args) != 3 {
+		fmt.Fprintln(os.Stderr, "usage: replay <vectors.json> [registry name]")
 		os.Exit(2)
+	}
+	// Optional second argument: the registry file stem in tests/golden (default "registry").
+	regName := "registry"
+	if len(os.Args) == 3 {
+		regName = os.Args[2]
 	}
 	bindings := must(gv.ParseJSON(must(os.ReadFile(goldenPath("bindings.json"))))).([]any)
 	root := must(gv.TrustRootFromBytes(must(os.ReadFile(goldenPath("trust_root.json")))))
-	reg := must(gv.RegistryFromBytes(must(os.ReadFile(goldenPath("registry.json"))),
-		string(must(os.ReadFile(goldenPath("registry.json.sig")))), root))
+	reg := must(gv.RegistryFromBytes(must(os.ReadFile(goldenPath(regName+".json"))),
+		string(must(os.ReadFile(goldenPath(regName+".json.sig")))), root))
 	vectors := must(gv.ParseJSON(must(os.ReadFile(os.Args[1])))).([]any)
 	out := bufio.NewWriter(os.Stdout)
 	defer out.Flush()
