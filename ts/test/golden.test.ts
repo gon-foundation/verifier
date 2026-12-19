@@ -39,6 +39,16 @@ test("revision vectors R-001 to R-004", () => {
   }
 });
 
+test("mandate and profile vectors M-001 to M-017, P-001 to P-008", () => {
+  const regs: Record<string, Registry | null> = { registry: registry("registry"), none: null };
+  const vectors = json("mandate_vectors.json").vectors as any[];
+  assert.equal(vectors.length, 25);
+  for (const v of vectors) {
+    const got = verify(bindings, v.name, claimed(v.claimed_state), v.evidence.map(evidenceFromValue), v.context, regs[v.registry]);
+    assert.equal(canonicalJSON(got), canonicalJSON(v.expected), v.id);
+  }
+});
+
 test("canonical JSON vectors (RFC 8785)", () => {
   for (const v of json("jcs_vectors.json").vectors as any[]) {
     const got = canonicalJSON(parseJSON(v.input));
