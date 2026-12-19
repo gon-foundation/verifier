@@ -14,6 +14,7 @@ let out = "";
 vectors.forEach((v, i) => {
   try {
     const claimed = typeof v.claimed_state === "string" ? epistemicFromName(v.claimed_state) : null;
+    if (typeof v.claimed_state === "string" && claimed === null) throw new Error("unknown claimed_state");
     const got = verify(bindings, v.name, claimed, v.evidence.map(evidenceFromValue), v.context, v.use_registry ? reg : null);
     out += `{"i":${i},"got":${canonicalJSON(got)}}\n`;
   } catch (e) {
