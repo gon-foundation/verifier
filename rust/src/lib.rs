@@ -14,6 +14,7 @@ use std::collections::{HashMap, HashSet};
 
 #[cfg(feature = "pq")]
 pub mod hybrid;
+pub mod mandate;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Epistemic {
@@ -831,6 +832,7 @@ pub fn verify(
         "registry_digest": registry.map(|r| r.digest.clone()),
         "trust_root_digest": registry.map(|r| r.trust_root_digest.clone()),
     });
+    mandate::apply_mandate_and_profile(&mut record, context, claimed.map(|c| c.name()), registry);
     apply_supersedes(&mut record, context);
     let id = decision_id(&record);
     record["decision_id"] = json!(id);
