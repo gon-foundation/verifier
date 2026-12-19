@@ -55,6 +55,7 @@ started from C-001 to C-009.
 
 ```bash
 python tools/difftest_mandate_runner.py . 200001 200010 2 /tmp/ten-seeds.jsonl compromise
+python tools/difftest_compare.py reports/difftest-compromise-2026-12-19/seeds.jsonl.gz /tmp/ten-seeds.jsonl
 ```
 
 Counts, `outcomes` and `cases_sha256` of any seed must equal its line in
