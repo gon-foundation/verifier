@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gon-foundation/verifier/schemas/mandate-event-0.1.0.json",
+  "title": "Canonical mandate event (CANON-MND-013), experimental",
+  "description": "One verified Security Event Token (Mandate Lifecycle Events vocabulary) in the form handed to the verifier. Signed by a key of the mandate issuer in the Verifier Registry over the lines: gravit-mandate-event-v1, mandate_id, event_type, suspension_id (empty if absent), event_timestamp, issuer, set_sha256.",
+  "type": "object",
+  "required": ["mandate_id", "event_type", "event_timestamp", "issuer", "set_sha256", "key_id", "signature"],
+  "properties": {
+    "mandate_id": {"type": "string", "minLength": 1},
+    "event_type": {"enum": ["mandate-suspended", "mandate-resumed", "mandate-revoked", "stream-verification"]},
+    "suspension_id": {"type": "string", "description": "Required, non-empty, for mandate-suspended and mandate-resumed."},
+    "event_timestamp": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"},
+    "issuer": {"type": "string", "minLength": 1, "description": "Operator name in the Verifier Registry."},
+    "set_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "SHA-256 of the SET as received."},
+    "key_id": {"type": "string"},
+    "signature": {"type": "string", "description": "Base64 Ed25519 signature."}
+  },
+  "allOf": [{
+    "if": {"properties": {"event_type": {"enum": ["mandate-suspended", "mandate-resumed"]}}},
+    "then": {"required": ["suspension_id"], "properties": {"suspension_id": {"minLength": 1}}}
+  }]
+}

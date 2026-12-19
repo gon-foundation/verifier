@@ -85,3 +85,12 @@ New members, covered by decision_id: mandate_id, mandate_state (active, suspende
 - Should mandate issuers and SSF Transmitters sit in the same Verifier Registry or in a separate signed list.
 - Whether GEVP should also react to mandate-rotated with change_class narrowed and to mandate-violation-detected.
 - Completeness of the event set: required log, or policy only.
+
+## Implementation status (Python reference, experimental)
+
+- `gravit_verifier/mandate.py`, called from the kernel after every other rule. A request whose context has no `mandate` gives the same Decision Record and decision_id as before.
+- Decision (19 December 2026): a suspended, revoked or unknown mandate leads to REJECTED; there is no cap variant.
+- Mandate issuers are Operators of the Verifier Registry; an event counts only if signed by a non-revoked key of that Operator. Without an accepted registry the mandate state is unknown.
+- Signed message: the lines `gravit-mandate-event-v1`, mandate_id, event_type, suspension_id (empty if absent), event_timestamp, issuer, set_sha256.
+- Schemas: `schemas/mandate-event-0.1.0.json`, `schemas/mandate-context-0.1.0.json`.
+- Vectors M-001 to M-017 in `tests/golden/mandate_vectors.json` (generator `tools/make_mandate_vectors.py`, test `tests/test_mandate.py`). Rust, Go and TypeScript follow in separate pull requests.
