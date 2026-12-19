@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gon-foundation/verifier/schemas/mandate-context-0.1.0.json",
+  "title": "Evaluation context members for mandates and evidence profiles, experimental",
+  "type": "object",
+  "properties": {
+    "mandate": {
+      "type": "object",
+      "required": ["mandate_id", "issuer"],
+      "properties": {"mandate_id": {"type": "string", "minLength": 1}, "issuer": {"type": "string", "minLength": 1}}
+    },
+    "mandate_events": {"type": "array", "items": {"$ref": "mandate-event-0.1.0.json"}},
+    "mandate_liveness_max_age_seconds": {"type": "integer", "minimum": 0},
+    "evidence_profile": {
+      "type": "object",
+      "required": ["profile_id", "version"],
+      "additionalProperties": false,
+      "properties": {
+        "profile_id": {"type": "string", "minLength": 1},
+        "version": {"type": "integer", "minimum": 1},
+        "claimed_state": {"enum": ["Verified Fact", "Probabilistic Assessment", "Speculative Claim"]},
+        "freshness_max_age_seconds": {"type": "integer", "minimum": 0},
+        "high_impact": {"type": "boolean"},
+        "registry_required": {"type": "boolean"},
+        "mandate_required": {"type": "boolean"},
+        "mandate_liveness_max_age_seconds": {"type": "integer", "minimum": 0}
+      }
+    }
+  }
+}

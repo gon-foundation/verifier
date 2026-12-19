@@ -165,6 +165,10 @@ class DecisionRecord:
     # same artifact that this one replaces. Omitted from the record when absent, so
     # records without it, and their decision_ids, are unchanged.
     supersedes: Optional[str] = None
+    # CANON-MND-013 and evidence profiles (docs/suspension-events.md,
+    # docs/evidence-profiles.md). Omitted when the context does not ask for them.
+    mandate: Optional[Dict[str, Any]] = None
+    evidence_profile: Optional[Dict[str, Any]] = None
 
     def __post_init__(self) -> None:
         if not self.decision_id:
@@ -195,6 +199,8 @@ class DecisionRecord:
             "registry_digest": self.registry_digest,
             "trust_root_digest": self.trust_root_digest,
             **({"supersedes": self.supersedes} if self.supersedes is not None else {}),
+            **({"mandate": self.mandate} if self.mandate is not None else {}),
+            **({"evidence_profile": self.evidence_profile} if self.evidence_profile is not None else {}),
         }
 
     def to_json(self, indent: Optional[int] = 2) -> str:
@@ -216,6 +222,38 @@ def apply_supersedes(record: "DecisionRecord", context: Dict[str, Any]) -> "Deci
         record.supersedes = value
     else:
         record.reason = f"{record.reason}; {SUPERSEDES_IGNORED}"
+    record.decision_id = record.content_id()
+    return record
+
+
+def _reject(record: "DecisionRecord", reason: str) -> None:
+    record.final_epistemic_state = None
+    record.status = DecisionStatus.REJECTED
+    record.c_down = False
+    record.reason = reason if record.reason == "All applicable Bindings satisfied" else f"{record.reason}; {reason}"
+
+
+def apply_mandate_and_profile(record: "DecisionRecord", request: "VerificationRequest",
+                              registry: Optional[VerifierRegistry]) -> "DecisionRecord":
+    """CANON-MND-013, then the evidence profile. Both run after every other
+    rule; a failing one leaves no final state (REJECTED). Without `mandate` and
+    `evidence_profile` in the context the record is returned unchanged."""
+    from .mandate import MANDATE_RULE, mandate_state, profile_check
+    ctx = request.context
+    if "mandate" not in ctx and "evidence_profile" not in ctx:
+        return record
+    if "mandate" in ctx:
+        m = mandate_state(ctx, registry, canonical_json, parse_utc_timestamp)
+        record.mandate = m
+        record.requirement_ids = record.requirement_ids + [MANDATE_RULE]
+        if m["mandate_state"] != "active":
+            _reject(record, f"{MANDATE_RULE}: mandate {m['mandate_state']} ({m['reason']})")
+    if "evidence_profile" in ctx:
+        claimed = request.claimed_state.value if request.claimed_state else None
+        pr = profile_check(ctx, claimed, registry, canonical_json)
+        record.evidence_profile = pr
+        if not pr["met"]:
+            _reject(record, "evidence profile not met: " + ", ".join(pr["unmet"]))
     record.decision_id = record.content_id()
     return record
 
@@ -809,4 +847,5 @@ class VerifierKernel:
             registry_digest=self.verifier_registry.digest if self.verifier_registry else None,
             trust_root_digest=self.verifier_registry.trust_root_digest if self.verifier_registry else None,
         )
+        record = apply_mandate_and_profile(record, request, self.verifier_registry)
         return apply_supersedes(record, request.context)
