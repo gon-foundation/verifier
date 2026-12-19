@@ -76,9 +76,9 @@ Question answered: was the change made under a valid mandate and approved by an 
 - Registry of profile identifiers (IANA-style registry or a signed list in this repository).
 - Whether a profile may lower the claimed state instead of rejecting.
 
-## Implementation status (Python reference, experimental)
+## Implementation status (experimental)
 
 - Decision (19 December 2026): evidence profiles go as an experimental appendix to draft-gravit-gevp-17.
 - Supported members in this version: profile_id, version, claimed_state, freshness_max_age_seconds, high_impact, registry_required, mandate_required, mandate_liveness_max_age_seconds. Any other member (for example min_independent_operators, hybrid_required, receipt_required) makes the profile unmet, so a profile is never reported as met on a requirement nobody checked.
 - A profile that is not met leads to REJECTED. The Decision Record carries evidence_profile with profile_id, version, profile_digest (SHA3-256 of the canonical profile), met and the list of unmet requirements.
-- Vectors P-001 to P-008 in `tests/golden/mandate_vectors.json`.
+- Vectors P-001 to P-008 in `tests/golden/mandate_vectors.json`. Python, Rust, Go and TypeScript pass all eight with identical Decision Records.
