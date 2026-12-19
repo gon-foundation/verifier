@@ -7,7 +7,7 @@
 ]>
 <rfc xmlns:xi="http://www.w3.org/2001/XInclude"
      category="info"
-     docName="draft-gravit-gevp-18"
+     docName="draft-gravit-gevp-19"
      ipr="trust200902"
      xml:lang="en"
      version="3">
@@ -15,7 +15,7 @@
   <front>
     <title abbrev="GEVP">Gravit Epistemic Verification Protocol (GEVP)</title>
 
-    <seriesInfo name="Internet-Draft" value="draft-gravit-gevp-18"/>
+    <seriesInfo name="Internet-Draft" value="draft-gravit-gevp-19"/>
 
     <author initials="A." surname="Konviser" fullname="Alex Konviser">
       <organization>Gravit Open Network</organization>
@@ -44,7 +44,9 @@
         offline. An experimental extension lets a relying party reject
         any action taken under a mandate that its issuer has suspended or
         revoked, even while the agent's token is still valid, and lets
-        both sides name the evidence profile a decision must meet. It
+        both sides name the evidence profile a decision must meet. If a
+        suspension names a key compromise, only a key registered under the
+        root keys after the suspension can lift it. It
         maps these states to the evidence taxonomy of the
         Gravit Verifiable Epistemic Decision Standard (VEDS).
       </t>
@@ -1805,7 +1807,12 @@ gevp-record = {
       </t>
     </section>
     <section anchor="changes" numbered="true" toc="default">
-      <name>Changes from draft-gravit-gevp-17</name>
+      <name>Changes from draft-gravit-gevp-18</name>
+      <ul spacing="normal">
+        <li><t>Abstract: one sentence on resumption after a reported
+        compromise. No normative change.</t></li>
+      </ul>
+      <t>Changes in draft-gravit-gevp-18, from -17:</t>
       <ul spacing="normal">
         <li><t>New, experimental: Resumption after a Reported Compromise
         (<xref target="mandate-compromise"/>). A suspension with reason
