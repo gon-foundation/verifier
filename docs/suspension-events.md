@@ -46,7 +46,7 @@ The mandate state at evaluation_time follows the ordering rules of MLE (section 
 
 New constraint CANON-MND-013, evaluated after all existing constraints: if the request names a mandate and its state is suspended or revoked, there is no final state and the status is REJECTED. The token's own expiry plays no part: a suspended mandate is not accepted even while its token is still valid.
 
-Tightening and relaxing events are asymmetric (MLE section 5.9). A forged suspension can at worst cause a refusal; a forged resumption could let an unauthorised action pass. A deployment MAY therefore require, through the evidence profile, that a mandate-resumed after a reported compromise is accompanied by a confirmation of the mandate from its issuer.
+Tightening and relaxing events are asymmetric (MLE section 5.9). A forged suspension can at worst cause a refusal; a forged resumption could let an unauthorised action pass. A deployment MAY therefore require, through the evidence profile, that a mandate-resumed after a reported compromise is accompanied by a confirmation of the mandate from its issuer. Decision (19 December 2026): after a suspension for compromise, only a key registered after the suspension can resume; see docs/compromise-resumption.md.
 
 Alternative for review: cap at Speculative Claim instead of rejecting. The rejecting variant is proposed because verification must have an operational consequence: a suspended mandate must stop the action, settlement or transaction.
 
