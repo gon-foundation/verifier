@@ -8,7 +8,9 @@ import type { Json } from "../src/verifier.ts";
 const golden = (name: string): Buffer => readFileSync(fileURLToPath(new URL(`../../tests/golden/${name}`, import.meta.url)));
 const bindings = parseJSON(golden("bindings.json").toString("utf8")) as Json[];
 const root = trustRootFromBytes(golden("trust_root.json"));
-const reg = registryFromBytes(golden("registry.json"), golden("registry.json.sig").toString("utf8"), root);
+// Optional second argument: the registry file stem in tests/golden (default "registry").
+const regName = process.argv[3] ?? "registry";
+const reg = registryFromBytes(golden(`${regName}.json`), golden(`${regName}.json.sig`).toString("utf8"), root);
 const vectors = parseJSON(readFileSync(process.argv[2], "utf8")) as any[];
 let out = "";
 vectors.forEach((v, i) => {
