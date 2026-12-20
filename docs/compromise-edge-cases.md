@@ -18,6 +18,8 @@ For each suspension_id, let T(s) be the latest event_timestamp among the counted
 | D-006 | **the suspension for compromise was signed by K1, and K1 is then revoked in the registry (step 2 of the procedure)** | the suspension is excluded as "revoked key"; the mandate returns to active **without any resumption** | open question, see below |
 | D-007 | **a mandate-revoked signed by K1 before the compromise; K1 is later revoked in the registry** | the revocation is excluded; a revoked mandate returns to active, although MLE section 5.8 says revocation is terminal | open question, see below |
 
+Both reproduced on 20 December 2026 with the Python reference at 484dba6: the suspension of C-001 alone is suspended, and active once its key is marked revoked; vector M-008 is revoked, and active once the key that signed its mandate-revoked is marked revoked.
+
 ## Open question for D-006 and D-007
 
 Key revocation in the registry is a boolean without time, so it removes every event the key ever signed, the legitimate ones included. For relaxing events (mandate-resumed) this is right. For tightening events (mandate-suspended, mandate-revoked) it relaxes the state, which contradicts the asymmetry of MLE section 5.9: a tightening event can at worst cause a refusal.
