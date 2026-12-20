@@ -73,9 +73,16 @@ seed (sha256 of the uncompressed file `7af967c2...00f9`, of the gzip file
 `d99c3c10...1954`). Each line has `cases_sha256`, the hash of that seed's cases.
 
 ```bash
-git checkout cc5e496 && git checkout <this PR> -- tools go/cmd/replay ts/tools
+git checkout cc5e496
+git checkout origin/main -- tools/difftest_mandate.py tools/difftest_mandate_runner.py tools/difftest_compare.py go/cmd/replay rust/examples/replay.rs ts/tools/replay.ts reports/difftest-mandate-2026-12-19
 python tools/difftest_mandate_runner.py . 100001 100010 2 /tmp/ten-seeds.jsonl   # builds the replays, ten seeds
+python tools/difftest_compare.py reports/difftest-mandate-2026-12-19/seeds.jsonl.gz /tmp/ten-seeds.jsonl
 ```
+
+The second line takes the tools and this report from main, whose base mode
+draws exactly the cases of this run (checked from a fresh clone on 20 Dec
+2026, seeds 100501 to 100504); the kernels stay those of `cc5e496`.
+`tools/difftest_compare.py` ignores timings and the later member `mode`.
 
 Counts, `outcomes` and `cases_sha256` of any seed must equal its line in
 `seeds.jsonl.gz`; the timings will differ.
