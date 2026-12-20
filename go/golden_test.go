@@ -103,10 +103,11 @@ func TestRevisionVectors(t *testing.T) {
 
 func TestMandateVectors(t *testing.T) {
 	bindings := golden(t, "bindings.json").([]any)
-	regs := map[string]*Registry{"registry": registry(t, "registry"), "valid_from": registry(t, "registry_valid_from"), "none": nil}
+	regs := map[string]*Registry{"registry": registry(t, "registry"), "valid_from": registry(t, "registry_valid_from"),
+		"registry_edge": registry(t, "registry_edge"), "registry_edge_revoked": registry(t, "registry_edge_revoked"), "none": nil}
 	vectors := obj(golden(t, "mandate_vectors.json"))["vectors"].([]any)
-	if len(vectors) != 34 {
-		t.Fatalf("expected 34 mandate vectors, found %d", len(vectors))
+	if len(vectors) != 46 {
+		t.Fatalf("expected 46 mandate vectors, found %d", len(vectors))
 	}
 	for _, x := range vectors {
 		v := obj(x)

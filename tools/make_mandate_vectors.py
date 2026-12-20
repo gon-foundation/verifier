@@ -2,7 +2,9 @@
 events (CANON-MND-013, docs/suspension-events.md), P-001 to P-008 for
 evidence profiles (docs/evidence-profiles.md) and C-001 to C-009 for
 resumption after a reported compromise (docs/compromise-resumption.md), which
-also writes tests/golden/registry_valid_from.json with its signatures.
+also writes tests/golden/registry_valid_from.json with its signatures, and
+D-001 to D-012 for its edge cases (docs/compromise-edge-cases.md), with
+tests/golden/registry_edge.json and registry_edge_revoked.json.
 
 TEST keys only (tools/make_golden.py). The mandate issuer is the registry
 Operator op-v5 (key v5), except where a vector says otherwise. Every vector
@@ -27,7 +29,8 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 import make_golden as g  # noqa: E402
 from gravit_verifier.kernel import EpistemicState, EvidenceRecord, VerificationRequest  # noqa: E402
-from gravit_verifier.mandate import mandate_event_signing_message  # noqa: E402
+from gravit_verifier.kernel import canonical_json  # noqa: E402
+from gravit_verifier.mandate import mandate_event_digest, mandate_event_signing_message  # noqa: E402
 from gravit_verifier.registry import TrustRoot, VerifierRegistry, key_id_for  # noqa: E402
 
 OUT = ROOT / "tests" / "golden"
@@ -44,6 +47,12 @@ VF_KEYS = {"v5n": "2026-09-06T12:45:00Z", "v5e": "2026-09-06T12:30:00Z", "v5w": 
 for _k in VF_KEYS:
     g.KEYS[_k] = g.test_key(_k)
 VF_V5 = "2026-01-01T00:00:00Z"  # valid_from of the old key v5 in registry_valid_from.json
+
+# Keys only in registry_edge.json and registry_edge_revoked.json (D vectors,
+# docs/compromise-edge-cases.md): v5m registered at 12:35, v5q at 12:52.
+EDGE_KEYS = {"v5m": "2026-09-06T12:35:00Z", "v5q": "2026-09-06T12:52:00Z"}
+for _k in EDGE_KEYS:
+    g.KEYS[_k] = g.test_key(_k)
 
 
 def evt(n, event_type, ts, sid=None, key="v5", issuer="op-v5", mandate="m-1", tamper=None, reason=None):
@@ -86,7 +95,7 @@ MANDATE_CASES = [
      "registry", {"mandate_liveness_max_age_seconds": 300}, [evt(1, V, "2026-09-06T12:58:00Z")]),
     ("M-011", "mandate_event_unknown_key", "suspension signed by an unregistered key is excluded: active",
      "registry", {}, [evt(1, S, "2026-09-06T12:30:00Z", "s1", key="ghost")]),
-    ("M-012", "mandate_event_revoked_key", "issuer op-revoked: its revoked key cannot suspend; active",
+    ("M-012", "mandate_event_revoked_key", "issuer op-revoked: a suspension by its revoked key still counts (tightening); suspended",
      "registry", {"mandate": {"mandate_id": "m-1", "issuer": "op-revoked"}},
      [evt(1, S, "2026-09-06T12:30:00Z", "s1", key="vR", issuer="op-revoked")]),
     ("M-013", "mandate_event_key_of_another_operator", "event naming op-v5 but signed by op-v1: excluded; active",
@@ -103,6 +112,64 @@ MANDATE_CASES = [
 
 C_SUSP = lambda reason="compromise", **kw: evt(1, S, "2026-09-06T12:30:00Z", "s1", reason=reason, **kw)  # noqa: E731
 C_RES = lambda key, ts="2026-09-06T12:50:00Z": evt(2, R, ts, "s1", key=key)  # noqa: E731
+
+def D_S(sid, ts, key="v5", n=1, reason="compromise"):
+    return evt(n, S, ts, sid, key=key, reason=reason)
+
+
+def D_R(sid, ts, key, n=2):
+    return evt(n, R, ts, sid, key=key)
+
+
+# The forged suspension of D-005 and D-006: a holder of the old key v5 dates a
+# second compromise suspension of s1 just before evaluation_time. D-006 runs
+# with registry_edge.json, whose Trust Root lists its digest as withdrawn.
+D_FORGED = D_S("s1", "2026-09-06T12:59:00Z", n=9)
+
+EDGE_CASES = [
+    ("D-001", "double_compromise_sequential_old_new_key",
+     "second compromise suspension s2 cannot be lifted by v5n, registered before it: suspended",
+     "registry_edge", {}, [D_S("s1", "2026-09-06T12:30:00Z"), D_R("s1", "2026-09-06T12:46:00Z", "v5n"),
+                           D_S("s2", "2026-09-06T12:50:00Z", key="v5n", n=3), D_R("s2", "2026-09-06T12:55:00Z", "v5n", n=4)]),
+    ("D-002", "double_compromise_sequential_resolved",
+     "s2 lifted by v5q, registered after it: active",
+     "registry_edge", {}, [D_S("s1", "2026-09-06T12:30:00Z"), D_R("s1", "2026-09-06T12:46:00Z", "v5n"),
+                           D_S("s2", "2026-09-06T12:50:00Z", key="v5n", n=3), D_R("s2", "2026-09-06T12:56:00Z", "v5q", n=4)]),
+    ("D-003", "double_compromise_overlapping",
+     "s1 at 12:30 and s2 at 12:40 open; v5m (12:35) lifts s1 only: suspended",
+     "registry_edge", {}, [D_S("s1", "2026-09-06T12:30:00Z"), D_S("s2", "2026-09-06T12:40:00Z", n=3),
+                           D_R("s1", "2026-09-06T12:50:00Z", "v5m"), D_R("s2", "2026-09-06T12:51:00Z", "v5m", n=4)]),
+    ("D-004", "compromise_same_id_latest_counts",
+     "two compromise suspensions of s1 (12:30, 12:40); v5m (12:35) cannot lift it: suspended",
+     "registry_edge", {}, [D_S("s1", "2026-09-06T12:30:00Z"), D_S("s1", "2026-09-06T12:40:00Z", n=3),
+                           D_R("s1", "2026-09-06T12:50:00Z", "v5m")]),
+    ("D-005", "compromise_forged_late_suspension",
+     "old key forges a later compromise suspension of s1; v5n cannot lift it: suspended (fail-closed)",
+     "valid_from", {}, [D_S("s1", "2026-09-06T12:30:00Z"), D_R("s1", "2026-09-06T12:50:00Z", "v5n"), D_FORGED]),
+    ("D-006", "compromise_forged_suspension_withdrawn",
+     "the Trust Root withdraws the forged suspension; v5n lifts s1: active",
+     "registry_edge", {}, [D_S("s1", "2026-09-06T12:30:00Z"), D_R("s1", "2026-09-06T12:50:00Z", "v5n"), D_FORGED]),
+    ("D-007", "compromise_two_qualifying_resumptions",
+     "s1 resumed by v5n and by v5q, both registered after it: active",
+     "registry_edge", {}, [D_S("s1", "2026-09-06T12:30:00Z"), D_R("s1", "2026-09-06T12:50:00Z", "v5n"),
+                           D_R("s1", "2026-09-06T12:56:00Z", "v5q", n=3)]),
+    ("D-008", "compromise_suspension_key_revoked",
+     "suspension signed by v5, v5 then revoked in the registry: suspension still counts; suspended",
+     "registry_edge_revoked", {}, [D_S("s1", "2026-09-06T12:30:00Z")]),
+    ("D-009", "compromise_suspension_key_revoked_resumed",
+     "as D-008, resumed by v5n registered after it: active",
+     "registry_edge_revoked", {}, [D_S("s1", "2026-09-06T12:30:00Z"), D_R("s1", "2026-09-06T12:50:00Z", "v5n")]),
+    ("D-010", "mandate_revoked_key_revoked",
+     "mandate revoked by v5, v5 then revoked in the registry: revocation stays terminal; revoked",
+     "registry_edge_revoked", {}, [evt(1, X, "2026-09-06T12:30:00Z")]),
+    ("D-011", "resumption_by_revoked_key",
+     "suspension by v5n, resumption by the revoked v5: resumption excluded; suspended",
+     "registry_edge_revoked", {}, [D_S("s1", "2026-09-06T12:30:00Z", key="v5n", reason=None),
+                                   D_R("s1", "2026-09-06T12:40:00Z", "v5")]),
+    ("D-012", "liveness_by_revoked_key",
+     "stream verification signed by the revoked v5 does not prove liveness: unknown, REJECTED",
+     "registry_edge_revoked", {"mandate_liveness_max_age_seconds": 300}, [evt(1, V, "2026-09-06T12:58:00Z")]),
+]
 
 COMPROMISE_CASES = [
     ("C-001", "compromise_resumed_by_old_key", "suspension for compromise, resumed by the old key: suspended",
@@ -170,6 +237,25 @@ def valid_from_registry_bytes() -> bytes:
     return (json.dumps(doc, indent=1, sort_keys=True) + "\n").encode("utf-8")
 
 
+def edge_registry_bytes(revoke_v5: bool) -> bytes:
+    """registry_valid_from.json plus v5m and v5q. registry_edge.json lists the
+    forged event of D-006 as withdrawn; registry_edge_revoked.json marks v5
+    revoked and withdraws nothing."""
+    doc = json.loads(valid_from_registry_bytes())
+    for name, vf in EDGE_KEYS.items():
+        pk = g.raw_public(g.KEYS[name])
+        doc["verifiers"].append({"key_id": key_id_for(pk), "public_key": base64.b64encode(pk).decode(),
+                                 "operator": "op-v5", "revoked": False, "valid_from": vf})
+    if revoke_v5:
+        v5 = key_id_for(g.raw_public(g.KEYS["v5"]))
+        for entry in doc["verifiers"]:
+            if entry["key_id"] == v5:
+                entry["revoked"] = True
+    else:
+        doc["withdrawn_mandate_events"] = [mandate_event_digest(D_FORGED, canonical_json)]
+    return (json.dumps(doc, indent=1, sort_keys=True) + "\n").encode("utf-8")
+
+
 def main() -> None:
     root = TrustRoot.from_bytes(g.trust_root_bytes())
     reg = g.registry_bytes()
@@ -177,7 +263,14 @@ def main() -> None:
     vf_sigs = g.registry_signatures(vf_reg)
     (OUT / "registry_valid_from.json").write_bytes(vf_reg)
     (OUT / "registry_valid_from.json.sig").write_text(vf_sigs, encoding="utf-8")
-    kernels = {"registry": g.build_kernel(VerifierRegistry.from_bytes(reg, g.registry_signatures(reg), root)),
+    extra_regs = {}
+    for name, revoke in (("registry_edge", False), ("registry_edge_revoked", True)):
+        b = edge_registry_bytes(revoke)
+        s = g.registry_signatures(b)
+        (OUT / f"{name}.json").write_bytes(b)
+        (OUT / f"{name}.json.sig").write_text(s, encoding="utf-8")
+        extra_regs[name] = g.build_kernel(VerifierRegistry.from_bytes(b, s, root))
+    kernels = {**extra_regs, "registry": g.build_kernel(VerifierRegistry.from_bytes(reg, g.registry_signatures(reg), root)),
                "valid_from": g.build_kernel(VerifierRegistry.from_bytes(vf_reg, vf_sigs, root)),
                "none": g.build_kernel()}
     vectors = []
@@ -187,6 +280,8 @@ def main() -> None:
               for vid, name, desc, claim, extra, events in PROFILE_CASES]
     cases += [(vid, name, desc, "Verified Fact", kname, {**BASE, "mandate": MANDATE, **extra}, events)
               for vid, name, desc, kname, extra, events in COMPROMISE_CASES]
+    cases += [(vid, name, desc, "Verified Fact", kname, {**BASE, "mandate": MANDATE, **extra}, events)
+              for vid, name, desc, kname, extra, events in EDGE_CASES]
     for vid, name, desc, claim, kname, ctx, events in cases:
         evidence = [g.finish_record(name, dict(e)) for e in
                     (g.ev(1, .9, "v1", "A", ts=EV_TS), g.ev(2, .9, "v2", "B", ts=EV_TS))]
@@ -198,7 +293,7 @@ def main() -> None:
         assert got == kernels[kname].verify(req()).to_dict()
         vectors.append(dict(id=vid, name=name, description=desc, claimed_state=claim, registry=kname,
                             evidence=evidence, context=ctx, expected=got))
-    doc = {"note": "TEST keys only. registry: tests/golden/registry.json; valid_from: tests/golden/registry_valid_from.json; none: no registry. "
+    doc = {"note": "TEST keys only. registry: tests/golden/registry.json; valid_from: tests/golden/registry_valid_from.json; registry_edge, registry_edge_revoked: tests/golden/<name>.json; none: no registry. "
                    "Mandate issuer op-v5 (key v5) unless the context names another.",
            "vectors": vectors}
     (OUT / "mandate_vectors.json").write_text(json.dumps(doc, indent=1, ensure_ascii=False, sort_keys=True) + "\n",

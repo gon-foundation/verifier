@@ -1,0 +1,119 @@
+{
+ "registry_version": 1,
+ "verifiers": [
+  {
+   "key_id": "cca2ba4e22252230",
+   "operator": "op-v1",
+   "public_key": "563Q2x8itB+RwthGdSXlcGBR1LmB6ooPRiFS/F5foBk=",
+   "revoked": false
+  },
+  {
+   "key_id": "5360925ba455e21a",
+   "operator": "op-v2",
+   "public_key": "3ys1NQ2jSIAT0AWDxlI1LTlQIr6pm3wZGkazzvctA9U=",
+   "revoked": false
+  },
+  {
+   "key_id": "92f387aa787d0512",
+   "operator": "op-v3",
+   "public_key": "Wi+FHb7bFJIA1VZCHURmMAIay+oik7mj0P918i5dogQ=",
+   "revoked": false
+  },
+  {
+   "key_id": "2e2d784ee45c4a4a",
+   "operator": "op-v4",
+   "public_key": "/ntzFh+C2RpPNNnLyg23VdQkUsdCcfIiTKz25R4kao0=",
+   "revoked": false
+  },
+  {
+   "key_id": "549602a22a1ed79a",
+   "operator": "op-v5",
+   "public_key": "kBbzMdbc/dDFkq9YiF5aQM5BSZ/ITgDBQpGVxiRunbQ=",
+   "revoked": true,
+   "valid_from": "2026-01-01T00:00:00Z"
+  },
+  {
+   "key_id": "1629977abe3a9d7e",
+   "operator": "op-v6",
+   "public_key": "p3xl0FUi8C8/3b8vYtGx13y/QU31ih9/YRm9K3KE6no=",
+   "revoked": false
+  },
+  {
+   "key_id": "0c197b3d3efe7d3b",
+   "operator": "op-v7",
+   "public_key": "U65BwRMDigJPNLYsahijX/AUrjgZJwtAjdL3mT/peF4=",
+   "revoked": false
+  },
+  {
+   "key_id": "827df55cac7376c7",
+   "operator": "op-v8",
+   "public_key": "E+dQ+I55vAdSMv7NcSru8gU/2EwdA4idLNb+2E80ZfM=",
+   "revoked": false
+  },
+  {
+   "key_id": "6701c5e63039e3c1",
+   "operator": "op-v9",
+   "public_key": "2UW9ndY2dpq45ZTZ3oWjYlM/lxqO9R9GL16Tphw/Npo=",
+   "revoked": false
+  },
+  {
+   "key_id": "c0ae6d33c19ed8d7",
+   "operator": "op-v10",
+   "public_key": "g3M9Hw6SHBuoT/So1PF4UbBvJS/0s1H5qwfpTj/Iwt4=",
+   "revoked": false
+  },
+  {
+   "key_id": "3eea1ba9e9352f6d",
+   "operator": "op-v1",
+   "public_key": "CT7R+U9mRZLpVm9p86HQmWeceixMOqxxzyadXh5RduE=",
+   "revoked": false
+  },
+  {
+   "key_id": "9b5e5ae23bbb397b",
+   "operator": "op-revoked",
+   "public_key": "NcLaut/0EvKbHRHRGYlKwi5dX7YSQY++aM8fzYkf588=",
+   "revoked": true
+  },
+  {
+   "key_id": "98f92871696640f2",
+   "operator": "op-v5",
+   "public_key": "+1OPc9v5RyS7xrq/J7NHNgXbHjJ/wfnTzezep/wLrmM=",
+   "revoked": false,
+   "valid_from": "2026-09-06T12:45:00Z"
+  },
+  {
+   "key_id": "41ca9602e7650fbd",
+   "operator": "op-v5",
+   "public_key": "A+Z54Cc1Nq2ZLbT6wsFeyM8k5rwvWtFtVbdm0g1MvGc=",
+   "revoked": false,
+   "valid_from": "2026-09-06T12:30:00Z"
+  },
+  {
+   "key_id": "bdbee3e046e3be82",
+   "operator": "op-v5",
+   "public_key": "YoobHEjMlySAQpeGTNJmmiIdbmeGEPNIKBDq6caOxLw=",
+   "revoked": false
+  },
+  {
+   "key_id": "f4a85dc008dae9c7",
+   "operator": "op-v5",
+   "public_key": "mf77CG/J34cbMHzwEuUZOLfuKvddVulIXBLI0e22JaE=",
+   "revoked": false,
+   "valid_from": "not-a-date"
+  },
+  {
+   "key_id": "722f810768af3f38",
+   "operator": "op-v5",
+   "public_key": "E6YkRq5DyrgRvvQxWqFsM7+fRQhKDezeRxXYrBK5VvI=",
+   "revoked": false,
+   "valid_from": "2026-09-06T12:35:00Z"
+  },
+  {
+   "key_id": "26f8dd14a1e17675",
+   "operator": "op-v5",
+   "public_key": "fEAZCqghOHWH6LKyeQsPDyPG2rpYebwqtSY9Vvo40XQ=",
+   "revoked": false,
+   "valid_from": "2026-09-06T12:52:00Z"
+  }
+ ]
+}

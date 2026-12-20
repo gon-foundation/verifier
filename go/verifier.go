@@ -226,6 +226,9 @@ type Registry struct {
 	Digest          string
 	TrustRootDigest string
 	Signers         []string
+	// withdrawn holds SHA3-256 hex digests of mandate events the Trust Root
+	// withdrew (docs/compromise-edge-cases.md).
+	withdrawn map[string]bool
 }
 
 // TrustRoot holds pinned root public keys and the signing threshold.
@@ -397,7 +400,22 @@ func RegistryFromBytes(data []byte, signatures string, root *TrustRoot) (*Regist
 		}
 		keys[e.kid] = registeredKey{e.pk, op, revoked, validFrom}
 	}
-	return &Registry{keys: keys, Digest: sha256Hex(data), TrustRootDigest: root.Digest, Signers: signers}, nil
+	withdrawn := map[string]bool{}
+	if w, present := obj(doc)["withdrawn_mandate_events"]; present {
+		errW := fmt.Errorf("withdrawn_mandate_events must be a list of SHA3-256 hex digests")
+		list, ok := w.([]any)
+		if !ok {
+			return nil, errW
+		}
+		for _, x := range list {
+			s, ok := x.(string)
+			if !ok || len(s) != 64 || strings.Trim(s, "0123456789abcdef") != "" {
+				return nil, errW
+			}
+			withdrawn[s] = true
+		}
+	}
+	return &Registry{keys: keys, Digest: sha256Hex(data), TrustRootDigest: root.Digest, Signers: signers, withdrawn: withdrawn}, nil
 }
 
 // SigningMessage returns the exact bytes a verifier signs, or false if the Record is malformed.

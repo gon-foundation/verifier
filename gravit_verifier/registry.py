@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import re
 import json
 import math
 from dataclasses import dataclass
@@ -230,9 +231,13 @@ def verify_registry_signatures(data: bytes, signatures: str, root: TrustRoot) ->
 
 class VerifierRegistry:
     def __init__(
-        self, keys: Dict[str, RegisteredKey], digest: str, trust_root_digest: str, signers: List[str]
+        self, keys: Dict[str, RegisteredKey], digest: str, trust_root_digest: str, signers: List[str],
+        withdrawn_mandate_events: frozenset = frozenset(),
     ) -> None:
         self.keys = keys
+        # docs/compromise-edge-cases.md: SHA3-256 hex digests of mandate events
+        # the Trust Root withdrew; CANON-MND-013 excludes them.
+        self.withdrawn_mandate_events = withdrawn_mandate_events
         self.digest = digest  # SHA-256 hex of the registry file bytes
         self.trust_root_digest = trust_root_digest
         self.signers = signers  # root key_ids whose signatures verified
@@ -261,7 +266,11 @@ class VerifierRegistry:
                 raise RegistryError(f"verifiers[{i}].valid_from must be a string")
             keys[kid] = RegisteredKey(kid, pk, operator, revoked,
                                       _independence_evidence(v.get("independence_evidence"), i), valid_from)
-        return cls(keys, hashlib.sha256(data).hexdigest(), trust_root.digest, signers)
+        withdrawn = doc.get("withdrawn_mandate_events", [])
+        if not isinstance(withdrawn, list) or not all(
+                isinstance(w, str) and re.fullmatch(r"[0-9a-f]{64}", w) for w in withdrawn):
+            raise RegistryError("withdrawn_mandate_events must be a list of SHA3-256 hex digests")
+        return cls(keys, hashlib.sha256(data).hexdigest(), trust_root.digest, signers, frozenset(withdrawn))
 
     @classmethod
     def from_file(cls, path: str | Path, trust_root: TrustRoot) -> "VerifierRegistry":

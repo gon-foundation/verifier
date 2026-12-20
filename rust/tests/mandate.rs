@@ -24,7 +24,7 @@ fn reproduces_every_mandate_vector() {
     let bindings = bindings.as_array().unwrap();
     let doc: Value = serde_json::from_str(&fs::read_to_string(golden_path("mandate_vectors.json")).unwrap()).unwrap();
     let vectors = doc["vectors"].as_array().unwrap();
-    assert_eq!(vectors.len(), 34);
+    assert_eq!(vectors.len(), 46);
     let mut failures = Vec::new();
     for v in vectors {
         let name = v["name"].as_str().unwrap();

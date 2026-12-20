@@ -114,6 +114,8 @@ export interface Registry {
   digest: string;
   trustRootDigest: string;
   signers: string[];
+  /** SHA3-256 hex digests of mandate events the Trust Root withdrew (docs/compromise-edge-cases.md). */
+  withdrawnMandateEvents?: Set<string>;
 }
 
 export interface TrustRoot { keys: Map<string, Buffer>; threshold: number; digest: string }
@@ -217,7 +219,15 @@ export function registryFromBytes(data: Uint8Array, signatures: string, root: Tr
     }
     keys.set(e.kid, { publicKey: e.pk, operator: op, revoked, validFrom });
   });
-  return { keys, digest: sha256Hex(data), trustRootDigest: root.digest, signers };
+  const withdrawnMandateEvents = new Set<string>();
+  if ("withdrawn_mandate_events" in doc) {
+    const w = doc.withdrawn_mandate_events;
+    if (!Array.isArray(w) || !w.every((x) => typeof x === "string" && /^[0-9a-f]{64}$/.test(x))) {
+      throw new Error("withdrawn_mandate_events must be a list of SHA3-256 hex digests");
+    }
+    for (const x of w) withdrawnMandateEvents.add(x as string);
+  }
+  return { keys, digest: sha256Hex(data), trustRootDigest: root.digest, signers, withdrawnMandateEvents };
 }
 
 /** Python's "%.6f" (and Rust's {:.6}) for a finite double, exact for large values too. */
@@ -576,6 +586,9 @@ export const MANDATE_SIGNING_DOMAIN = "gravit-mandate-event-v1";
 export const MANDATE_SIGNING_DOMAIN_V2 = "gravit-mandate-event-v2";
 const COMPROMISE = "compromise";
 const RESUME_NEEDS_NEW_KEY = "resumption after compromise needs a key registered after the suspension";
+const WITHDRAWN = "withdrawn by the Trust Root";
+/** Events that can only cause a refusal; they keep counting when their key is later revoked (docs/compromise-edge-cases.md). */
+const TIGHTENING = new Set(["mandate-suspended", "mandate-revoked"]);
 const EVENT_TYPES = new Set(["mandate-suspended", "mandate-resumed", "mandate-revoked", "stream-verification"]);
 const EVENT_TEXT_FIELDS = ["mandate_id", "event_type", "suspension_id", "event_timestamp", "issuer", "set_sha256"];
 const PROFILE_MEMBERS = new Set(["profile_id", "version", "claimed_state", "freshness_max_age_seconds", "high_impact",
@@ -624,13 +637,15 @@ function eventMalformed(e: Json): boolean {
 function eventExclusion(e: Json, mid: string, issuer: string, reg: Registry, evalTime: number | null): string | null {
   if (eventMalformed(e)) return "malformed";
   const o = e as Obj;
+  const w = reg.withdrawnMandateEvents;
+  if (w && w.size > 0 && w.has(sha3Hex(canonicalJSON(o)))) return WITHDRAWN;
   if (o.mandate_id !== mid) return "other mandate";
   if (o.issuer !== issuer) return "other issuer";
   const kid = strOr(o.key_id), sigText = strOr(o.signature);
   if (!kid || !sigText) return "unsigned";
   const key = reg.keys.get(kid);
   if (!key) return "unknown key";
-  if (key.revoked) return "revoked key";
+  if (key.revoked && !TIGHTENING.has(strOr(o.event_type))) return "revoked key";
   if (key.operator !== issuer) return "key of another operator";
   const sig = b64decodeStrict(sigText);
   if (!sig || sig.length !== 64 || !verifyEd25519(key.publicKey, sig, mandateEventSigningMessage(o))) return "bad signature";

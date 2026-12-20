@@ -12,6 +12,10 @@ pub const MANDATE_SIGNING_DOMAIN: &str = "gravit-mandate-event-v1";
 pub const MANDATE_SIGNING_DOMAIN_V2: &str = "gravit-mandate-event-v2";
 const COMPROMISE: &str = "compromise";
 const RESUME_NEEDS_NEW_KEY: &str = "resumption after compromise needs a key registered after the suspension";
+const WITHDRAWN: &str = "withdrawn by the Trust Root";
+/// Events that can only cause a refusal; they keep counting when their key is
+/// later revoked (docs/compromise-edge-cases.md).
+const TIGHTENING: [&str; 2] = ["mandate-suspended", "mandate-revoked"];
 const EVENT_TYPES: [&str; 4] = ["mandate-suspended", "mandate-resumed", "mandate-revoked", "stream-verification"];
 const EVENT_TEXT_FIELDS: [&str; 6] = ["mandate_id", "event_type", "suspension_id", "event_timestamp", "issuer", "set_sha256"];
 const PROFILE_MEMBERS: [&str; 8] = [
@@ -97,6 +101,9 @@ fn event_exclusion(e: &Value, mandate_id: &str, issuer: &str, registry: &Registr
     if event_malformed(e) {
         return Some("malformed");
     }
+    if !registry.withdrawn_mandate_events.is_empty() && registry.withdrawn_mandate_events.contains(&sha3_hex(&canonical_json(e))) {
+        return Some(WITHDRAWN);
+    }
     let s = |f: &str| e.get(f).and_then(Value::as_str).unwrap_or("");
     if s("mandate_id") != mandate_id {
         return Some("other mandate");
@@ -108,7 +115,7 @@ fn event_exclusion(e: &Value, mandate_id: &str, issuer: &str, registry: &Registr
         return Some("unsigned");
     }
     let Some(key) = registry.keys.get(s("key_id")) else { return Some("unknown key") };
-    if key.revoked {
+    if key.revoked && !TIGHTENING.contains(&s("event_type")) {
         return Some("revoked key");
     }
     if key.operator != issuer {
