@@ -25,7 +25,7 @@ inputs nobody thought of. Each case starts from one of the 25 vectors and gets
   claim     another claimed_state, or none
   registry  the case runs without the registry
 
-usage: python tools/difftest_mandate.py <repo> <n> <seed> <outdir> [compromise]
+usage: python tools/difftest_mandate.py <repo> <n> <seed> <outdir> [compromise|edge|edge-revoked]
 
 With the optional fifth argument "compromise" (docs/compromise-resumption.md)
 all cases run with tests/golden/registry_valid_from.json, start from the 34
@@ -34,6 +34,12 @@ that registry (registered after, at or before the suspension, without or
 with an invalid valid_from) and give half of the events a reason (mostly
 "compromise"). Without it the cases are exactly those of the first run
 (reports/difftest-mandate-2026-12-19): the 25 vectors M and P, registry.json.
+
+"edge" and "edge-revoked" (docs/compromise-edge-cases.md) work as
+"compromise", start from all 46 vectors including D-001 to D-012, sign events
+also with v5m and v5q, and run with tests/golden/registry_edge.json (keys
+registered at 12:35 and 12:52, one withdrawn event) or
+registry_edge_revoked.json (the old key v5 revoked).
 
 Deterministic for a given seed. Writes cases.json, report.json and
 mismatches.json to <outdir>. A case agrees when all four Decision Records are
@@ -47,8 +53,10 @@ from pathlib import Path
 
 REPO, N, SEED, OUT = Path(sys.argv[1]).resolve(), int(sys.argv[2]), int(sys.argv[3]), Path(sys.argv[4])
 MODE = sys.argv[5] if len(sys.argv) > 5 else ""
-assert MODE in ("", "compromise"), "mode"
-REG_NAME = "registry_valid_from" if MODE else "registry"
+assert MODE in ("", "compromise", "edge", "edge-revoked"), "mode"
+EDGE = MODE in ("edge", "edge-revoked")
+REG_NAME = {"": "registry", "compromise": "registry_valid_from", "edge": "registry_edge",
+            "edge-revoked": "registry_edge_revoked"}[MODE]
 sys.path.insert(0, str(REPO))
 sys.path.insert(0, str(REPO / "tools"))
 import make_golden as g  # noqa: E402
@@ -64,7 +72,7 @@ kernels = {True: g.build_kernel(reg), False: g.build_kernel()}
 # D-001 to D-012 (docs/compromise-edge-cases.md) need their own registries;
 # they are left out so both modes keep the cases of their published runs.
 BASES = [b for b in json.loads((G / "mandate_vectors.json").read_text(encoding="utf-8"))["vectors"]
-         if not b["id"].startswith("D-")]
+         if EDGE or not b["id"].startswith("D-")]
 if not MODE:
     BASES = [b for b in BASES if not b["id"].startswith("C-")]
 PROFILES = [v["context"]["evidence_profile"] for v in BASES if "evidence_profile" in v["context"]]
@@ -87,6 +95,8 @@ ISSUERS = ["op-v5"] * 6 + ["op-v1", "op-revoked", "op-unknown", ""]
 KEYNAMES = ["v5"] * 6 + ["v1", "vR", "ghost"]
 if MODE:
     KEYNAMES = ["v5"] * 4 + ["v5n"] * 4 + ["v5e", "v5w", "v5b", "v1", "vR", "ghost"]
+if EDGE:
+    KEYNAMES = KEYNAMES + ["v5m"] * 3 + ["v5q"] * 3
 REASONS = ["compromise"] * 6 + ["policy", "Compromise", "compromise ", "", 1, None]
 MANDATES = ["m-1"] * 8 + ["m-2", ""]
 STATES = ["Verified Fact", "Verified Fact", "Probabilistic Assessment", "Speculative Claim", "VALIDATED", "RAW", None]
@@ -274,6 +284,9 @@ for i in range(N):
         if any(x.get("reason", "").startswith("resumption after compromise")
                for x in res[0]["got"].get("mandate", {}).get("excluded_events", [])):
             states["compromise_rule_applied"] = states.get("compromise_rule_applied", 0) + 1
+        if EDGE and any(x.get("reason", "") == "withdrawn by the Trust Root"
+                        for x in res[0]["got"].get("mandate", {}).get("excluded_events", [])):
+            states["withdrawal_applied"] = states.get("withdrawal_applied", 0) + 1
     elif all("panic" in r for r in res):
         k = "all_reject"
     else:
