@@ -1,6 +1,6 @@
 # Design note: edge cases of the compromise rule (draft 0.1)
 
-Status: decided and implemented (experimental), 20 December 2026: option (c) below, in Python, Rust, Go and TypeScript, with vectors D-001 to D-012. Not part of GEVP yet; target: the compromise subsection of draft-gravit-gevp and a separate draft on key compromise recovery for agent mandates. Extends docs/compromise-resumption.md (variant b).
+Status: decided and implemented (experimental), 20 December 2026: option (c) below, in Python, Rust, Go and TypeScript, with vectors D-001 to D-012. Specified in draft-gravit-gevp-20 (Rule CANON-MND-013, Verifier Registry); a separate draft on key compromise recovery for agent mandates is planned. Extends docs/compromise-resumption.md (variant b).
 
 ## Rule before this note
 
