@@ -1,0 +1,272 @@
+{
+ "suite": "gevp-conformance",
+ "version": "0.1",
+ "requirements": [
+  {
+   "requirement": "CANON-FRS-005",
+   "title": "Freshness Bound must be satisfied for any elevated state",
+   "cases": [
+    "core/missing_timestamp_demotes",
+    "core/stale_by_one_second_demotes",
+    "core/future_timestamp_demotes",
+    "core/timestamp_wrong_format_demotes",
+    "core/timestamp_impossible_date_demotes",
+    "core/freshness_policy_incomplete_demotes",
+    "core/coverage_speculative_unclaimed_no_timestamp",
+    "core/coverage_speculative_claimed_probabilistic",
+    "core/coverage_validated_two_demotions",
+    "core/coverage_validated_unclaimed",
+    "R-002/after"
+   ]
+  },
+  {
+   "requirement": "CANON-IND-004",
+   "title": "Records must be independently produced",
+   "cases": []
+  },
+  {
+   "requirement": "CANON-NAL-001",
+   "title": "No Aggregation Laundering \u2014 Verified Fact only via COMMITTED Convergence",
+   "cases": [
+    "core/committed_two_strong",
+    "core/no_claim_strong_evidence",
+    "core/claims_lower_than_achieved",
+    "core/two_sources_with_duplicates",
+    "core/boundary_h_075_f_025_passes",
+    "core/theta_exactly_07_counts_honest",
+    "core/missing_timestamp_demotes",
+    "core/high_impact_missing_hash",
+    "core/high_impact_ok",
+    "core/no_registry_missing_timestamp_not_stacked",
+    "core/one_bad_record_others_converge",
+    "core/fresh_age_equals_bound_passes",
+    "core/stale_by_one_second_demotes",
+    "core/future_timestamp_demotes",
+    "core/timestamp_wrong_format_demotes",
+    "core/timestamp_impossible_date_demotes",
+    "core/leap_day_across_month_passes",
+    "core/freshness_policy_incomplete_demotes",
+    "core/result_false_unsigned_not_counted",
+    "core/result_false_modest_claim",
+    "core/excluded_low_theta_does_not_block",
+    "core/excluded_shared_provenance_does_not_merge",
+    "core/excluded_stale_record_does_not_demote",
+    "core/theta_string_malformed",
+    "core/relay_undeclared_known_limit",
+    "core/verifier_id_removed_true_still_counts",
+    "M-001",
+    "M-003",
+    "M-004",
+    "M-006",
+    "M-010",
+    "M-011",
+    "M-013",
+    "M-014",
+    "M-017",
+    "P-001",
+    "P-005",
+    "P-007",
+    "C-002",
+    "C-006",
+    "C-007",
+    "C-008",
+    "D-002",
+    "D-006",
+    "D-007",
+    "D-009",
+    "R-001/before",
+    "R-002/before",
+    "R-002/after",
+    "R-003/after",
+    "R-004/before",
+    "R-004/after"
+   ]
+  },
+  {
+   "requirement": "CANON-NSD-007",
+   "title": "Silent degradation of epistemic state is forbidden",
+   "cases": []
+  },
+  {
+   "requirement": "CANON-PRV-006",
+   "title": "High-impact decisions require strong provenance",
+   "cases": [
+    "core/coverage_validated_two_demotions",
+    "core/coverage_validated_unclaimed"
+   ]
+  },
+  {
+   "requirement": "CANON-RES-012",
+   "title": "The signed result must support the claim",
+   "cases": [
+    "core/result_false_contradicts",
+    "core/result_null_is_no_support",
+    "core/result_one_true_one_null",
+    "core/result_false_outvoted_still_blocks",
+    "core/result_false_modest_claim",
+    "core/verifier_id_removed_false_still_blocks",
+    "core/verifier_id_null_false_still_blocks",
+    "core/verifier_id_number_false_still_blocks"
+   ]
+  },
+  {
+   "requirement": "CANON-SIG-011",
+   "title": "Evidence must be signed by a registered key",
+   "cases": [
+    "core/not_high_impact_missing_hash_ok",
+    "core/no_registry_caps_at_prob",
+    "core/two_keys_one_operator",
+    "core/integrity_hash_mismatch_caps",
+    "R-003/before"
+   ]
+  },
+  {
+   "requirement": "CANON-VAL-002",
+   "title": "VALIDATED Artifact may be classified at most as Speculative Claim",
+   "cases": []
+  },
+  {
+   "requirement": "CANON-VER-003",
+   "title": "Single Record yields at most Probabilistic Assessment",
+   "cases": [
+    "core/weak_aggregation_three",
+    "core/single_high_theta",
+    "core/duplicate_verifier_provenance",
+    "core/same_verifier_diff_provenance",
+    "core/same_provenance_diff_verifier",
+    "core/chain_shared_keys_one_source",
+    "core/weak_record_drags_source_down",
+    "core/weak_record_drags_source_down_reversed",
+    "core/boundary_h_exactly_070_fails",
+    "core/boundary_h_070_f_030_fails",
+    "core/two_records_low_theta_claims_prob",
+    "core/unsigned_record_excluded",
+    "core/unknown_key_excluded",
+    "core/revoked_key_excluded",
+    "core/tampered_theta_bad_signature",
+    "core/replayed_from_other_artifact",
+    "core/malformed_theta_precision",
+    "core/theta_string_malformed_no_registry",
+    "core/theta_bool_malformed_no_registry",
+    "core/relay_declared_one_root",
+    "core/coverage_speculative_unclaimed_no_timestamp",
+    "core/coverage_speculative_claimed_probabilistic",
+    "core/coverage_validated_two_demotions",
+    "core/coverage_validated_unclaimed",
+    "core/verifier_id_removed_no_registry_malformed",
+    "R-001/after"
+   ]
+  },
+  {
+   "requirement": "CANON-IND-004 (in convergence)",
+   "title": "Records sharing a verifier or a provenance count as one source",
+   "cases": [
+    "core/duplicate_verifier_provenance",
+    "core/same_verifier_diff_provenance",
+    "core/same_provenance_diff_verifier",
+    "core/chain_shared_keys_one_source",
+    "core/weak_record_drags_source_down",
+    "core/weak_record_drags_source_down_reversed",
+    "core/two_keys_one_operator",
+    "core/relay_declared_one_root"
+   ]
+  },
+  {
+   "requirement": "CANON-MND-013",
+   "title": "A mandate that is not active refuses the action",
+   "cases": [
+    "M-002",
+    "M-005",
+    "M-007",
+    "M-008",
+    "M-009",
+    "M-012",
+    "M-015",
+    "M-016",
+    "P-008",
+    "C-001",
+    "C-003",
+    "C-004",
+    "C-005",
+    "C-009",
+    "D-001",
+    "D-003",
+    "D-004",
+    "D-005",
+    "D-008",
+    "D-010",
+    "D-011",
+    "D-012"
+   ]
+  },
+  {
+   "requirement": "CANON-MND-013 (a)",
+   "title": "Mandate events count only with a valid signature of a key of the issuer",
+   "cases": [
+    "M-014"
+   ]
+  },
+  {
+   "requirement": "CANON-MND-013 (b)",
+   "title": "Events of a revoked key are excluded",
+   "cases": [
+    "D-011",
+    "D-012"
+   ]
+  },
+  {
+   "requirement": "CANON-MND-013 (c)",
+   "title": "Suspensions and revocations of a revoked key keep counting",
+   "cases": [
+    "M-012",
+    "D-008",
+    "D-010"
+   ]
+  },
+  {
+   "requirement": "CANON-MND-013 (d)",
+   "title": "An event withdrawn by the Trust Root is excluded",
+   "cases": [
+    "D-006"
+   ]
+  },
+  {
+   "requirement": "CANON-MND-013 (e)",
+   "title": "After a compromise suspension only a key registered later resumes",
+   "cases": [
+    "C-001",
+    "C-003",
+    "C-004",
+    "C-005",
+    "C-009",
+    "D-001",
+    "D-003",
+    "D-004",
+    "D-005"
+   ]
+  },
+  {
+   "requirement": "CANON-MND-013 (f)",
+   "title": "Liveness bound: a stream verification within the bound is required",
+   "cases": [
+    "M-009",
+    "D-012"
+   ]
+  },
+  {
+   "requirement": "Evidence profile",
+   "title": "The evidence profile named in the context must be met",
+   "cases": [
+    "P-002",
+    "P-003",
+    "P-004",
+    "P-006"
+   ]
+  }
+ ],
+ "cases_without_rule": [
+  "core/no_evidence_no_claim",
+  "core/no_evidence_claims_fact",
+  "core/result_false_no_registry"
+ ]
+}
