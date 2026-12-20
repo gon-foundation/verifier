@@ -1,0 +1,8 @@
+.git
+.venv
+rust/target
+**/__pycache__
+**/node_modules
+go/.difftest-replay
+go/.conformance-replay
+*.egg-info

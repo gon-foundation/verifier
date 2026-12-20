@@ -22,6 +22,10 @@ jobs:
         run: pytest -v
       - name: Golden vectors reproduce
         run: python tools/verify_golden.py
+      - name: gevp-conformance suite passes, requirement table is current
+        run: |
+          conformance-test --impl=python
+          python tools/trace_requirements.py --check
       - name: STATUS.md is current
         run: python tools/make_status.py --check
       - name: Worked example of decision explanations is reproducible
@@ -78,3 +82,17 @@ jobs:
           npm ci --no-audit --no-fund
           npm run typecheck
           npm test
+
+  conformance-docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the gevp-conformance image
+        run: docker build -f conformance/Dockerfile -t gevp-conformance .
+      - name: Suite on all four implementations in the image
+        run: docker run --rm gevp-conformance --impl=all
+      - name: One seed of claim A-008 reproduces in the image
+        run: >
+          docker run --rm --entrypoint sh gevp-conformance -c
+          "python tools/difftest_mandate_runner.py . 300101 300101 1 /tmp/s.jsonl edge-revoked &&
+          python tools/difftest_compare.py reports/difftest-edge-2026-12-20/edge-revoked-seeds.jsonl.gz /tmp/s.jsonl"
