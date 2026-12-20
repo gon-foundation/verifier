@@ -70,6 +70,6 @@ No new members. The rule shows in mandate_state, counted_events and excluded_eve
 ## Implementation status (experimental)
 
 - Python reference: `gravit_verifier/mandate.py` (rule), `gravit_verifier/registry.py` (valid_from, a non-string value rejects the registry). Rust: `rust/src/mandate.rs`, `rust/src/lib.rs`. Go: `go/mandate.go`, `go/verifier.go`. TypeScript: `ts/src/verifier.ts`.
-- Vectors C-001 to C-009 in `tests/golden/mandate_vectors.json`, with the test registry `tests/golden/registry_valid_from.json` (TEST keys, signed by the test Trust Root). All four implementations reproduce all 34 mandate vectors; M-001 to M-017 and P-001 to P-008 are unchanged byte for byte.
+- Vectors C-001 to C-009 in `tests/golden/mandate_vectors.json`, with the test registry `tests/golden/registry_valid_from.json` (TEST keys, signed by the test Trust Root). All four implementations reproduced all 34 mandate vectors; M-001 to M-017 and P-001 to P-008 are unchanged byte for byte.
 - With the rule disabled, five vectors differ in each of the four implementations, so the vectors test the rule.
 - Schema: reason in `schemas/mandate-event-0.1.0.json`.

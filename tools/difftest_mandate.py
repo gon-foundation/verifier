@@ -28,8 +28,8 @@ inputs nobody thought of. Each case starts from one of the 25 vectors and gets
 usage: python tools/difftest_mandate.py <repo> <n> <seed> <outdir> [compromise]
 
 With the optional fifth argument "compromise" (docs/compromise-resumption.md)
-all cases run with tests/golden/registry_valid_from.json, start from all 34
-vectors including C-001 to C-009, sign events also with the op-v5 keys of
+all cases run with tests/golden/registry_valid_from.json, start from the 34
+vectors M, P and C-001 to C-009, sign events also with the op-v5 keys of
 that registry (registered after, at or before the suspension, without or
 with an invalid valid_from) and give half of the events a reason (mostly
 "compromise"). Without it the cases are exactly those of the first run
@@ -61,7 +61,10 @@ G = REPO / "tests/golden"
 root = TrustRoot.from_file(G / "trust_root.json")
 reg = VerifierRegistry.from_file(G / f"{REG_NAME}.json", root)
 kernels = {True: g.build_kernel(reg), False: g.build_kernel()}
-BASES = json.loads((G / "mandate_vectors.json").read_text(encoding="utf-8"))["vectors"]
+# D-001 to D-012 (docs/compromise-edge-cases.md) need their own registries;
+# they are left out so both modes keep the cases of their published runs.
+BASES = [b for b in json.loads((G / "mandate_vectors.json").read_text(encoding="utf-8"))["vectors"]
+         if not b["id"].startswith("D-")]
 if not MODE:
     BASES = [b for b in BASES if not b["id"].startswith("C-")]
 PROFILES = [v["context"]["evidence_profile"] for v in BASES if "evidence_profile" in v["context"]]

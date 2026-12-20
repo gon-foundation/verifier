@@ -40,9 +40,10 @@ test("revision vectors R-001 to R-004", () => {
 });
 
 test("mandate and profile vectors M-001 to M-017, P-001 to P-008", () => {
-  const regs: Record<string, Registry | null> = { registry: registry("registry"), valid_from: registry("registry_valid_from"), none: null };
+  const regs: Record<string, Registry | null> = { registry: registry("registry"), valid_from: registry("registry_valid_from"),
+    registry_edge: registry("registry_edge"), registry_edge_revoked: registry("registry_edge_revoked"), none: null };
   const vectors = json("mandate_vectors.json").vectors as any[];
-  assert.equal(vectors.length, 34);
+  assert.equal(vectors.length, 46);
   for (const v of vectors) {
     const got = verify(bindings, v.name, claimed(v.claimed_state), v.evidence.map(evidenceFromValue), v.context, regs[v.registry]);
     assert.equal(canonicalJSON(got), canonicalJSON(v.expected), v.id);

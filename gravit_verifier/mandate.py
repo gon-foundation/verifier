@@ -26,6 +26,11 @@ MANDATE_SIGNING_DOMAIN = "gravit-mandate-event-v1"
 MANDATE_SIGNING_DOMAIN_V2 = "gravit-mandate-event-v2"  # events that carry reason
 COMPROMISE = "compromise"
 RESUME_NEEDS_NEW_KEY = "resumption after compromise needs a key registered after the suspension"
+WITHDRAWN = "withdrawn by the Trust Root"
+# docs/compromise-edge-cases.md: events that can only cause a refusal keep
+# counting when their key is later revoked; all other events of a revoked key
+# are excluded. The Trust Root withdraws a named event through the registry.
+TIGHTENING = ("mandate-suspended", "mandate-revoked")
 EVENT_TYPES = ("mandate-suspended", "mandate-resumed", "mandate-revoked", "stream-verification")
 EVENT_TEXT_FIELDS = ("mandate_id", "event_type", "suspension_id", "event_timestamp", "issuer", "set_sha256")
 _SHA256_HEX = re.compile(r"[0-9a-f]{64}")
@@ -82,11 +87,19 @@ def _event_malformed(e: Any, parse_ts) -> bool:
     return False
 
 
+def mandate_event_digest(e: Dict[str, Any], canonical_json) -> str:
+    """SHA3-256 hex over the canonical JSON of the event as given; the value a
+    registry lists in withdrawn_mandate_events."""
+    return hashlib.sha3_256(canonical_json(e).encode("utf-8")).hexdigest()
+
+
 def _event_exclusion(e: Any, ref: Dict[str, str], registry: VerifierRegistry,
-                     eval_time: Optional[int], parse_ts) -> Optional[str]:
+                     eval_time: Optional[int], parse_ts, canonical_json) -> Optional[str]:
     """Fixed check order; the first failing check names the reason."""
     if _event_malformed(e, parse_ts):
         return "malformed"
+    if registry.withdrawn_mandate_events and mandate_event_digest(e, canonical_json) in registry.withdrawn_mandate_events:
+        return WITHDRAWN
     if e["mandate_id"] != ref["mandate_id"]:
         return "other mandate"
     if e["issuer"] != ref["issuer"]:
@@ -96,7 +109,7 @@ def _event_exclusion(e: Any, ref: Dict[str, str], registry: VerifierRegistry,
     key = registry.keys.get(e["key_id"])
     if key is None:
         return "unknown key"
-    if key.revoked:
+    if key.revoked and e["event_type"] not in TIGHTENING:
         return "revoked key"
     if key.operator != ref["issuer"]:
         return "key of another operator"
@@ -139,7 +152,7 @@ def mandate_state(context: Dict[str, Any], registry: Optional[VerifierRegistry],
     counted_ix: List[Tuple[int, Dict[str, Any]]] = []
     excluded: List[Tuple[int, str]] = []
     for i, e in enumerate(events):
-        why = _event_exclusion(e, ref, registry, eval_time, parse_ts)
+        why = _event_exclusion(e, ref, registry, eval_time, parse_ts, canonical_json)
         if why is None:
             counted_ix.append((i, e))
         else:

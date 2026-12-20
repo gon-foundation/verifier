@@ -19,7 +19,7 @@ EXISTING = json.loads((G / "vectors.json").read_text())
 def kernel(which):
     reg = None
     if which != "none":
-        name = {"registry": "registry.json", "valid_from": "registry_valid_from.json"}[which]
+        name = {"registry": "registry.json", "valid_from": "registry_valid_from.json"}.get(which, which + ".json")
         reg = VerifierRegistry.from_bytes((G / name).read_bytes(), (G / (name + ".sig")).read_text(),
                                           TrustRoot.from_file(G / "trust_root.json"))
     k = VerifierKernel(reg)
@@ -71,3 +71,17 @@ def test_events_without_reason_keep_v1_message():
     assert mandate_event_signing_message(e).startswith(b"gravit-mandate-event-v1\n")
     assert mandate_event_signing_message(dict(e, reason="compromise")).startswith(b"gravit-mandate-event-v2\n")
     assert mandate_event_signing_message(dict(e, reason="compromise")).endswith(b"\ncompromise")
+
+
+@pytest.mark.parametrize("bad", ["abc", ["ABC"], ["0" * 63], [123], {"x": 1}])
+def test_withdrawn_mandate_events_must_be_digests(bad):
+    """withdrawn_mandate_events is signed by the Trust Root; anything but a list of
+    lowercase SHA3-256 hex digests rejects the registry (docs/compromise-edge-cases.md)."""
+    import sys
+    sys.path.insert(0, str(ROOT / "tools"))
+    import make_golden as g
+    doc = json.loads(g.registry_bytes())
+    doc["withdrawn_mandate_events"] = bad
+    data = (json.dumps(doc, indent=1, sort_keys=True) + "\n").encode()
+    with pytest.raises(RegistryError, match="withdrawn_mandate_events"):
+        VerifierRegistry.from_bytes(data, g.registry_signatures(data), TrustRoot.from_file(G / "trust_root.json"))

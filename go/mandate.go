@@ -24,6 +24,12 @@ const MandateSigningDomainV2 = "gravit-mandate-event-v2"
 const compromiseReason = "compromise"
 const resumeNeedsNewKey = "resumption after compromise needs a key registered after the suspension"
 
+const withdrawnByRoot = "withdrawn by the Trust Root"
+
+// tightening events can only cause a refusal; they keep counting when their
+// key is later revoked (docs/compromise-edge-cases.md).
+var tightening = map[string]bool{"mandate-suspended": true, "mandate-revoked": true}
+
 var eventTypes = map[string]bool{"mandate-suspended": true, "mandate-resumed": true, "mandate-revoked": true, "stream-verification": true}
 var eventTextFields = []string{"mandate_id", "event_type", "suspension_id", "event_timestamp", "issuer", "set_sha256"}
 var profileMembers = map[string]bool{
@@ -125,6 +131,9 @@ func eventExclusion(x any, mandateID, issuer string, reg *Registry, evalTime *in
 		return "malformed"
 	}
 	e := x.(map[string]any)
+	if len(reg.withdrawn) > 0 && reg.withdrawn[sha3Hex(CanonicalJSON(e))] {
+		return withdrawnByRoot
+	}
 	if strOr(e["mandate_id"]) != mandateID {
 		return "other mandate"
 	}
@@ -139,7 +148,7 @@ func eventExclusion(x any, mandateID, issuer string, reg *Registry, evalTime *in
 	if !ok {
 		return "unknown key"
 	}
-	if key.revoked {
+	if key.revoked && !tightening[strOr(e["event_type"])] {
 		return "revoked key"
 	}
 	if key.operator != issuer {

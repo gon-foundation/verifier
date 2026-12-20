@@ -167,6 +167,9 @@ pub struct Registry {
     pub trust_root_digest: String,
     /// Root key_ids whose signatures verified, sorted.
     pub signers: Vec<String>,
+    /// SHA3-256 hex digests of mandate events the Trust Root withdrew
+    /// (docs/compromise-edge-cases.md).
+    pub(crate) withdrawn_mandate_events: HashSet<String>,
 }
 
 /// Pinned root public keys and how many must sign a registry; mirrors
@@ -311,7 +314,22 @@ impl Registry {
             };
             keys.insert(kid, RegisteredKey { public_key: pk, operator: operator.to_string(), revoked, valid_from });
         }
-        Ok(Registry { keys, digest: sha256_hex(data), trust_root_digest: root.digest.clone(), signers })
+        let mut withdrawn_mandate_events = HashSet::new();
+        match doc.get("withdrawn_mandate_events") {
+            None => {}
+            Some(Value::Array(a)) => {
+                for w in a {
+                    match w.as_str() {
+                        Some(s) if s.len() == 64 && s.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)) => {
+                            withdrawn_mandate_events.insert(s.to_string());
+                        }
+                        _ => return Err("withdrawn_mandate_events must be a list of SHA3-256 hex digests".into()),
+                    }
+                }
+            }
+            Some(_) => return Err("withdrawn_mandate_events must be a list of SHA3-256 hex digests".into()),
+        }
+        Ok(Registry { keys, digest: sha256_hex(data), trust_root_digest: root.digest.clone(), signers, withdrawn_mandate_events })
     }
 }
 
