@@ -1,6 +1,6 @@
 """Run tools/difftest_mandate.py over a range of seeds, 10,000 cases each.
 
-usage: python tools/difftest_mandate_runner.py <repo> <seed_from> <seed_to> <workers> <out.jsonl> [compromise]
+usage: python tools/difftest_mandate_runner.py <repo> <seed_from> <seed_to> <workers> <out.jsonl> [compromise|edge|edge-revoked]
 
 Builds the Rust and Go replay binaries first. Appends one line per seed to
 <out.jsonl> (report.json plus "mismatches"); keeps mismatches-<seed>.json next
