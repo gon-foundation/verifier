@@ -1,11 +1,15 @@
-# External reproduction, 21 December 2026: 1,000,000 cases (pvynych)
+# Reproduction by a Foundation volunteer, 21 December 2026: 1,000,000 cases (pvynych)
 
 Part of the extended differential run of 9 to 10 December 2026
-(`reports/difftest-ext-2026-12-10`) was repeated outside the Foundation by
-**Mr. Pavel** (GitHub [pvynych](https://github.com/pvynych)), on his own machine,
-with seeds he chose himself. He is not a member of the Foundation, its Board or
-its partners. The run was not commissioned or paid by the Foundation. He is named
-here with his consent.
+(`reports/difftest-ext-2026-12-10`) was repeated by **Mr. Pavel** (GitHub
+[pvynych](https://github.com/pvynych)), on his own machine, with seeds he chose
+himself. He volunteers for the Foundation in AI management. He is not a member of
+its Board, did not write the verifier code and was not paid for the run. He is
+named here with his consent.
+
+*Corrected on 22 December 2026:* the first version of this report said that he is
+not a member of the Foundation and called the run an outside reproduction. He is a
+volunteer of the Foundation; the result itself is unchanged.
 
 | | |
 |---|---|
@@ -42,6 +46,7 @@ python reports/external-2026-12-13/compare_seeds.py \
 
 - In his words (translated from Russian), this is "not a security audit, but simply a cross-check against your results".
 - One participant, one machine, 1 % of the seeds of the run of 9 to 10 December.
+- He volunteers for the Foundation, so this is not an independent check in the sense of Agora; it adds a platform (Windows 11 with WSL2), not independence.
 - It shows that these published results do not depend on our machines, operating
   systems or toolchains; it is agreement between our two implementations on our
   vectors, not an independent implementation.

@@ -88,4 +88,4 @@ three runs (3 × 10^8 cases) the bound is 10^-8 for the classes they share.
 
 On 13 December 2026, 100 of these seeds were reproduced outside the Foundation, with identical results: `reports/external-2026-12-13`.
 On the same day, a second outside checker reproduced 98 further seeds of this range offline, with identical results, and ran 1,000,000 further cases with 0 mismatches: `reports/external-2026-12-13-b7n0de`.
-On 21 December 2026, a third outside checker reproduced 100 further seeds of this range (33872 to 33971) on Windows 11 with WSL2, with identical results: `reports/external-2026-12-21-pvynych`.
+On 21 December 2026, a volunteer of the Foundation reproduced 100 further seeds of this range (33872 to 33971) on Windows 11 with WSL2, with identical results: `reports/external-2026-12-21-pvynych`.
