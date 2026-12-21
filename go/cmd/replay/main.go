@@ -70,7 +70,8 @@ func main() {
 			}
 			ctx, _ := v["context"].(map[string]any)
 			got := gv.Verify(bindings, v["name"].(string), claimed, ev, ctx, r)
-			fmt.Fprintf(out, "{\"i\":%d,\"got\":%s}\n", i, gv.CanonicalJSON(got))
+			evaluation := gv.EvaluationResult(claimed, ctx, r != nil)
+			fmt.Fprintf(out, "{\"i\":%d,\"got\":%s,\"evaluation\":%s}\n", i, gv.CanonicalJSON(got), gv.CanonicalJSON(evaluation))
 		}()
 	}
 }

@@ -2,7 +2,7 @@
 //! tests/golden/vectors.json, `expected` optional) through the Rust kernel and
 //! prints one JSON line per vector: {"i": index, "got": DecisionRecord} or
 //! {"i": index, "panic": message}. The Python side compares.
-use gravit_verifier_rs::{verify, Epistemic, Evidence, Registry, TrustRoot};
+use gravit_verifier_rs::{evaluation_result, verify, Epistemic, Evidence, Registry, TrustRoot};
 use serde_json::{json, Value};
 use std::{env, fs, panic, path::PathBuf};
 
@@ -27,10 +27,11 @@ fn main() {
             let claimed = v["claimed_state"].as_str().map(|s| Epistemic::from_name(s).expect("known state"));
             let evidence: Vec<Evidence> = v["evidence"].as_array().unwrap().iter().map(Evidence::from_value).collect();
             let reg = if v["use_registry"].as_bool().unwrap() { Some(&registry) } else { None };
-            verify(&bindings, name, claimed, &evidence, &v["context"], reg)
+            let got = verify(&bindings, name, claimed, &evidence, &v["context"], reg);
+            (got, evaluation_result(claimed, &v["context"], reg.is_some()))
         });
         let line = match r {
-            Ok(got) => json!({"i": i, "got": got}),
+            Ok((got, ev)) => json!({"i": i, "got": got, "evaluation": ev}),
             Err(e) => json!({"i": i, "panic": e.downcast_ref::<String>().cloned().or(e.downcast_ref::<&str>().map(|s| s.to_string())).unwrap_or_default()}),
         };
         println!("{}", line);

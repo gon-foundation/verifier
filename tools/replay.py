@@ -5,7 +5,7 @@ rust/examples/replay.rs, go/cmd/replay and ts/tools/replay.ts:
 
 reads a vectors file (format of tests/golden/vectors.json, `expected`
 optional) and prints one JSON line per vector, {"i": index, "got":
-DecisionRecord} or {"i": index, "panic": message}. The optional second
+DecisionRecord, "evaluation": {"result", "reasons"}} or {"i": index, "panic": message}. The optional second
 argument is the registry file stem in tests/golden (default "registry").
 Used by gravit_verifier.conformance (conformance-test --impl=python)."""
 import json
@@ -15,7 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from gravit_verifier.kernel import (EpistemicState, EvidenceRecord, VerificationRequest,  # noqa: E402
-                                    VerifierKernel, canonical_json)
+                                    VerifierKernel, canonical_json, evaluation_result)
 from gravit_verifier.loader import load_bindings_from_dir  # noqa: E402
 from gravit_verifier.registry import TrustRoot, VerifierRegistry  # noqa: E402
 
@@ -39,7 +39,8 @@ def main() -> int:
             req = VerificationRequest(v["name"], claimed, [EvidenceRecord.from_json(e) for e in v["evidence"]],
                                       v["context"])
             got = kernels[bool(v["use_registry"])].verify(req).to_dict()
-            out.write('{"i":%d,"got":%s}\n' % (i, canonical_json(got)))
+            ev = evaluation_result(claimed, v["context"], bool(v["use_registry"]))
+            out.write('{"i":%d,"got":%s,"evaluation":%s}\n' % (i, canonical_json(got), canonical_json(ev)))
         except Exception as e:  # noqa: BLE001  (a rejected input, as a panic in the other ports)
             out.write('{"i":%d,"panic":%s}\n' % (i, json.dumps(type(e).__name__ + ": " + str(e)[:200])))
     return 0

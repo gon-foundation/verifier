@@ -1,6 +1,6 @@
 {
  "suite": "gevp-conformance",
- "version": "0.1",
+ "version": "0.2",
  "requirements": [
   {
    "requirement": "CANON-FRS-005",

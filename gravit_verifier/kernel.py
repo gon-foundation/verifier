@@ -384,6 +384,32 @@ def freshness_check(evidence: List["EvidenceRecord"], context: Dict[str, Any]) -
     return {"ok": True, "reason": ""}
 
 
+NO_REGISTRY_SIGNED = "no verifier registry loaded: independent signed evidence (CANON-SIG-011) cannot be evaluated"
+NO_REGISTRY_MANDATE = "no verifier registry loaded: mandate events (CANON-MND-013) cannot be checked"
+FRESHNESS_POLICY_INCOMPLETE = "the freshness policy in the request is invalid or incomplete"
+
+
+def evaluation_result(claimed_state: Optional["EpistemicState"], context: Any, registry_loaded: bool) -> Dict[str, Any]:
+    """GEVP Section "Result Vocabulary": "evaluated" or "not_evaluable", with reasons.
+
+    "not_evaluable" means that a rule needed for the claimed state could not be
+    checked: signed evidence for a claimed Verified Fact, or the events of a
+    mandate named in the context, without an accepted Verifier Registry; or a
+    freshness policy that is invalid or incomplete. Without a registry, a claim
+    up to Probabilistic Assessment is still evaluated: no rule it needs requires
+    the registry. Not part of the Decision Record, so decision_id is unchanged."""
+    ctx = context if isinstance(context, dict) else {}
+    reasons: List[str] = []
+    if not registry_loaded:
+        if claimed_state == EpistemicState.VERIFIED_FACT:
+            reasons.append(NO_REGISTRY_SIGNED)
+        if "mandate" in ctx:
+            reasons.append(NO_REGISTRY_MANDATE)
+    if not freshness_check([], ctx)["ok"]:
+        reasons.append(FRESHNESS_POLICY_INCOMPLETE)
+    return {"result": "not_evaluable" if reasons else "evaluated", "reasons": reasons}
+
+
 # ---------------------------------------------------------------------------
 # Binding Registry
 # ---------------------------------------------------------------------------
