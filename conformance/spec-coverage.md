@@ -1,0 +1,91 @@
+# Specification coverage: every requirement of draft-gravit-gevp-20
+
+Audit of 21 December 2026; rows 14, 18 and 19 closed the same day (suite 0.2). Each normative keyword (MUST, MUST NOT, SHALL, SHALL NOT, REQUIRED) in the body of
+`ietf/draft-gravit-gevp-20.xml` is one row: 39 rows (the five keywords in "Conventions and Terminology" are not
+requirements). For each row: where the four implementations (Python, Rust, Go, TypeScript) implement it and what
+tests it. Line numbers refer to the XML source.
+
+Why this audit: `tools/trace_requirements.py` showed that CANON-VAL-002 never decides an outcome
+(CONFORMANCE.md, section 3, item 10). The four implementations agree with each other there, but not with the
+text of the draft. Agreement between implementations is not conformance to the specification; this table
+checks the specification itself, requirement by requirement.
+
+## Status classes
+
+| Class | Meaning | Rows |
+|---|---|---|
+| A | Implemented in all four, tested by gevp-conformance vectors | 17 |
+| B | Implemented in all four, tested outside the suite (own tests, differential runs, code inspection) | 6 |
+| C | Implemented only in part: not in every implementation, or not in every case the text names | 4 |
+| D | Not implemented, or the text describes something the implementations do not model | 5 |
+| E | Obligation of a deployment or operator, not of the decision code | 6 |
+| F | Editorial: binds later revisions of the draft | 1 |
+
+## Table
+
+| # | Line | Requirement (short) | Class | Where / what tests it |
+|---|---|---|---|---|
+| 1 | 146 | Every state transition MUST be explicit and logged | D | The implementations decide statelessly; there is no transition log. `canon_trace` records the rules applied, not RAW to VALIDATED to VERIFIED to COMMITTED transitions. Text or model must change. |
+| 2 | 209 | No Verified Fact unless two independent sources with counted true Records | A | CANON-NAL-001, convergence; core vectors |
+| 3 | 213 | A counted false Record MUST prevent a Verified Fact | A | CANON-RES-012; `core/result_false_*` |
+| 4 | 223 | Decision Record MUST list record_id of counted false and null Records | A | `contradicting_records`, `no_verdict_records` in all four; 2 vectors with null |
+| 5 | 239 | Text fields MUST NOT contain line breaks | B | All four reject (`registry.py`, `lib.rs`, `verifier.go`, `verifier.ts`); no suite vector |
+| 6 | 285 | Trust Root threshold MUST be more than half of the root keys | B | All four; own tests (outside the decision kernel) |
+| 7 | 286 | Registry accepted only with threshold valid root signatures | B | All four; own tests |
+| 8 | 324 | Without a registry, nothing above Probabilistic Assessment | A | CANON-SIG-011; `core/no_registry_*` (12 cases) |
+| 9 | 326 | Without a registry, the Decision Record MUST state that signed evidence could not be evaluated | C | Stated in `reason` only when the claim needs signed evidence (SIG-011 fails). Otherwise only `registry_digest: null`, e.g. `core/theta_string_malformed_no_registry` reads "All applicable Bindings satisfied". |
+| 10 | 339 | Excluded Records MUST be listed with their reason | A | `excluded_evidence`; screening vectors |
+| 11 | 353 | A missing or invalid verifier_id MUST NOT make a signed Record inadmissible | A | GHSA-8m5r-qjj5-7697; 4 vectors |
+| 12 | 368 | Freshness: both values MUST be valid if either is present | A | CANON-FRS-005; 56 cases with a freshness context |
+| 13 | 369 | Every counted Record MUST satisfy the freshness window | A | as row 12 |
+| 14 | 593 | An evaluated refusal and a claim that could not be evaluated MUST NOT be presented as the same | A | `evaluation_result` in all four; suite 0.2 compares it for all 119 cases (was C: Python only) |
+| 15 | 607 | Decision Record computed from the inputs alone | B | Code inspection: no clock, randomness or network in any of the four; differential runs |
+| 16 | 609 | No own clock, network, randomness or kept state | B | as row 15 |
+| 17 | 614 | A third party MUST obtain the same Decision Record, decision_id included | A | Every suite case compares the whole record, decision_id included |
+| 18 | 627 | Evaluation result "evaluated" or "not_evaluable" MUST be made available | A | as row 14 (was C) |
+| 19 | 634 | Refusal and incomplete check MUST NOT share a value | A | as row 14 (was C) |
+| 20 | 681 | supersedes MUST be the decision_id of an earlier record for the same artifact | E | Caller's obligation; a stateless verifier cannot check it |
+| 21 | 683 | Only 16 lowercase hex characters accepted for supersedes | A | All four; 4 vectors |
+| 22 | 734 | A later revision adding a rule MUST state its position in the order | F | Editorial |
+| 23 | 911 | Hybrid Record admitted only if both signatures verify | C | Python and Rust; 13 hybrid vectors outside the suite; not in Go, TypeScript |
+| 24 | 913 | Hybrid Record MUST NOT be admitted on Ed25519 alone | C | as row 23 |
+| 25 | 1017 | A deployment tolerating more faults MUST state it in its policy | E | Deployment policy |
+| 26 | 1116 | Keys MUST be revoked when compromise is suspected | E | Operator; `registry/POLICY.md` |
+| 27 | 1131 | Deployments MUST NOT rely on C_manip > 2 C_val | E | Deployment |
+| 28 | 1137 | COMMITTED as basis for a Verified Fact MUST use a registry | A | Also enforced in code: SIG-011 caps without a registry (row 8) |
+| 29 | 1160 | A salt shared across Artifacts MUST NOT be used | E | Deployment; the verifier cannot see salts |
+| 30 | 1170 | Checking a decision MUST NOT require contacting any party | B | Design; rows 15 to 17 |
+| 31 | 1365 | A RAW Artifact MUST NOT be treated as admissible evidence | D | No Artifact admissibility step: Records are screened, the Artifact is not |
+| 32 | 1370 | RAW to VALIDATED only after provenance, integrity (SHA3-256), freshness and interpretability are confirmed | D | Not modelled. The Artifact's own provenance, hash and schema are not inputs of a decision. |
+| 33 | 1386 | A VALIDATED Artifact MUST NOT be classified above Speculative Claim | D | CANON-VAL-002 holds under the same condition as CANON-VER-003 (one counted Record) and never decides an outcome (CONFORMANCE.md, section 3, item 10) |
+| 34 | 1404 | The theta threshold and its calibration MUST be documented | E | Deployment |
+| 35 | 1411 | A single Record MUST NOT satisfy Verified Fact | A | CANON-VER-003, NAL-001 |
+| 36 | 1433 | Independence criteria at least as strict as VEDS Section 4.6.2 | C | The grouping of the convergence section is implemented; no document compares it with VEDS 4.6.2 |
+| 37 | 1436 | Criteria MUST be documented in a VEDS Conformance Statement | D | No VEDS Conformance Statement exists in this repository |
+| 38 | 1445 | RAW or VALIDATED Artifacts MUST NOT be treated as COMMITTED | A | CANON-NAL-001 |
+| 39 | 1448 | Only Convergence over independent Records reaches COMMITTED | A | CANON-NAL-001, IND-004 |
+
+## Further observations
+
+- **The mandate section (CANON-MND-013) and the compromise rules contain no BCP 14 keyword.** They are
+  written as a description of an algorithm ("an event is excluded if ..."). The implementations follow it and
+  46 vectors test it, but the normative force of the text is weaker than that of the rest of the draft. The
+  same holds for the rules of `draft-gravit-agent-key-compromise-00`.
+- **Rows 1 and 31 to 33 form one gap.** The draft describes an Artifact state machine (RAW, VALIDATED,
+  VERIFIED, COMMITTED) with an admissibility step for the Artifact. The implementations decide on Records
+  only. Either the model enters the code, or the text says that the state machine is the conceptual frame and
+  the decision rules are the normative part.
+- **Rows 14, 18 and 19** were found in class C (the evaluation result existed only in the Python reference) and are closed
+  in the same change: Rust, Go and TypeScript implement it, and suite 0.2 tests it. The Python definition was corrected to
+  the text at the same time: without a registry, only a claim that needs the registry is "not_evaluable".
+- **Rows 23 and 24:** the hybrid profile is optional in the draft, so its absence in Go and TypeScript is
+  allowed. An implementation that claims the hybrid profile must implement both rows.
+
+## What follows from this table
+
+1. The D rows need a decision: change the code to the text, or the text to the code (one decision covers
+   rows 1 and 31 to 33).
+2. The remaining C rows need a sharper text (row 9) or a document (row 36); rows 23 and 24 concern the optional
+   hybrid profile.
+3. B rows that can be tested by input (row 5) get suite vectors in the next suite version.
+4. The E rows go into a deployment checklist, so that operators see their obligations in one place.

@@ -5,11 +5,13 @@
 
 An implementation is a program with the replay contract of tools/replay.py:
 it takes a vectors file (format of tests/golden/vectors.json) and a registry
-stem, and prints one line {"i": index, "got": DecisionRecord} or {"i": index,
-"panic": message} per vector. The registry stem names tests/golden/<stem>.json
+stem, and prints one line {"i": index, "got": DecisionRecord, "evaluation":
+{"result", "reasons"}} or {"i": index, "panic": message} per vector. The registry stem names tests/golden/<stem>.json
 and <stem>.json.sig, checked against tests/golden/trust_root.json; the
 Bindings are tests/golden/bindings.json. A case passes only if the Decision
-Record equals the expected one as a JSON value, decision_id included.
+Record equals the expected one as a JSON value, decision_id included, and,
+since suite 0.2, the evaluation result ("evaluated" or "not_evaluable", GEVP
+Section "Result Vocabulary") equals the expected one in conformance/evaluation-0.2.json.
 
 The suite is fixed by conformance/suite-<version>.json: the vector files with
 their sha256 and the list of case ids. If a vector file differs from the
@@ -31,10 +33,11 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 SUITE_NAME = "gevp-conformance"
-SUITE_VERSION = "0.1"
+SUITE_VERSION = "0.2"
 ROOT = Path(__file__).resolve().parent.parent
 SOURCES = ("tests/golden/vectors.json", "tests/golden/mandate_vectors.json", "tests/golden/revision_vectors.json")
 STEMS = {"none": None, "registry": "registry", "valid_from": "registry_valid_from"}
+EVALUATIONS = "conformance/evaluation-0.2.json"  # expected Result Vocabulary per case (since 0.2)
 
 
 def _sha256(p: Path) -> str:
@@ -71,9 +74,21 @@ def load_cases(root: Path = ROOT) -> List[Dict[str, Any]]:
 def manifest(root: Path = ROOT) -> Dict[str, Any]:
     return {"suite": SUITE_NAME, "version": SUITE_VERSION,
             "contract": "replay <vectors.json> <registry stem>; one JSON line per vector, "
-                        "{\"i\", \"got\"} or {\"i\", \"panic\"}; pass = Decision Record equal as JSON value",
-            "files": {s: _sha256(root / s) for s in SOURCES},
+                        "{\"i\", \"got\", \"evaluation\"} or {\"i\", \"panic\"}; pass = Decision Record and "
+                        "evaluation result equal as JSON values",
+            "files": {s: _sha256(root / s) for s in SOURCES + (EVALUATIONS,)},
             "cases": [c["id"] for c in load_cases(root)]}
+
+
+def reference_evaluations(root: Path = ROOT) -> Dict[str, Any]:
+    """Expected Result Vocabulary of every case, from the Python reference (maintainers only)."""
+    from .kernel import EpistemicState, evaluation_result
+    out = {}
+    for c in load_cases(root):
+        v = c["vector"]
+        claimed = EpistemicState(v["claimed_state"]) if v["claimed_state"] is not None else None
+        out[c["id"]] = evaluation_result(claimed, v["context"], bool(v["use_registry"]))
+    return out
 
 
 def manifest_path(root: Path = ROOT) -> Path:
@@ -116,6 +131,7 @@ def _first_difference(a: Any, b: Any, path: str = "") -> str:
 
 def run(cmd: List[str], root: Path = ROOT) -> Tuple[List[Dict[str, Any]], float]:
     cases = load_cases(root)
+    evaluations = json.loads((root / EVALUATIONS).read_text(encoding="utf-8"))
     results: List[Optional[Dict[str, Any]]] = [None] * len(cases)
     groups: Dict[str, List[int]] = {}
     for i, c in enumerate(cases):
@@ -140,10 +156,14 @@ def run(cmd: List[str], root: Path = ROOT) -> Tuple[List[Dict[str, Any]], float]
                     r.update(result="FAIL", detail=f"no output line (exit {p.returncode}: {p.stderr.strip()[:160]})")
                 elif "panic" in d:
                     r.update(result="FAIL", detail="rejected the input: " + str(d["panic"])[:160])
-                elif d.get("got") == c["expected"]:
-                    r.update(result="PASS")
-                else:
+                elif d.get("got") != c["expected"]:
                     r.update(result="FAIL", detail=_first_difference(d.get("got"), c["expected"]))
+                elif d.get("evaluation") != evaluations.get(c["id"]):
+                    r.update(result="FAIL", detail="evaluation result" + (
+                        ": missing (replay contract since 0.2)" if "evaluation" not in d
+                        else _first_difference(d.get("evaluation"), evaluations.get(c["id"]))))
+                else:
+                    r.update(result="PASS")
                 results[i] = r
     return [r for r in results if r is not None], round(time.time() - t0, 2)
 
@@ -159,6 +179,8 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     if a.write_manifest:
         manifest_path().parent.mkdir(exist_ok=True)
+        (ROOT / EVALUATIONS).write_text(json.dumps(reference_evaluations(), indent=1, ensure_ascii=False) + "\n",
+                                        encoding="utf-8")
         manifest_path().write_text(json.dumps(manifest(), indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
         print(f"wrote {manifest_path().relative_to(ROOT)}")
         return 0

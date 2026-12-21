@@ -644,6 +644,27 @@ pub fn parse_utc_timestamp(ts: &str) -> Option<i64> {
     Some((era * 146097 + doe - 719468) * 86400 + h * 3600 + mi * 60 + s)
 }
 
+/// GEVP Section "Result Vocabulary"; mirrors `evaluation_result` in kernel.py:
+/// {"result": "evaluated" | "not_evaluable", "reasons": [...]}. Not part of the
+/// Decision Record, so decision_id is unchanged.
+pub fn evaluation_result(claimed: Option<Epistemic>, context: &Value, registry_loaded: bool) -> Value {
+    let empty = Value::Object(Default::default());
+    let ctx = if context.is_object() { context } else { &empty };
+    let mut reasons: Vec<&str> = Vec::new();
+    if !registry_loaded {
+        if claimed == Some(Epistemic::Fact) {
+            reasons.push("no verifier registry loaded: independent signed evidence (CANON-SIG-011) cannot be evaluated");
+        }
+        if ctx.get("mandate").is_some() {
+            reasons.push("no verifier registry loaded: mandate events (CANON-MND-013) cannot be checked");
+        }
+    }
+    if !freshness_check(&[], ctx).ok {
+        reasons.push("the freshness policy in the request is invalid or incomplete");
+    }
+    serde_json::json!({"result": if reasons.is_empty() { "evaluated" } else { "not_evaluable" }, "reasons": reasons})
+}
+
 /// CANON-FRS-005; mirrors `freshness_check` in kernel.py.
 fn freshness_check(evidence: &[Evidence], context: &Value) -> ConstraintResult {
     let has = |k: &str| context.get(k).is_some();

@@ -400,6 +400,20 @@ export function parseUtcTimestamp(ts: string): number | null {
   return (era * 146097 + doe - 719468) * 86400 + h * 3600 + mi * 60 + s;
 }
 
+// GEVP Section "Result Vocabulary"; mirrors evaluation_result in kernel.py:
+// {"result": "evaluated" | "not_evaluable", "reasons": [...]}. Not part of the
+// Decision Record, so decision_id is unchanged.
+export function evaluationResult(claimed: Epistemic | null, context: Json | null, registryLoaded: boolean): Obj {
+  const ctx: Obj = isObj(context) ? context : {};
+  const reasons: string[] = [];
+  if (!registryLoaded) {
+    if (claimed === 4) reasons.push("no verifier registry loaded: independent signed evidence (CANON-SIG-011) cannot be evaluated");
+    if ("mandate" in ctx) reasons.push("no verifier registry loaded: mandate events (CANON-MND-013) cannot be checked");
+  }
+  if (!freshnessCheck([], ctx).ok) reasons.push("the freshness policy in the request is invalid or incomplete");
+  return { result: reasons.length ? "not_evaluable" : "evaluated", reasons };
+}
+
 function freshnessCheck(evidence: Evidence[], context: Obj): ConstraintResult {
   if (!("evaluation_time" in context) && !("freshness_max_age_seconds" in context)) {
     return check(evidence.every((e) => e.timestamp !== ""), "evidence missing Freshness Bound timestamp");

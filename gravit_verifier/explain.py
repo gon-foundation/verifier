@@ -25,7 +25,7 @@ import hashlib
 import json
 from typing import Any, Dict, List, Optional
 
-from .kernel import DecisionRecord, VerificationRequest, VerifierKernel, freshness_check
+from .kernel import DecisionRecord, VerificationRequest, VerifierKernel, evaluation_result
 from .registry import screen_evidence
 
 EXPLANATION_VERSION = "1"
@@ -43,22 +43,9 @@ LIMITS = (
 )
 
 
-def _not_evaluable_reasons(request: VerificationRequest, decision: DecisionRecord,
-                           kernel: VerifierKernel) -> List[str]:
-    reasons = []
-    if kernel.verifier_registry is None:
-        reasons.append("no verifier registry loaded: independent signed evidence (CANON-SIG-011) cannot be evaluated")
-    # Issue #51: the kernel keeps only constraint_ok in the CANON-FRS-005 metrics, so the
-    # policy itself is checked here (with no Records, only the policy can fail).
-    context = request.context if isinstance(request.context, dict) else {}
-    if not freshness_check([], context)["ok"]:
-        reasons.append("the freshness policy in the request is invalid or incomplete")
-    return reasons
-
-
 def explain(request: VerificationRequest, decision: DecisionRecord, kernel: VerifierKernel) -> Dict[str, Any]:
     reg = kernel.verifier_registry
-    reasons = _not_evaluable_reasons(request, decision, kernel)
+    evaluation = evaluation_result(request.claimed_state, request.context, reg is not None)
 
     rules = []
     for rid in decision.requirement_ids:
@@ -113,7 +100,7 @@ def explain(request: VerificationRequest, decision: DecisionRecord, kernel: Veri
         "outcome": {"claimed_state": request.claimed_state.value if request.claimed_state else None,
                     "final_epistemic_state": decision.final_epistemic_state.value if decision.final_epistemic_state else None,
                     "status": decision.status.value, "reason": decision.reason},
-        "evaluation": {"result": "not_evaluable" if reasons else "evaluated", "reasons": reasons},
+        "evaluation": evaluation,
         "rules_applied": rules,
         "evidence": {"referenced": list(decision.evidence_ids), "excluded": list(decision.excluded_evidence)},
         "independence": independence,

@@ -767,6 +767,32 @@ func ParseUTCTimestamp(ts string) (int64, bool) {
 	return (era*146097+doe-719468)*86400 + h*3600 + mi*60 + s, true
 }
 
+// EvaluationResult implements GEVP Section "Result Vocabulary"; it mirrors
+// evaluation_result in kernel.py: {"result": "evaluated" | "not_evaluable",
+// "reasons": [...]}. Not part of the Decision Record, so decision_id is unchanged.
+func EvaluationResult(claimed *Epistemic, context map[string]any, registryLoaded bool) map[string]any {
+	if context == nil {
+		context = map[string]any{}
+	}
+	reasons := []any{}
+	if !registryLoaded {
+		if claimed != nil && *claimed == Fact {
+			reasons = append(reasons, "no verifier registry loaded: independent signed evidence (CANON-SIG-011) cannot be evaluated")
+		}
+		if _, ok := context["mandate"]; ok {
+			reasons = append(reasons, "no verifier registry loaded: mandate events (CANON-MND-013) cannot be checked")
+		}
+	}
+	if !freshnessCheck(nil, context).ok {
+		reasons = append(reasons, "the freshness policy in the request is invalid or incomplete")
+	}
+	result := "evaluated"
+	if len(reasons) > 0 {
+		result = "not_evaluable"
+	}
+	return map[string]any{"result": result, "reasons": reasons}
+}
+
 func freshnessCheck(evidence []Evidence, context map[string]any) constraintResult {
 	_, hasT := context["evaluation_time"]
 	_, hasM := context["freshness_max_age_seconds"]

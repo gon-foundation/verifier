@@ -95,3 +95,16 @@ def test_complete_freshness_policy_stays_evaluated():
         ctx = v["context"]
         if v["use_registry"] and "evaluation_time" in ctx and isinstance(ctx.get("freshness_max_age_seconds"), int):
             assert _golden_explanation(v["name"])["evaluation"]["result"] == "evaluated", v["name"]
+
+
+def test_evaluation_result_follows_the_claimed_state():  # GEVP "Result Vocabulary", spec-coverage rows 14, 18, 19
+    from gravit_verifier.kernel import EpistemicState, evaluation_result
+    ok = {"evaluation_time": "2026-12-21T00:00:00Z", "freshness_max_age_seconds": 60}
+    assert evaluation_result(EpistemicState.PROBABILISTIC_ASSESSMENT, ok, False)["result"] == "evaluated"
+    assert evaluation_result(None, {}, False)["result"] == "evaluated"
+    assert evaluation_result(EpistemicState.VERIFIED_FACT, ok, False)["result"] == "not_evaluable"
+    assert evaluation_result(EpistemicState.VERIFIED_FACT, ok, True)["result"] == "evaluated"
+    assert evaluation_result(None, {"mandate": {}}, False)["reasons"] == [
+        "no verifier registry loaded: mandate events (CANON-MND-013) cannot be checked"]
+    assert evaluation_result(None, {"evaluation_time": "x"}, True)["result"] == "not_evaluable"
+    assert evaluation_result(None, [], True)["result"] == "evaluated"
