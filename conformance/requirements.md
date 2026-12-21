@@ -34,6 +34,7 @@ The suite has 119 cases (65 core, 46 mandate, 4 revision vectors with two decisi
 - CANON-NSD-007: no vector detects its absence.
 - CANON-VAL-002: no vector detects its absence.
 - CANON-IND-004 as a separate constraint never changes an outcome: the convergence check of the state gate already counts only independent sources (row "CANON-IND-004 (in convergence)"), so the constraint is redundant there, as `f < 0.3` is (CONFORMANCE.md, section 3).
+- CANON-VAL-002 cannot be detected by any input: it holds under the same condition as CANON-VER-003 (at least one counted Record), and VER-003 ranks higher, so VAL-002 never decides an outcome (CONFORMANCE.md, section 3, item 10). A separate condition for VALIDATED is planned as a rule change.
 - CANON-NSD-007 is informative in a single stateless decision (CONFORMANCE.md, section 3); it cannot be tested by one vector.
 - Rules outside the decision kernel are tested in each implementation's own tests, not in this suite: acceptance of the Verifier Registry by Trust Root threshold signatures, canonical JSON (tests/golden/jcs_vectors.json) and the hybrid signature profile (tests/golden/hybrid_vectors.json, Python and Rust only).
 
