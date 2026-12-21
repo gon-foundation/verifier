@@ -234,7 +234,7 @@
     "r2"
    ]
   },
-  "explanation_id": "9cce7b3598415617",
+  "explanation_id": "e7189ad4a1e24002",
   "explanation_version": "1",
   "independence": {
    "claim_evaluated": null,
@@ -261,7 +261,7 @@
    {
     "kind": "state_gate",
     "requirement_id": "CANON-VAL-002",
-    "revision": "1.0",
+    "revision": "2.0",
     "title": "VALIDATED Artifact may be classified at most as Speculative Claim"
    },
    {

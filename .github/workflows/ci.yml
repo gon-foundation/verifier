@@ -36,6 +36,7 @@ jobs:
         run: |
           python tools/make_golden.py
           python tools/make_revision_vectors.py
+          python tools/make_artifact_vectors.py
           git diff --exit-code tests/golden
 
   rust:

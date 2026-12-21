@@ -229,6 +229,8 @@ type Registry struct {
 	// withdrawn holds SHA3-256 hex digests of mandate events the Trust Root
 	// withdrew (docs/compromise-edge-cases.md).
 	withdrawn map[string]bool
+	// acceptedSchemas: schema identifiers an Artifact Statement may name (GEVP-21).
+	acceptedSchemas map[string]bool
 }
 
 // TrustRoot holds pinned root public keys and the signing threshold.
@@ -415,7 +417,23 @@ func RegistryFromBytes(data []byte, signatures string, root *TrustRoot) (*Regist
 			withdrawn[s] = true
 		}
 	}
-	return &Registry{keys: keys, Digest: sha256Hex(data), TrustRootDigest: root.Digest, Signers: signers, withdrawn: withdrawn}, nil
+	schemas := map[string]bool{}
+	if a, present := obj(doc)["accepted_schemas"]; present {
+		errS := fmt.Errorf("accepted_schemas must be a list of non-empty strings without line breaks")
+		list, ok := a.([]any)
+		if !ok {
+			return nil, errS
+		}
+		for _, x := range list {
+			s, ok := x.(string)
+			if !ok || s == "" || !noLineBreak(s) {
+				return nil, errS
+			}
+			schemas[s] = true
+		}
+	}
+	return &Registry{keys: keys, Digest: sha256Hex(data), TrustRootDigest: root.Digest, Signers: signers, withdrawn: withdrawn,
+		acceptedSchemas: schemas}, nil
 }
 
 // SigningMessage returns the exact bytes a verifier signs, or false if the Record is malformed.
@@ -587,8 +605,16 @@ func independentSubset(evidence []*Evidence, identities []string) []*Evidence {
 	return out
 }
 
-func gevpEvaluate(binding any, evidence []Evidence) (bool, map[string]any) {
-	switch strOr(path(binding, "verification_condition", "required_verification_state")) {
+// gevpEvaluate mirrors GEVPEvaluator.evaluate in kernel.py. VALIDATED holds on an
+// admissible Artifact Statement (GEVP-21) and needs no Record; without a statement
+// (admissibility nil) it is evaluated as in revision 20.
+func gevpEvaluate(binding any, evidence []Evidence, admissibility map[string]any) (bool, map[string]any) {
+	required := strOr(path(binding, "verification_condition", "required_verification_state"))
+	if required == "VALIDATED" && admissibility != nil {
+		ok, _ := admissibility["admissible"].(bool)
+		return ok, map[string]any{"record_count": len(evidence)}
+	}
+	switch required {
 	case "COMMITTED":
 		ind := independentByVerifier(evidence)
 		if len(ind) < 2 {
@@ -782,6 +808,9 @@ func EvaluationResult(claimed *Epistemic, context map[string]any, registryLoaded
 		if _, ok := context["mandate"]; ok {
 			reasons = append(reasons, "no verifier registry loaded: mandate events (CANON-MND-013) cannot be checked")
 		}
+		if _, ok := context["artifact_statement"]; ok {
+			reasons = append(reasons, "no verifier registry loaded: the artifact statement (CANON-VAL-002) cannot be checked")
+		}
 	}
 	if !freshnessCheck(nil, context).ok {
 		reasons = append(reasons, "the freshness policy in the request is invalid or incomplete")
@@ -862,6 +891,7 @@ func Verify(bindings []any, artifactID string, claimed *Epistemic, evidence []Ev
 		s = screen(reg, artifactID, evidence)
 	}
 	counted, excluded := countedEvidence(evidence, s)
+	admissibility := ArtifactAdmissibility(context, artifactID, reg)
 	var gates, constraints []any
 	for _, b := range bindings {
 		if strOr(path(b, "status")) != "normative" {
@@ -878,7 +908,7 @@ func Verify(bindings []any, artifactID string, claimed *Epistemic, evidence []Ev
 	metrics := map[string]any{}
 	classifications := map[string]Epistemic{}
 	for _, b := range gates {
-		ok, m := gevpEvaluate(b, counted)
+		ok, m := gevpEvaluate(b, counted, admissibility)
 		metrics[rid(b)] = m
 		if st, has := classify(b, ok); has {
 			classifications[rid(b)] = st
@@ -1017,6 +1047,12 @@ func Verify(bindings []any, artifactID string, claimed *Epistemic, evidence []Ev
 		"evidence_ids": evIDs, "convergence_metrics": metrics, "canon_trace": canon, "reverse_trace": reverse,
 		"reason": reason, "c_down": achieved != nil && status != "REJECTED", "c_up": winning != "",
 		"excluded_evidence": excluded, "registry_digest": regDigest, "trust_root_digest": rootDigest,
+	}
+	if admissibility != nil {
+		record["artifact_admissibility"] = admissibility
+		if ok, _ := admissibility["admissible"].(bool); !ok {
+			reject(record, "CANON-VAL-002: artifact statement not admissible ("+admissibility["reason"].(string)+")")
+		}
 	}
 	applyMandateAndProfile(record, context, claimed, reg)
 	applySupersedes(record, context)

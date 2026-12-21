@@ -116,6 +116,8 @@ export interface Registry {
   signers: string[];
   /** SHA3-256 hex digests of mandate events the Trust Root withdrew (docs/compromise-edge-cases.md). */
   withdrawnMandateEvents?: Set<string>;
+  /** GEVP-21: schema identifiers an Artifact Statement may name (CANON-VAL-002). */
+  acceptedSchemas?: Set<string>;
 }
 
 export interface TrustRoot { keys: Map<string, Buffer>; threshold: number; digest: string }
@@ -227,7 +229,15 @@ export function registryFromBytes(data: Uint8Array, signatures: string, root: Tr
     }
     for (const x of w) withdrawnMandateEvents.add(x as string);
   }
-  return { keys, digest: sha256Hex(data), trustRootDigest: root.digest, signers, withdrawnMandateEvents };
+  const acceptedSchemas = new Set<string>();
+  if ("accepted_schemas" in doc) {
+    const a = doc.accepted_schemas;
+    if (!Array.isArray(a) || !a.every((x) => typeof x === "string" && x !== "" && !/[\n\r]/.test(x))) {
+      throw new Error("accepted_schemas must be a list of non-empty strings without line breaks");
+    }
+    for (const x of a) acceptedSchemas.add(x as string);
+  }
+  return { keys, digest: sha256Hex(data), trustRootDigest: root.digest, signers, withdrawnMandateEvents, acceptedSchemas };
 }
 
 /** Python's "%.6f" (and Rust's {:.6}) for a finite double, exact for large values too. */
@@ -319,8 +329,63 @@ function independentSubset(evidence: Evidence[], identities: string[]): Evidence
   return [...rep.values()].sort((a, b) => a - b).map((i) => evidence[i]);
 }
 
-function gevpEvaluate(binding: Json, evidence: Evidence[]): [boolean, Obj] {
-  switch (strOr(at(binding, "verification_condition", "required_verification_state"))) {
+// ---------------------------------------------------------------------------
+// Artifact Statement and CANON-VAL-002 revision 2.0 (GEVP-21); mirrors artifact.py
+// ---------------------------------------------------------------------------
+
+const STATEMENT_MEMBERS = ["artifact_id", "content_sha3_256", "created", "schema_id", "key_id", "signature"];
+const noLineBreak = (x: string): boolean => !/[\n\r]/.test(x);
+
+export function artifactSigningMessage(st: Obj): Buffer {
+  return Buffer.from(["gravit-artifact-v1", st.artifact_id, st.content_sha3_256, st.created, st.schema_id].join("\n"), "utf8");
+}
+
+function statementWellFormed(st: Json | undefined): st is Obj {
+  if (!isObj(st) || STATEMENT_MEMBERS.some((m) => typeof st[m] !== "string")) return false;
+  const schema = st.schema_id as string;
+  return noLineBreak(st.artifact_id as string) && /^[0-9a-f]{64}$/.test(st.content_sha3_256 as string) &&
+    parseUtcTimestamp(st.created as string) !== null && schema !== "" && noLineBreak(schema);
+}
+
+function statementFresh(created: number, context: Obj): boolean {
+  if (!("evaluation_time" in context) && !("freshness_max_age_seconds" in context)) return true;
+  const t = context.evaluation_time;
+  const now = typeof t === "string" ? parseUtcTimestamp(t) : null;
+  const maxAge = exactUint(context.freshness_max_age_seconds);
+  if (now === null || maxAge === null) return false;
+  return now - created >= 0 && BigInt(now - created) <= maxAge;
+}
+
+/** The Decision Record member artifact_admissibility, or null without artifact_statement. */
+export function artifactAdmissibility(context: Obj, artifactId: string, reg: Registry | null): Obj | null {
+  if (!("artifact_statement" in context)) return null;
+  const st = context.artifact_statement;
+  const c = context.artifact_content;
+  const content = typeof c === "string" ? b64decodeStrict(c) : null;
+  const digest = content ? createHash("sha3-256").update(content).digest("hex") : null;
+  let origin: string | null = null;
+  const result = (reason: string): Obj => ({ admissible: reason === "", reason, origin, content_sha3_256: digest });
+  if (!reg) return result("no_registry");
+  if (!statementWellFormed(st) || content === null) return result("malformed");
+  const key = reg.keys.get(st.key_id as string);
+  if (key) origin = key.operator;
+  if (st.artifact_id !== artifactId) return result("artifact_mismatch");
+  if (!key) return result("unknown_key");
+  if (key.revoked) return result("revoked_key");
+  const sig = b64decodeStrict(st.signature as string);
+  if (!sig || sig.length !== 64 || !verifyEd25519(key.publicKey, sig, artifactSigningMessage(st))) return result("bad_signature");
+  if (digest !== st.content_sha3_256) return result("integrity");
+  if (!statementFresh(parseUtcTimestamp(st.created as string) as number, context)) return result("stale");
+  if (!(reg.acceptedSchemas ?? new Set<string>()).has(st.schema_id as string)) return result("schema_not_accepted");
+  return result("");
+}
+
+// VALIDATED holds on an admissible Artifact Statement and needs no Record; without
+// a statement (admissibility null) it is evaluated as in revision 20.
+function gevpEvaluate(binding: Json, evidence: Evidence[], admissibility: Obj | null): [boolean, Obj] {
+  const required = strOr(at(binding, "verification_condition", "required_verification_state"));
+  if (required === "VALIDATED" && admissibility !== null) return [admissibility.admissible === true, { record_count: evidence.length }];
+  switch (required) {
     case "COMMITTED": {
       const ind = independentByVerifier(evidence);
       if (ind.length < 2) return [false, { independent_records: ind.length }];
@@ -409,6 +474,7 @@ export function evaluationResult(claimed: Epistemic | null, context: Json | null
   if (!registryLoaded) {
     if (claimed === 4) reasons.push("no verifier registry loaded: independent signed evidence (CANON-SIG-011) cannot be evaluated");
     if ("mandate" in ctx) reasons.push("no verifier registry loaded: mandate events (CANON-MND-013) cannot be checked");
+    if ("artifact_statement" in ctx) reasons.push("no verifier registry loaded: the artifact statement (CANON-VAL-002) cannot be checked");
   }
   if (!freshnessCheck([], ctx).ok) reasons.push("the freshness policy in the request is invalid or incomplete");
   return { result: reasons.length ? "not_evaluable" : "evaluated", reasons };
@@ -456,6 +522,7 @@ export function verify(bindings: Json[], artifactId: string, claimed: Epistemic 
   const ctx: Obj = context ?? {};
   const s = reg ? screen(reg, artifactId, evidence) : null;
   const [counted, excluded] = countedEvidence(evidence, s);
+  const admissibility = artifactAdmissibility(ctx, artifactId, reg);
   const normative = bindings.filter((b) => at(b, "status") === "normative");
   const gates = normative.filter((b) => kindOf(b) === "state_gate");
   const constraints = normative.filter((b) => kindOf(b) === "constraint");
@@ -463,7 +530,7 @@ export function verify(bindings: Json[], artifactId: string, claimed: Epistemic 
   const metrics: Obj = {};
   const classifications = new Map<string, Epistemic>();
   for (const b of gates) {
-    const [ok, m] = gevpEvaluate(b, counted);
+    const [ok, m] = gevpEvaluate(b, counted, admissibility);
     metrics[rid(b)] = m;
     const st = classify(b, ok);
     if (st !== null) classifications.set(rid(b), st);
@@ -541,6 +608,10 @@ export function verify(bindings: Json[], artifactId: string, claimed: Epistemic 
     registry_digest: reg ? reg.digest : null,
     trust_root_digest: reg ? reg.trustRootDigest : null,
   };
+  if (admissibility !== null) {
+    record.artifact_admissibility = admissibility;
+    if (admissibility.admissible !== true) reject(record, `CANON-VAL-002: artifact statement not admissible (${admissibility.reason as string})`);
+  }
   applyMandateAndProfile(record, ctx, claimed, reg);
   applySupersedes(record, ctx);
   record.decision_id = decisionId(record);

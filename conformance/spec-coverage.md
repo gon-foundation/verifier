@@ -1,6 +1,6 @@
 # Specification coverage: every requirement of draft-gravit-gevp-20
 
-Audit of 21 December 2026; rows 14, 18 and 19 closed the same day (suite 0.2). Each normative keyword (MUST, MUST NOT, SHALL, SHALL NOT, REQUIRED) in the body of
+Audit of 21 December 2026; rows 14, 18 and 19 closed the same day (suite 0.2); rows 1 and 31 to 33 closed by draft-gravit-gevp-21 (suite 0.3). Each normative keyword (MUST, MUST NOT, SHALL, SHALL NOT, REQUIRED) in the body of
 `ietf/draft-gravit-gevp-20.xml` is one row: 39 rows (the five keywords in "Conventions and Terminology" are not
 requirements). For each row: where the four implementations (Python, Rust, Go, TypeScript) implement it and what
 tests it. Line numbers refer to the XML source.
@@ -14,10 +14,10 @@ checks the specification itself, requirement by requirement.
 
 | Class | Meaning | Rows |
 |---|---|---|
-| A | Implemented in all four, tested by gevp-conformance vectors | 17 |
+| A | Implemented in all four, tested by gevp-conformance vectors | 21 |
 | B | Implemented in all four, tested outside the suite (own tests, differential runs, code inspection) | 6 |
 | C | Implemented only in part: not in every implementation, or not in every case the text names | 4 |
-| D | Not implemented, or the text describes something the implementations do not model | 5 |
+| D | Not implemented, or the text describes something the implementations do not model | 1 |
 | E | Obligation of a deployment or operator, not of the decision code | 6 |
 | F | Editorial: binds later revisions of the draft | 1 |
 
@@ -25,7 +25,7 @@ checks the specification itself, requirement by requirement.
 
 | # | Line | Requirement (short) | Class | Where / what tests it |
 |---|---|---|---|---|
-| 1 | 146 | Every state transition MUST be explicit and logged | D | The implementations decide statelessly; there is no transition log. `canon_trace` records the rules applied, not RAW to VALIDATED to VERIFIED to COMMITTED transitions. Text or model must change. |
+| 1 | 146 | Every state transition MUST be explicit and logged | A | Closed by GEVP-21: the text no longer asks for a transition log; the Decision Record shows which state conditions held (`artifact_admissibility`, counted Records, convergence). Was D: a stateless verifier keeps no log. |
 | 2 | 209 | No Verified Fact unless two independent sources with counted true Records | A | CANON-NAL-001, convergence; core vectors |
 | 3 | 213 | A counted false Record MUST prevent a Verified Fact | A | CANON-RES-012; `core/result_false_*` |
 | 4 | 223 | Decision Record MUST list record_id of counted false and null Records | A | `contradicting_records`, `no_verdict_records` in all four; 2 vectors with null |
@@ -55,9 +55,9 @@ checks the specification itself, requirement by requirement.
 | 28 | 1137 | COMMITTED as basis for a Verified Fact MUST use a registry | A | Also enforced in code: SIG-011 caps without a registry (row 8) |
 | 29 | 1160 | A salt shared across Artifacts MUST NOT be used | E | Deployment; the verifier cannot see salts |
 | 30 | 1170 | Checking a decision MUST NOT require contacting any party | B | Design; rows 15 to 17 |
-| 31 | 1365 | A RAW Artifact MUST NOT be treated as admissible evidence | D | No Artifact admissibility step: Records are screened, the Artifact is not |
-| 32 | 1370 | RAW to VALIDATED only after provenance, integrity (SHA3-256), freshness and interpretability are confirmed | D | Not modelled. The Artifact's own provenance, hash and schema are not inputs of a decision. |
-| 33 | 1386 | A VALIDATED Artifact MUST NOT be classified above Speculative Claim | D | CANON-VAL-002 holds under the same condition as CANON-VER-003 (one counted Record) and never decides an outcome (CONFORMANCE.md, section 3, item 10) |
+| 31 | 1365 | A RAW Artifact MUST NOT be treated as admissible evidence | A | GEVP-21: a statement that is given but not admissible gives REJECTED whatever Records are given; `AS-007` to `AS-018` (was D) |
+| 32 | 1370 | RAW to VALIDATED only after provenance, integrity (SHA3-256), freshness and interpretability are confirmed | A | GEVP-21 Artifact Statement: signature of a registered key, SHA3-256 computed over `artifact_content`, freshness window, `accepted_schemas`; one vector per failing check (was D) |
+| 33 | 1386 | A VALIDATED Artifact MUST NOT be classified above Speculative Claim | A | CANON-VAL-002 revision 2.0: an admissible statement alone gives Speculative Claim, also when Verified Fact is claimed (`AS-001` to `AS-004`; switching the rule off changes these four) (was D) |
 | 34 | 1404 | The theta threshold and its calibration MUST be documented | E | Deployment |
 | 35 | 1411 | A single Record MUST NOT satisfy Verified Fact | A | CANON-VER-003, NAL-001 |
 | 36 | 1433 | Independence criteria at least as strict as VEDS Section 4.6.2 | C | The grouping of the convergence section is implemented; no document compares it with VEDS 4.6.2 |
@@ -71,10 +71,10 @@ checks the specification itself, requirement by requirement.
   written as a description of an algorithm ("an event is excluded if ..."). The implementations follow it and
   46 vectors test it, but the normative force of the text is weaker than that of the rest of the draft. The
   same holds for the rules of `draft-gravit-agent-key-compromise-00`.
-- **Rows 1 and 31 to 33 form one gap.** The draft describes an Artifact state machine (RAW, VALIDATED,
-  VERIFIED, COMMITTED) with an admissibility step for the Artifact. The implementations decide on Records
-  only. Either the model enters the code, or the text says that the state machine is the conceptual frame and
-  the decision rules are the normative part.
+- **Rows 1 and 31 to 33 formed one gap** and are closed by draft-gravit-gevp-21: the code follows the text
+  (an Artifact Statement signed by the origin, CANON-VAL-002 revision 2.0), and the text of the state machine
+  follows what a stateless verifier can show. Without a statement every Decision Record, decision_id included,
+  is unchanged; 20 vectors (`tests/golden/artifact_vectors.json`) and a differential run cover the new input.
 - **Rows 14, 18 and 19** were found in class C (the evaluation result existed only in the Python reference) and are closed
   in the same change: Rust, Go and TypeScript implement it, and suite 0.2 tests it. The Python definition was corrected to
   the text at the same time: without a registry, only a claim that needs the registry is "not_evaluable".
@@ -83,8 +83,7 @@ checks the specification itself, requirement by requirement.
 
 ## What follows from this table
 
-1. The D rows need a decision: change the code to the text, or the text to the code (one decision covers
-   rows 1 and 31 to 33).
+1. The remaining D row (37) needs a VEDS Conformance Statement document; rows 1 and 31 to 33 are closed.
 2. The remaining C rows need a sharper text (row 9) or a document (row 36); rows 23 and 24 concern the optional
    hybrid profile.
 3. B rows that can be tested by input (row 5) get suite vectors in the next suite version.
