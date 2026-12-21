@@ -1,0 +1,647 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE rfc [
+<!ENTITY nbsp "&#160;">
+<!ENTITY zwsp "&#8203;">
+<!ENTITY nbhy "&#8209;">
+<!ENTITY wj "&#8288;">
+]>
+<rfc xmlns:xi="http://www.w3.org/2001/XInclude"
+     category="exp"
+     docName="draft-gravit-agent-key-compromise-00"
+     ipr="trust200902"
+     xml:lang="en"
+     version="3">
+
+  <front>
+    <title abbrev="Agent Key Compromise Recovery">Key Compromise Recovery for Agent Delegation Credentials</title>
+
+    <seriesInfo name="Internet-Draft" value="draft-gravit-agent-key-compromise-00"/>
+
+    <author initials="A." surname="Konviser" fullname="Alex Konviser">
+      <organization>Gravit Open Network</organization>
+      <address>
+        <postal>
+          <city>Zurich</city>
+          <country>Switzerland</country>
+        </postal>
+        <email>ietf@gravit.space</email>
+      </address>
+    </author>
+
+    <date year="2026" month="December" day="21"/>
+
+    <keyword>agent</keyword>
+    <keyword>mandate</keyword>
+    <keyword>key compromise</keyword>
+    <keyword>suspension</keyword>
+    <keyword>revocation</keyword>
+
+    <abstract>
+      <t>
+        An AI agent that acts in another organisation does so under a
+        mandate given by an issuer, and the issuer can suspend, resume or
+        revoke that mandate with signed events. If a signing key of the
+        issuer is compromised, its holder can sign a resumption and lift
+        the very suspension raised because of the compromise; and if the
+        key is then revoked in a registry that records revocation without
+        a time, every event it ever signed disappears, so that legitimate
+        suspensions and revocations are lost as well. This document
+        specifies three rules that close both cases without trusting the
+        signer's clock: suspensions and revocations signed by a revoked
+        key keep counting; a trust root, acting by threshold, can withdraw
+        a single forged event; and a suspension that names a compromise is
+        lifted only by a key the trust root registered after it. It
+        describes the recovery procedure for an issuer, the edge cases
+        including two compromises, and test vectors reproduced by four
+        implementations.
+      </t>
+    </abstract>
+  </front>
+
+  <middle>
+
+    <section anchor="introduction" numbered="true" toc="default">
+      <name>Introduction</name>
+      <t>
+        Mandate Lifecycle Events <xref target="MLE"/> let an issuer tell
+        relying parties, through the OpenID Shared Signals Framework
+        <xref target="OPENID.SSF"/> and Security Event Tokens
+        <xref target="RFC8417"/>, that the mandate under which an agent
+        acts is suspended, resumed or revoked; the Cross-Domain Agent
+        Suspension and Revocation Framework <xref target="ASF"/>
+        describes how such events stop an agent across organisations. A
+        relying party that evaluates these events refuses actions under a
+        mandate that is not active, even while the agent's token is still
+        valid.
+      </t>
+      <t>
+        Those events are only as trustworthy as the keys that sign them.
+        This document addresses the moment when one of those keys is
+        compromised. Two failures follow from the obvious rules:
+      </t>
+      <ol spacing="normal">
+        <li><t>The issuer suspends the mandate because its key is
+        compromised. The holder of that key signs a resumption with the
+        same suspension identifier. The relying party accepts it, and the
+        suspension protects nothing.</t></li>
+        <li><t>The issuer has the compromised key revoked in the registry
+        of keys, as any compromise procedure requires. A registry that
+        marks a key revoked without a time excludes every event the key
+        has signed, including the suspension the issuer raised with it
+        before the compromise was known, and a revocation signed with it
+        earlier. The mandate becomes active again without any
+        resumption, although revocation is meant to be terminal
+        (<xref target="MLE"/>, Section 5.8).</t></li>
+      </ol>
+      <t>
+        Both failures relax the mandate state. The rules of this document
+        follow one asymmetry, stated in <xref target="MLE"/>, Section 5.9:
+        a forged event that tightens the state (a suspension or a
+        revocation) can at worst cause a refusal, while a forged event
+        that relaxes it (a resumption) can let an unauthorised action
+        pass. Relaxing therefore needs an authority the attacker does not
+        hold, and tightening may remain in force until that authority
+        removes it.
+      </t>
+      <t>
+        The rules are specified as part of the experimental Mandate
+        State extension of the Gravit Epistemic Verification Protocol
+        <xref target="I-D.gravit-gevp"/> (current text in revision 20) and are stated here
+        on their own so that other verifiers of agent delegation
+        credentials can adopt them. Formats are those of
+        <xref target="I-D.gravit-gevp"/>; a deployment that uses other
+        formats can apply the same rules to its own encoding.
+      </t>
+      <section anchor="conventions" numbered="true" toc="default">
+        <name>Conventions and Terminology</name>
+        <t>
+          The key words "<bcp14>MUST</bcp14>", "<bcp14>MUST NOT</bcp14>",
+          "<bcp14>REQUIRED</bcp14>", "<bcp14>SHALL</bcp14>",
+          "<bcp14>SHALL NOT</bcp14>", "<bcp14>SHOULD</bcp14>",
+          "<bcp14>SHOULD NOT</bcp14>", "<bcp14>RECOMMENDED</bcp14>",
+          "<bcp14>NOT RECOMMENDED</bcp14>", "<bcp14>MAY</bcp14>", and
+          "<bcp14>OPTIONAL</bcp14>" in this document are to be interpreted as
+          described in BCP 14 <xref target="RFC2119"/> <xref target="RFC8174"/>
+          when, and only when, they appear in all capitals, as shown here.
+        </t>
+        <dl newline="false" spacing="normal">
+          <dt>Issuer:</dt>
+          <dd>The party that grants a mandate and signs its lifecycle
+          events. In <xref target="I-D.gravit-gevp"/> it is an Operator of
+          the Verifier Registry.</dd>
+          <dt>Registry:</dt>
+          <dd>The list of signing keys, each with its identifier, public
+          key, Operator and a revoked flag, accepted by a relying party
+          only with valid signatures of a threshold of trust root keys
+          (<xref target="I-D.gravit-gevp"/>, Section "Verifier Registry
+          and Trust Root").</dd>
+          <dt>Trust Root:</dt>
+          <dd>The set of root keys and the threshold, greater than half of
+          them, needed to sign a registry.</dd>
+          <dt>Tightening event:</dt>
+          <dd>mandate-suspended or mandate-revoked.</dd>
+          <dt>Relaxing event:</dt>
+          <dd>mandate-resumed. A stream-verification event, which can make
+          a mandate count as live, is treated like a relaxing event.</dd>
+          <dt>Compromise suspension:</dt>
+          <dd>A mandate-suspended event whose reason is "compromise".</dd>
+        </dl>
+      </section>
+    </section>
+
+    <section anchor="threats" numbered="true" toc="default">
+      <name>Threat Model</name>
+      <t>
+        The attacker holds one or more signing keys of the issuer, and may
+        obtain another one later. The attacker can sign any event with
+        those keys and choose any event_timestamp, in the past or in the
+        future; the signer's clock is therefore not evidence of when an
+        event was made. The attacker does not hold a threshold of trust
+        root keys and cannot produce a registry that a relying party
+        accepts. The relying party evaluates the events it is given
+        against a registry it has accepted; it does not read a clock of
+        its own except through an evaluation_time supplied by its caller.
+      </t>
+      <t>
+        The goal is that no action under the mandate is accepted between
+        a compromise suspension and its lawful resumption, and that no
+        later key revocation makes a suspended or revoked mandate active.
+        Availability is secondary: where the rules have to choose, they
+        refuse.
+      </t>
+    </section>
+
+    <section anchor="registry-members" numbered="true" toc="default">
+      <name>Registry Members</name>
+      <t>
+        A registry entry <bcp14>MAY</bcp14> carry valid_from, a timestamp
+        stating from when the Trust Root lists the key. A registry
+        <bcp14>MAY</bcp14> carry withdrawn_mandate_events, a list of
+        SHA3-256 <xref target="FIPS202"/> digests, each written as 64
+        lowercase hexadecimal characters, of the canonical JSON
+        <xref target="RFC8785"/> of a mandate event as it is given to the
+        verifier. Both are covered by the root signatures like every other
+        member of the registry, so an issuer cannot set them for its own
+        keys or events.
+      </t>
+      <t>
+        A valid_from that is not a string, or a withdrawn_mandate_events
+        that is not a list of such digests (including null), makes the
+        registry rejected. A valid_from string that is not a valid
+        timestamp is treated as absent. A registry without
+        withdrawn_mandate_events withdraws nothing. A registry that
+        carries neither member keeps its meaning and its digest.
+      </t>
+    </section>
+
+    <section anchor="rules" numbered="true" toc="default">
+      <name>Rules</name>
+      <section anchor="order" numbered="true" toc="default">
+        <name>Order of Checks</name>
+        <t>
+          Each event is checked in request order, and excluded with the
+          first reason that applies:
+        </t>
+        <ol spacing="normal">
+          <li><t>"malformed": a member is missing or of the wrong type, or a
+          timestamp is invalid;</t></li>
+          <li><t>"withdrawn by the Trust Root": its digest is listed in
+          withdrawn_mandate_events (<xref target="rule-withdrawal"/>);</t></li>
+          <li><t>"other mandate" or "other issuer";</t></li>
+          <li><t>"unsigned"; "unknown key";</t></li>
+          <li><t>"revoked key": the key is revoked and the event is not a
+          tightening event (<xref target="rule-revoked"/>);</t></li>
+          <li><t>"key of another operator"; "bad signature";</t></li>
+          <li><t>"after evaluation_time".</t></li>
+        </ol>
+        <t>
+          The remaining events are counted. Then the rule of
+          <xref target="rule-compromise"/> may exclude counted
+          resumptions. The mandate state follows from the counted events:
+          revoked if any is mandate-revoked; otherwise suspended if some
+          suspension_id has a counted mandate-suspended and no counted
+          mandate-resumed; otherwise active (subject to a liveness bound,
+          if the deployment sets one).
+        </t>
+      </section>
+
+      <section anchor="rule-revoked" numbered="true" toc="default">
+        <name>Rule 1: Events of a Revoked Key</name>
+        <t>
+          An event signed by a key that the registry marks revoked
+          <bcp14>MUST</bcp14> be excluded unless it is a tightening event.
+          A mandate-suspended or mandate-revoked signed by a revoked key
+          <bcp14>MUST</bcp14> keep counting; its signature and the
+          Operator of its key are still checked.
+        </t>
+        <t>
+          Rationale: revocation in the registry has no time, and the
+          event_timestamp is chosen by the signer, so a relying party
+          cannot tell which events were signed before the compromise. An
+          alternative that keeps events dated before a revoked_from time
+          was considered and rejected, because the holder of the
+          compromised key can backdate. Keeping tightening events is safe
+          in the sense of <xref target="MLE"/>, Section 5.9: a forged one
+          causes a refusal, never an acceptance, and
+          <xref target="rule-withdrawal"/> removes it.
+        </t>
+      </section>
+
+      <section anchor="rule-withdrawal" numbered="true" toc="default">
+        <name>Rule 2: Withdrawal by the Trust Root</name>
+        <t>
+          An event whose digest is listed in withdrawn_mandate_events
+          <bcp14>MUST</bcp14> be excluded with the reason "withdrawn by the
+          Trust Root". The check comes right after the malformed check, so
+          a withdrawn event is excluded whatever key signed it.
+        </t>
+        <t>
+          This removes a forged tightening event, for example a compromise
+          suspension that the attacker dated far in the future so that no
+          key could ever qualify to lift it
+          (<xref target="edge-cases"/>, case 4). Withdrawal needs the
+          threshold of the Trust Root, as a new registry does. A
+          withdrawal names one event by its digest; it does not revoke a
+          key, and it cannot add an event.
+        </t>
+      </section>
+
+      <section anchor="rule-compromise" numbered="true" toc="default">
+        <name>Rule 3: Resumption after a Compromise Suspension</name>
+        <t>
+          A mandate-suspended event <bcp14>MAY</bcp14> carry reason. The
+          reason is bound into the Ed25519 <xref target="RFC8032"/> signature: an event with reason is
+          signed over the lines of the event with the first line
+          "gravit-mandate-event-v2" and reason as the last line; events
+          without reason keep "gravit-mandate-event-v1"
+          (<xref target="I-D.gravit-gevp"/>, Section "Inputs" of Mandate
+          State). Changing the reason after signing therefore invalidates
+          the signature.
+        </t>
+        <t>
+          For each suspension_id, let T be the latest event_timestamp
+          among the counted compromise suspensions with that
+          suspension_id. A counted mandate-resumed with that
+          suspension_id <bcp14>MUST</bcp14> be excluded, with the reason
+          "resumption after compromise needs a key registered after the
+          suspension", unless its key has a valid_from later than T. A key
+          without a valid timestamp in valid_from never qualifies.
+          Suspensions without reason "compromise" are resumed as before.
+        </t>
+        <t>
+          Rationale: the registration of a key with a later valid_from
+          needs the Trust Root threshold, which the attacker does not
+          hold. Recovery therefore rests on the Trust Root, not on the
+          compromised issuer key. Two alternatives were considered: a
+          resumption with signatures of two issuer keys, rejected because
+          both keys usually sit in the same infrastructure; and making a
+          compromise suspension final, rejected because it makes every
+          incident cost a new mandate and so rewards not reporting the
+          compromise.
+        </t>
+      </section>
+    </section>
+
+    <section anchor="procedure" numbered="true" toc="default">
+      <name>Recovery Procedure for an Issuer</name>
+      <ol spacing="normal">
+        <li><t>Sign mandate-suspended with reason "compromise", with any key
+        still under the issuer's control, or ask the Trust Root holders to
+        withdraw forged events if no key is.</t></li>
+        <li><t>Generate a new key. Ask the Trust Root holders to publish a
+        registry that adds it with a valid_from after the suspension,
+        marks the compromised key revoked, and lists in
+        withdrawn_mandate_events any forged tightening events seen.</t></li>
+        <li><t>Sign mandate-resumed with the new key and the same
+        suspension_id.</t></li>
+      </ol>
+      <t>
+        The suspension of step 1 keeps counting after step 2
+        (<xref target="rule-revoked"/>). Until step 2 is accepted by a
+        relying party, the attacker can still sign tightening events with
+        the old key; they only cause refusals. After step 2 the old key's
+        resumptions and stream verifications no longer count.
+      </t>
+    </section>
+
+    <section anchor="edge-cases" numbered="true" toc="default">
+      <name>Edge Cases</name>
+      <t>
+        Each case is covered by a test vector of
+        <xref target="I-D.gravit-gevp"/> (<xref target="vectors"/>).
+      </t>
+      <table align="center">
+        <thead>
+          <tr><th>Case</th><th>Situation</th><th>Outcome</th><th>Vectors</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>1</td><td>Two compromises in sequence: a second compromise suspension is raised after a new key lifted the first</td><td>only a key registered after the second suspension lifts it</td><td>D-001, D-002</td></tr>
+          <tr><td>2</td><td>Two compromise suspensions open at once; one new key registered between them resumes both</td><td>the earlier is lifted, the later stays: suspended</td><td>D-003</td></tr>
+          <tr><td>3</td><td>Two compromise suspensions with the same suspension_id and different times</td><td>the later time counts</td><td>D-004</td></tr>
+          <tr><td>4</td><td>The attacker signs a compromise suspension of the same suspension_id dated far in the future</td><td>suspended (fail-closed) until the Trust Root withdraws it</td><td>D-005, D-006</td></tr>
+          <tr><td>5</td><td>Two qualifying keys resume the same suspension</td><td>lifted</td><td>D-007</td></tr>
+          <tr><td>6</td><td>The compromise suspension was signed by the key that is then revoked</td><td>stays suspended; a key registered after it lifts it</td><td>D-008, D-009</td></tr>
+          <tr><td>7</td><td>A revocation was signed by a key that is later revoked</td><td>stays revoked</td><td>D-010</td></tr>
+          <tr><td>8</td><td>A resumption or a stream verification signed by a revoked key</td><td>excluded</td><td>D-011, D-012</td></tr>
+        </tbody>
+      </table>
+      <t>
+        Two compromises are therefore handled one suspension at a time:
+        each compromise suspension needs a key registered after it.
+      </t>
+    </section>
+
+    <section anchor="record" numbered="true" toc="default">
+      <name>What a Decision Shows</name>
+      <t>
+        In <xref target="I-D.gravit-gevp"/> the Decision Record lists the
+        excluded events with their reasons and carries
+        mandate_events_digest over the counted events, so a third party
+        can check offline that a compromise suspension was lifted by a key
+        that the Trust Root registered after it, or that a forged event
+        was withdrawn. A verifier proves which events and which registry
+        it was given; it does not prove that no other event or newer
+        registry existed.
+      </t>
+    </section>
+
+    <section anchor="related" numbered="true" toc="default">
+      <name>Relation to Other Work</name>
+      <t>
+        Key Event Receipt Infrastructure <xref target="KERI"/> addresses
+        the same problem at the level of identifiers: a controller
+        commits in each establishment event to digests of its next keys
+        (pre-rotation), so that whoever steals the current key cannot
+        rotate it, and witnesses issue receipts that give an order of
+        events that does not rest on the signer's clock. The rules of this
+        document reach a comparable result through a threshold Trust Root
+        and a registry, which deployments of agent mandates often already
+        have. A commitment to the next key in the registry, after the
+        model of KERI pre-rotation, would let an issuer recover without
+        waiting for the Trust Root; it is left for a later revision.
+      </t>
+      <t>
+        The Update Framework <xref target="TUF"/> rotates its root of
+        trust by a threshold of old and new root keys and numbers each
+        version, so that clients refuse rollback to an older root. A
+        relying party that accepts registries under this document faces
+        the same rollback question: a registry older than the one that
+        withdrew an event or revoked a key would bring the forged event
+        back. Version numbers for registries on the model of TUF are left
+        for a later revision; until then deployments need a freshness
+        policy for registries.
+      </t>
+    </section>
+
+    <section anchor="implementation-status" numbered="true" toc="default">
+      <name>Implementation Status</name>
+      <t>
+        Note to the RFC Editor: please remove this section before
+        publication, as described in <xref target="RFC7942"/>.
+      </t>
+      <t>
+        The rules are implemented in the Gravit Verifier
+        (https://github.com/gon-foundation/verifier, Apache-2.0) in four implementations, all written by the author's team: Python (reference), Rust, Go and TypeScript. All
+        four reproduce the 46 mandate vectors, among them C-001 to C-009
+        and D-001 to D-012. Differential runs decided 11,000,000 generated
+        cases on suspension, revocation and the compromise rule, and
+        2,000,000 cases on the edge cases with a revoked key and a
+        withdrawn event, identically in all four; the reports and seeds
+        are in the repository, and the runs are open for repetition on
+        agoranet.work (claims A-007 and A-008). The gevp-conformance
+        suite, version 0.1, runs any implementation with the same replay
+        contract against 119 cases. Maturity: experimental; the keys in
+        the vectors are test keys.
+      </t>
+    </section>
+
+    <section anchor="security" numbered="true" toc="default">
+      <name>Security Considerations</name>
+      <ul spacing="normal">
+        <li><t>The rules trust the registry. A compromise of a threshold
+        of Trust Root keys is outside this document; it is handled by the
+        threshold and the custody procedures of the Trust Root.</t></li>
+        <li><t>Until a registry that revokes the compromised key is
+        accepted, its holder can sign events that count, including new
+        suspensions. Only refusals can follow.</t></li>
+        <li><t>A forged tightening event causes refusals until the Trust
+        Root withdraws it. This is the accepted price of failing closed;
+        the availability of the Trust Root holders bounds it.</t></li>
+        <li><t>A forged revocation is terminal until withdrawn. An issuer
+        whose mandate was revoked by a forged event depends on the Trust
+        Root, or on a new mandate.</t></li>
+        <li><t>Registry rollback brings withdrawn or revoked material back
+        (<xref target="related"/>).</t></li>
+        <li><t>The rules never read a clock; evaluation_time is supplied by
+        the caller, and event timestamps are compared only with each other
+        and with valid_from.</t></li>
+      </ul>
+    </section>
+
+    <section anchor="privacy" numbered="true" toc="default">
+      <name>Privacy Considerations</name>
+      <t>
+        withdrawn_mandate_events publishes digests of events, not the
+        events. A digest reveals an event only to someone who already
+        holds it. A registry that lists a compromise or a withdrawal makes
+        public that an issuer had an incident; deployments that need to
+        keep this confidential can distribute registries to their relying
+        parties only.
+      </t>
+    </section>
+
+    <section anchor="iana" numbered="true" toc="default">
+      <name>IANA Considerations</name>
+      <t>This document has no IANA actions.</t>
+    </section>
+  </middle>
+
+  <back>
+    <references>
+      <name>References</name>
+      <references>
+        <name>Normative References</name>
+        <reference anchor="RFC2119" target="https://www.rfc-editor.org/info/rfc2119">
+          <front>
+            <title>Key words for use in RFCs to Indicate Requirement Levels</title>
+            <author initials="S." surname="Bradner" fullname="S. Bradner"><organization/></author>
+            <date year="1997" month="March"/>
+          </front>
+          <seriesInfo name="BCP" value="14"/>
+          <seriesInfo name="RFC" value="2119"/>
+          <seriesInfo name="DOI" value="10.17487/RFC2119"/>
+        </reference>
+        <reference anchor="RFC8174" target="https://www.rfc-editor.org/info/rfc8174">
+          <front>
+            <title>Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words</title>
+            <author initials="B." surname="Leiba" fullname="B. Leiba"><organization/></author>
+            <date year="2017" month="May"/>
+          </front>
+          <seriesInfo name="BCP" value="14"/>
+          <seriesInfo name="RFC" value="8174"/>
+          <seriesInfo name="DOI" value="10.17487/RFC8174"/>
+        </reference>
+        <reference anchor="RFC8032" target="https://www.rfc-editor.org/info/rfc8032">
+          <front>
+            <title>Edwards-Curve Digital Signature Algorithm (EdDSA)</title>
+            <author initials="S." surname="Josefsson" fullname="S. Josefsson"><organization/></author>
+            <author initials="I." surname="Liusvaara" fullname="I. Liusvaara"><organization/></author>
+            <date year="2017" month="January"/>
+          </front>
+          <seriesInfo name="RFC" value="8032"/>
+          <seriesInfo name="DOI" value="10.17487/RFC8032"/>
+        </reference>
+        <reference anchor="RFC8785" target="https://www.rfc-editor.org/info/rfc8785">
+          <front>
+            <title>JSON Canonicalization Scheme (JCS)</title>
+            <author initials="A." surname="Rundgren" fullname="A. Rundgren"><organization/></author>
+            <author initials="B." surname="Jordan" fullname="B. Jordan"><organization/></author>
+            <author initials="S." surname="Erdtman" fullname="S. Erdtman"><organization/></author>
+            <date year="2020" month="June"/>
+          </front>
+          <seriesInfo name="RFC" value="8785"/>
+          <seriesInfo name="DOI" value="10.17487/RFC8785"/>
+        </reference>
+        <reference anchor="FIPS202" target="https://doi.org/10.6028/NIST.FIPS.202">
+          <front>
+            <title>SHA-3 Standard: Permutation-Based Hash and Extendable-Output Functions</title>
+            <author><organization>National Institute of Standards and Technology</organization></author>
+            <date year="2015" month="August"/>
+          </front>
+          <seriesInfo name="FIPS PUB" value="202"/>
+          <seriesInfo name="DOI" value="10.6028/NIST.FIPS.202"/>
+        </reference>
+        <reference anchor="I-D.gravit-gevp" target="https://datatracker.ietf.org/doc/draft-gravit-gevp/20/">
+          <front>
+            <title>Gravit Epistemic Verification Protocol (GEVP)</title>
+            <author initials="A." surname="Konviser" fullname="Alex Konviser"><organization>Gravit Open Network</organization></author>
+            <date year="2026" month="December" day="20"/>
+          </front>
+          <seriesInfo name="Internet-Draft" value="draft-gravit-gevp-20"/>
+        </reference>
+        <reference anchor="MLE" target="https://github.com/soosproject/MLE">
+          <front>
+            <title>Mandate Lifecycle Events (MLE)</title>
+            <author initials="T." surname="Sato" fullname="T. Sato"><organization>MyAuberge K.K.</organization></author>
+            <date year="2026" month="November"/>
+          </front>
+          <refcontent>Initial review draft</refcontent>
+        </reference>
+      </references>
+      <references>
+        <name>Informative References</name>
+        <reference anchor="RFC7942" target="https://www.rfc-editor.org/info/rfc7942">
+          <front>
+            <title>Improving Awareness of Running Code: The Implementation Status Section</title>
+            <author initials="Y." surname="Sheffer" fullname="Y. Sheffer"><organization/></author>
+            <author initials="A." surname="Farrel" fullname="A. Farrel"><organization/></author>
+            <date year="2016" month="July"/>
+          </front>
+          <seriesInfo name="BCP" value="205"/>
+          <seriesInfo name="RFC" value="7942"/>
+          <seriesInfo name="DOI" value="10.17487/RFC7942"/>
+        </reference>
+        <reference anchor="RFC8417" target="https://www.rfc-editor.org/info/rfc8417">
+          <front>
+            <title>Security Event Token (SET)</title>
+            <author initials="P." surname="Hunt" fullname="P. Hunt" role="editor"><organization/></author>
+            <author initials="M." surname="Jones" fullname="M. Jones"><organization/></author>
+            <author initials="W." surname="Denniss" fullname="W. Denniss"><organization/></author>
+            <author initials="M." surname="Ansari" fullname="M. Ansari"><organization/></author>
+            <date year="2018" month="July"/>
+          </front>
+          <seriesInfo name="RFC" value="8417"/>
+          <seriesInfo name="DOI" value="10.17487/RFC8417"/>
+        </reference>
+        <reference anchor="OPENID.SSF" target="https://openid.net/specs/openid-sharedsignals-framework-1_0-final.html">
+          <front>
+            <title>OpenID Shared Signals Framework Specification 1.0</title>
+            <author><organization>OpenID Foundation</organization></author>
+            <date year="2025"/>
+          </front>
+        </reference>
+        <reference anchor="ASF" target="https://github.com/TomSatoGH/agent-suspension-framework">
+          <front>
+            <title>Cross-Domain Agent Suspension and Revocation Framework</title>
+            <author initials="T." surname="Sato" fullname="T. Sato"><organization>MyAuberge K.K.</organization></author>
+            <date year="2026" month="December"/>
+          </front>
+          <refcontent>Discussion draft, pre-00</refcontent>
+        </reference>
+        <reference anchor="KERI" target="https://trustoverip.github.io/kswg-keri-specification/">
+          <front>
+            <title>Key Event Receipt Infrastructure (KERI)</title>
+            <author initials="S." surname="Smith" fullname="Samuel M. Smith"><organization/></author>
+            <author><organization>Trust Over IP Foundation, KERI Specification Working Group</organization></author>
+            <date year="2025"/>
+          </front>
+        </reference>
+        <reference anchor="TUF" target="https://theupdateframework.github.io/specification/latest/">
+          <front>
+            <title>The Update Framework Specification</title>
+            <author initials="J." surname="Cappos" fullname="Justin Cappos"><organization/></author>
+            <author><organization>The Update Framework project</organization></author>
+            <date year="2025"/>
+          </front>
+        </reference>
+      </references>
+    </references>
+
+    <section anchor="vectors" numbered="true" toc="default">
+      <name>Test Vectors</name>
+      <t>
+        The vectors are in tests/golden/mandate_vectors.json of the Gravit
+        Verifier, with the test registries registry_valid_from.json,
+        registry_edge.json (keys registered at 12:35 and 12:52; withdraws
+        the forged event of D-005) and registry_edge_revoked.json (the old
+        key revoked). Evaluation at 13:00.
+      </t>
+      <table align="center">
+        <thead><tr><th>Vector</th><th>Situation</th><th>Mandate state</th></tr></thead>
+        <tbody>
+          <tr><td>C-001</td><td>compromise suspension resumed by the old key</td><td>suspended</td></tr>
+          <tr><td>C-002</td><td>resumed by a key registered after the suspension</td><td>active</td></tr>
+          <tr><td>C-003</td><td>resuming key without valid_from</td><td>suspended</td></tr>
+          <tr><td>C-004</td><td>valid_from equal to the suspension time</td><td>suspended</td></tr>
+          <tr><td>C-005</td><td>unparseable valid_from</td><td>suspended</td></tr>
+          <tr><td>C-006</td><td>other reason, resumed by the old key</td><td>active</td></tr>
+          <tr><td>C-007</td><td>reason changed after signing: suspension excluded</td><td>active</td></tr>
+          <tr><td>C-008</td><td>resumption by the new key recorded first</td><td>active</td></tr>
+          <tr><td>C-009</td><td>registry without valid_from</td><td>suspended</td></tr>
+          <tr><td>D-001</td><td>second compromise suspension, key registered before it</td><td>suspended</td></tr>
+          <tr><td>D-002</td><td>second compromise suspension, key registered after it</td><td>active</td></tr>
+          <tr><td>D-003</td><td>two suspensions open, key registered between them</td><td>suspended</td></tr>
+          <tr><td>D-004</td><td>same suspension_id twice, key between the two times</td><td>suspended</td></tr>
+          <tr><td>D-005</td><td>forged later compromise suspension by the old key</td><td>suspended</td></tr>
+          <tr><td>D-006</td><td>as D-005, forged event withdrawn by the Trust Root</td><td>active</td></tr>
+          <tr><td>D-007</td><td>two qualifying keys resume</td><td>active</td></tr>
+          <tr><td>D-008</td><td>suspension by a key later revoked</td><td>suspended</td></tr>
+          <tr><td>D-009</td><td>as D-008, resumed by a key registered after it</td><td>active</td></tr>
+          <tr><td>D-010</td><td>revocation by a key later revoked</td><td>revoked</td></tr>
+          <tr><td>D-011</td><td>resumption by a revoked key</td><td>suspended</td></tr>
+          <tr><td>D-012</td><td>stream verification by a revoked key, liveness bound set</td><td>unknown</td></tr>
+        </tbody>
+      </table>
+      <t>
+        In the implementations, disabling Rule 1 makes M-012, D-008,
+        D-009 and D-010 fail; disabling Rule 2 makes D-006 fail;
+        disabling Rule 3 makes C-001, C-003, C-004, C-005, C-009, D-001,
+        D-003, D-004 and D-005 fail. The vectors therefore test each rule.
+      </t>
+    </section>
+
+    <section anchor="acknowledgments" numbered="false" toc="default">
+      <name>Acknowledgments</name>
+      <t>
+        The asymmetry between tightening and relaxing events, on which
+        all three rules rest, is stated in Mandate Lifecycle Events
+        <xref target="MLE"/>. The idea of committing to a successor key,
+        discussed in <xref target="related"/>, comes from KERI pre-rotation
+        by Samuel M. Smith and the KERI community; the treatment of root
+        rotation and rollback comes from The Update Framework by Justin
+        Cappos and its contributors. Any errors in applying these ideas
+        here are the author's.
+      </t>
+    </section>
+  </back>
+</rfc>
