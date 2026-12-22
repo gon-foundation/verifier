@@ -31,6 +31,37 @@ Aggregate(V1, ..., Vn)  ⇏  VerifiedFact
 in the absence of independent verification evidence satisfying `COMMITTED`
 convergence (`h > 0.7 ∧ f < 0.3`, ≥2 independently-produced Records).
 
+## What it is for
+
+An AI agent that is about to act (pay, delete data, change access) often relies on a claim:
+"the invoice is genuine", "the user consented", "the data may be deleted". The verifier decides
+how that claim may be called, from signed evidence Records of independent verifiers, and writes
+a Decision Record that anyone can recompute byte for byte. Several agreeing votes are not enough
+on their own: they count only if they come from independent operators and origins.
+[Capability Gate](https://github.com/gon-foundation/capability-gate) then lets the agent act
+only when the decision allows it, and fails closed otherwise.
+
+The rules are an individual Internet-Draft at the IETF,
+[draft-gravit-gevp](https://datatracker.ietf.org/doc/draft-gravit-gevp/) (not an IETF standard).
+They are implemented four times, in Python (reference), Rust, Go and TypeScript, and the four
+are tested against the same conformance suite and differential runs.
+
+### Five minutes
+
+```bash
+git clone https://github.com/gon-foundation/verifier && cd verifier
+python3 -m venv .venv && . .venv/bin/activate && pip install -e .
+# two independent signed Records: Verified Fact
+gravit-verify examples/artifact_signed.json --bindings-dir bindings \
+    --registry tests/golden/registry.json --trust-root tests/golden/trust_root.json
+# three agreeing votes, unsigned and below threshold: rejected, not averaged into a fact
+gravit-verify examples/artifact_weak_aggregation.json --bindings-dir bindings \
+    --registry tests/golden/registry.json --trust-root tests/golden/trust_root.json
+```
+
+The registry and trust root in `tests/golden/` hold test keys only. Current release, draft and
+numbers: [STATUS.md](STATUS.md). Hosted API and sandbox: [gravitverifier.space](https://gravitverifier.space/).
+
 ## Check us independently
 
 Every claim we make about this verifier is meant to be checked by people who do not depend on us.
