@@ -20,8 +20,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 # Facts that cannot be derived from the code. Edit here, then run the script.
 FACTS = {
-    "gevp_draft": "draft-gravit-gevp-14",
-    "gevp_posted": "2026-12-07",
+    "gevp_draft": "draft-gravit-gevp-21",
+    "gevp_posted": "2026-12-22",
     "policy_draft": "draft-gravit-verifiable-epistemic-decision-00",
     "root_keys": "test keys only; the production root key ceremony has not been held",
     "hybrid_profile": "experimental (Ed25519 + ML-DSA-65, SLH-DSA-SHA2-128s log roots); not used for decisions",
@@ -37,9 +37,13 @@ def derive() -> dict:
     h = json.loads((ROOT / "tests/golden/hybrid_vectors.json").read_text())
     hybrid = sum(len(h[k]) for k in ("record_vectors", "registry_vectors", "log_root_vectors", "binding_vectors") if k in h)
     revision = len(json.loads((ROOT / "tests/golden/revision_vectors.json").read_text())["vectors"])
+    suites = sorted((ROOT / "conformance").glob("suite-*.json"), key=lambda p: [int(x) for x in p.stem.split("-")[1].split(".")])
+    suite = suites[-1].stem.split("-")[1]
+    suite_cases = len(json.loads(suites[-1].read_text())["cases"])
     if f"return {CONVERGENCE}" not in (ROOT / "gravit_verifier/kernel.py").read_text():
         raise SystemExit(f"kernel.py no longer returns '{CONVERGENCE}'; update CONVERGENCE")
     return {"verifier_release": f"v{version}", "golden_vectors": golden, "hybrid_vectors": hybrid, "revision_vectors": revision,
+            "conformance_suite": suite, "conformance_cases": suite_cases,
             "convergence": CONVERGENCE + ", at least two independent representatives"}
 
 
@@ -53,7 +57,8 @@ repositories link here instead of repeating these numbers.
 | Item | Today |
 |---|---|
 | Reference verifier | {s['verifier_release']}, Python and Rust, Apache-2.0 |
-| Further implementations | Go (`go/`) and TypeScript (`ts/`), same vectors; in `main`, not yet in a release |
+| Further implementations | Go (`go/`) and TypeScript (`ts/`); the changes since {s['verifier_release']} (mandate state, key compromise, Artifact Statement) are in `main`, not yet in a release |
+| Conformance suite | gevp-conformance {s['conformance_suite']}, {s['conformance_cases']} cases, passed by Python, Rust, Go and TypeScript |
 | Golden test vectors | {s['golden_vectors']}, reproduced by Python and Rust in CI |
 | Hybrid signature vectors | {s['hybrid_vectors']} (H-001 to H-{s['hybrid_vectors']:03d}) |
 | Re-evaluation vectors | {s['revision_vectors']} (R-001 to R-{s['revision_vectors']:03d}), field `supersedes` |
