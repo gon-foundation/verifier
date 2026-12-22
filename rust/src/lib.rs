@@ -15,6 +15,7 @@ use std::collections::{HashMap, HashSet};
 #[cfg(feature = "pq")]
 pub mod hybrid;
 pub mod mandate;
+pub mod artifact;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Epistemic {
@@ -151,16 +152,16 @@ fn rid(b: &Value) -> String {
 // Verifier registry and signed evidence (CANON-SIG-011); mirrors registry.py
 // ---------------------------------------------------------------------------
 
-struct RegisteredKey {
-    public_key: [u8; 32],
-    operator: String,
-    revoked: bool,
+pub(crate) struct RegisteredKey {
+    pub(crate) public_key: [u8; 32],
+    pub(crate) operator: String,
+    pub(crate) revoked: bool,
     /// Optional registry valid_from (docs/compromise-resumption.md); kept as text.
     pub(crate) valid_from: Option<String>,
 }
 
 pub struct Registry {
-    keys: HashMap<String, RegisteredKey>,
+    pub(crate) keys: HashMap<String, RegisteredKey>,
     /// SHA-256 hex of the registry file bytes.
     pub digest: String,
     /// SHA-256 hex of the trust root that accepted this registry.
@@ -170,6 +171,8 @@ pub struct Registry {
     /// SHA3-256 hex digests of mandate events the Trust Root withdrew
     /// (docs/compromise-edge-cases.md).
     pub(crate) withdrawn_mandate_events: HashSet<String>,
+    /// GEVP-21: schema identifiers an Artifact Statement may name (CANON-VAL-002).
+    pub(crate) accepted_schemas: HashSet<String>,
 }
 
 /// Pinned root public keys and how many must sign a registry; mirrors
@@ -329,7 +332,23 @@ impl Registry {
             }
             Some(_) => return Err("withdrawn_mandate_events must be a list of SHA3-256 hex digests".into()),
         }
-        Ok(Registry { keys, digest: sha256_hex(data), trust_root_digest: root.digest.clone(), signers, withdrawn_mandate_events })
+        let schemas_err = || "accepted_schemas must be a list of non-empty strings without line breaks".to_string();
+        let mut accepted_schemas = HashSet::new();
+        match doc.get("accepted_schemas") {
+            None => {}
+            Some(Value::Array(a)) => {
+                for x in a {
+                    match x.as_str() {
+                        Some(t) if !t.is_empty() && !t.contains('\n') && !t.contains('\r') => {
+                            accepted_schemas.insert(t.to_string());
+                        }
+                        _ => return Err(schemas_err()),
+                    }
+                }
+            }
+            Some(_) => return Err(schemas_err()),
+        }
+        Ok(Registry { keys, digest: sha256_hex(data), trust_root_digest: root.digest.clone(), signers, withdrawn_mandate_events, accepted_schemas })
     }
 }
 
@@ -475,10 +494,16 @@ fn independent_subset<'a>(evidence: &[&'a Evidence], identities: &[&str]) -> Vec
 }
 
 /// GEVP evaluator: returns (ok, metrics).
-fn gevp_evaluate(binding: &Value, evidence: &[Evidence]) -> (bool, Value) {
+/// `admissibility`: the Artifact Statement result (GEVP-21). VALIDATED holds on an
+/// admissible statement and needs no Record; without a statement it is evaluated as
+/// in revision 20. Mirrors `GEVPEvaluator.evaluate` in kernel.py.
+fn gevp_evaluate(binding: &Value, evidence: &[Evidence], admissibility: Option<&Value>) -> (bool, Value) {
     let required = binding["verification_condition"]["required_verification_state"]
         .as_str()
         .unwrap_or("");
+    if let ("VALIDATED", Some(a)) = (required, admissibility) {
+        return (a["admissible"].as_bool().unwrap_or(false), json!({ "record_count": evidence.len() }));
+    }
     match required {
         "COMMITTED" => {
             let ind = independent_by_verifier(evidence);
@@ -658,6 +683,9 @@ pub fn evaluation_result(claimed: Option<Epistemic>, context: &Value, registry_l
         if ctx.get("mandate").is_some() {
             reasons.push("no verifier registry loaded: mandate events (CANON-MND-013) cannot be checked");
         }
+        if ctx.get("artifact_statement").is_some() {
+            reasons.push("no verifier registry loaded: the artifact statement (CANON-VAL-002) cannot be checked");
+        }
     }
     if !freshness_check(&[], ctx).ok {
         reasons.push("the freshness policy in the request is invalid or incomplete");
@@ -733,6 +761,7 @@ pub fn verify(
 ) -> Value {
     let screening = registry.map(|r| screen(r, artifact_id, evidence));
     let (counted, excluded) = counted_evidence(evidence, screening.as_ref());
+    let admissibility = artifact::artifact_admissibility(context, artifact_id, registry);
     let normative: Vec<&Value> = bindings
         .iter()
         .filter(|b| b["status"].as_str() == Some("normative"))
@@ -743,7 +772,7 @@ pub fn verify(
     let mut gevp_metrics: Vec<(String, Value)> = Vec::new();
     let mut classifications: HashMap<String, Epistemic> = HashMap::new();
     for b in &gates {
-        let (ok, metrics) = gevp_evaluate(b, &counted);
+        let (ok, metrics) = gevp_evaluate(b, &counted, admissibility.as_ref());
         gevp_metrics.push((rid(b), metrics));
         if let Some(s) = classify(b, ok) {
             classifications.insert(rid(b), s);
@@ -878,6 +907,14 @@ pub fn verify(
         "registry_digest": registry.map(|r| r.digest.clone()),
         "trust_root_digest": registry.map(|r| r.trust_root_digest.clone()),
     });
+    if let Some(a) = admissibility {
+        let ok = a["admissible"].as_bool().unwrap_or(false);
+        let why = a["reason"].as_str().unwrap_or("").to_string();
+        record["artifact_admissibility"] = a;
+        if !ok {
+            mandate::reject(&mut record, &format!("CANON-VAL-002: artifact statement not admissible ({})", why));
+        }
+    }
     mandate::apply_mandate_and_profile(&mut record, context, claimed.map(|c| c.name()), registry);
     apply_supersedes(&mut record, context);
     let id = decision_id(&record);

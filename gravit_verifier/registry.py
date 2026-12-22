@@ -232,9 +232,12 @@ def verify_registry_signatures(data: bytes, signatures: str, root: TrustRoot) ->
 class VerifierRegistry:
     def __init__(
         self, keys: Dict[str, RegisteredKey], digest: str, trust_root_digest: str, signers: List[str],
-        withdrawn_mandate_events: frozenset = frozenset(),
+        withdrawn_mandate_events: frozenset = frozenset(), accepted_schemas: frozenset = frozenset(),
     ) -> None:
         self.keys = keys
+        # GEVP-21: schema identifiers an Artifact Statement may name (CANON-VAL-002).
+        # Covered by the root signatures, so a requester cannot extend the list.
+        self.accepted_schemas = accepted_schemas
         # docs/compromise-edge-cases.md: SHA3-256 hex digests of mandate events
         # the Trust Root withdrew; CANON-MND-013 excludes them.
         self.withdrawn_mandate_events = withdrawn_mandate_events
@@ -270,7 +273,12 @@ class VerifierRegistry:
         if not isinstance(withdrawn, list) or not all(
                 isinstance(w, str) and re.fullmatch(r"[0-9a-f]{64}", w) for w in withdrawn):
             raise RegistryError("withdrawn_mandate_events must be a list of SHA3-256 hex digests")
-        return cls(keys, hashlib.sha256(data).hexdigest(), trust_root.digest, signers, frozenset(withdrawn))
+        schemas = doc.get("accepted_schemas", [])
+        if not isinstance(schemas, list) or not all(
+                isinstance(x, str) and x and "\n" not in x and "\r" not in x for x in schemas):
+            raise RegistryError("accepted_schemas must be a list of non-empty strings without line breaks")
+        return cls(keys, hashlib.sha256(data).hexdigest(), trust_root.digest, signers, frozenset(withdrawn),
+                   frozenset(schemas))
 
     @classmethod
     def from_file(cls, path: str | Path, trust_root: TrustRoot) -> "VerifierRegistry":

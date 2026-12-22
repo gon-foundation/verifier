@@ -52,6 +52,7 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any, Dict, List, Optional, Tuple
 
+from .artifact import artifact_admissibility
 from .registry import MISSING, VerifierRegistry, excluded_entry, record_is_well_formed, screen_evidence
 
 
@@ -169,6 +170,9 @@ class DecisionRecord:
     # docs/evidence-profiles.md). Omitted when the context does not ask for them.
     mandate: Optional[Dict[str, Any]] = None
     evidence_profile: Optional[Dict[str, Any]] = None
+    # GEVP-21, CANON-VAL-002 revision 2.0: present only when the context carries
+    # an Artifact Statement, so records without it, and their decision_ids, are unchanged.
+    artifact_admissibility: Optional[Dict[str, Any]] = None
 
     def __post_init__(self) -> None:
         if not self.decision_id:
@@ -198,6 +202,8 @@ class DecisionRecord:
             "excluded_evidence": self.excluded_evidence,
             "registry_digest": self.registry_digest,
             "trust_root_digest": self.trust_root_digest,
+            **({"artifact_admissibility": self.artifact_admissibility}
+               if self.artifact_admissibility is not None else {}),
             **({"supersedes": self.supersedes} if self.supersedes is not None else {}),
             **({"mandate": self.mandate} if self.mandate is not None else {}),
             **({"evidence_profile": self.evidence_profile} if self.evidence_profile is not None else {}),
@@ -231,6 +237,23 @@ def _reject(record: "DecisionRecord", reason: str) -> None:
     record.status = DecisionStatus.REJECTED
     record.c_down = False
     record.reason = reason if record.reason == "All applicable Bindings satisfied" else f"{record.reason}; {reason}"
+
+
+ARTIFACT_NOT_ADMISSIBLE = "CANON-VAL-002: artifact statement not admissible"
+
+
+def apply_artifact_admissibility(record: "DecisionRecord", admissibility: Optional[Dict[str, Any]]) -> "DecisionRecord":
+    """GEVP-21: record the result of the Artifact Statement checks. A statement
+    that is given but not admissible leaves no final state (REJECTED), whatever
+    Records are given: a RAW Artifact must not be treated as admissible evidence.
+    Without a statement the record is returned unchanged."""
+    if admissibility is None:
+        return record
+    record.artifact_admissibility = admissibility
+    if not admissibility["admissible"]:
+        _reject(record, f"{ARTIFACT_NOT_ADMISSIBLE} ({admissibility['reason']})")
+    record.decision_id = record.content_id()
+    return record
 
 
 def apply_mandate_and_profile(record: "DecisionRecord", request: "VerificationRequest",
@@ -387,14 +410,15 @@ def freshness_check(evidence: List["EvidenceRecord"], context: Dict[str, Any]) -
 NO_REGISTRY_SIGNED = "no verifier registry loaded: independent signed evidence (CANON-SIG-011) cannot be evaluated"
 NO_REGISTRY_MANDATE = "no verifier registry loaded: mandate events (CANON-MND-013) cannot be checked"
 FRESHNESS_POLICY_INCOMPLETE = "the freshness policy in the request is invalid or incomplete"
+NO_REGISTRY_ARTIFACT = "no verifier registry loaded: the artifact statement (CANON-VAL-002) cannot be checked"
 
 
 def evaluation_result(claimed_state: Optional["EpistemicState"], context: Any, registry_loaded: bool) -> Dict[str, Any]:
     """GEVP Section "Result Vocabulary": "evaluated" or "not_evaluable", with reasons.
 
     "not_evaluable" means that a rule needed for the claimed state could not be
-    checked: signed evidence for a claimed Verified Fact, or the events of a
-    mandate named in the context, without an accepted Verifier Registry; or a
+    checked: signed evidence for a claimed Verified Fact, the events of a
+    mandate named in the context, or an Artifact Statement (GEVP-21), without an accepted Verifier Registry; or a
     freshness policy that is invalid or incomplete. Without a registry, a claim
     up to Probabilistic Assessment is still evaluated: no rule it needs requires
     the registry. Not part of the Decision Record, so decision_id is unchanged."""
@@ -405,6 +429,8 @@ def evaluation_result(claimed_state: Optional["EpistemicState"], context: Any, r
             reasons.append(NO_REGISTRY_SIGNED)
         if "mandate" in ctx:
             reasons.append(NO_REGISTRY_MANDATE)
+        if "artifact_statement" in ctx:
+            reasons.append(NO_REGISTRY_ARTIFACT)
     if not freshness_check([], ctx)["ok"]:
         reasons.append(FRESHNESS_POLICY_INCOMPLETE)
     return {"result": "not_evaluable" if reasons else "evaluated", "reasons": reasons}
@@ -453,12 +479,19 @@ class ObligationResolver:
 # ---------------------------------------------------------------------------
 
 class GEVPEvaluator:
-    def evaluate(self, binding: Dict[str, Any], evidence: List[EvidenceRecord]) -> Dict[str, Any]:
+    def evaluate(self, binding: Dict[str, Any], evidence: List[EvidenceRecord],
+                 admissibility: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        """`admissibility`: the Artifact Statement result (GEVP-21), None without a statement.
+        VALIDATED holds on an admissible statement and needs no Record; without a
+        statement it is evaluated as in revision 20 (one counted Record), where
+        VERIFIED ranks higher, so the outcome and decision_id are unchanged."""
         cond = binding["verification_condition"]
         required_state = cond["required_verification_state"]
 
         if required_state == VerificationState.COMMITTED.value:
             return self._check_convergence(evidence)
+        elif required_state == VerificationState.VALIDATED.value and admissibility is not None:
+            return {"ok": bool(admissibility["admissible"]), "metrics": {"record_count": len(evidence)}}
         elif required_state in (VerificationState.VERIFIED.value, VerificationState.VALIDATED.value):
             return {"ok": len(evidence) >= 1, "metrics": {"record_count": len(evidence)}}
         elif required_state == VerificationState.RAW.value:
@@ -838,12 +871,14 @@ class VerifierKernel:
         constraints = [b for b in bindings if b.get("kind") == BindingKind.CONSTRAINT.value]
 
         counted, excluded = counted_evidence(request.evidence, screening)
+        admissibility = artifact_admissibility(request.context, request.artifact_id, self.verifier_registry,
+                                               parse_utc_timestamp)
         gevp_results: Dict[str, Dict[str, Any]] = {}
         classifications: Dict[str, Optional[EpistemicState]] = {}
 
         for b in state_gates:
             rid = b["requirement_id"]
-            result = self.gevp.evaluate(b, counted)
+            result = self.gevp.evaluate(b, counted, admissibility)
             gevp_results[rid] = result
             classifications[rid] = self.veds.classify(b, result)
 
@@ -873,5 +908,6 @@ class VerifierKernel:
             registry_digest=self.verifier_registry.digest if self.verifier_registry else None,
             trust_root_digest=self.verifier_registry.trust_root_digest if self.verifier_registry else None,
         )
+        record = apply_artifact_admissibility(record, admissibility)
         record = apply_mandate_and_profile(record, request, self.verifier_registry)
         return apply_supersedes(record, request.context)

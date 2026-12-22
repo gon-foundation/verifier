@@ -313,7 +313,7 @@
    "success": "Speculative Claim"
   },
   "kind": "state_gate",
-  "notes": "Admissibility is not Truth. Critical barrier against epistemic elevation.\n",
+  "notes": "Admissibility is not Truth. Critical barrier against epistemic elevation. Revision 2.0 (draft-gravit-gevp-21): holds on an admissible Artifact Statement and needs no Record; a statement that is given but not admissible gives REJECTED; without a statement the rule is evaluated as in revision 1.0 (one counted Record) and decides no outcome.\n",
   "policy_obligation": {
    "additional_constraints": [
     "Admissibility is not Truth",
@@ -341,15 +341,15 @@
     "Forbidden transition: VALIDATED -> VERIFIED or COMMITTED without additional Records"
    ],
    "required_evidence": [
-    "Provenance resolves to identifiable origin",
-    "SHA3-256 integrity check",
-    "Freshness Bound satisfied",
-    "Schema / interpretability check"
+    "Artifact Statement signed by a registered, non-revoked key of the origin (provenance)",
+    "SHA3-256 of artifact_content equals content_sha3_256 (integrity)",
+    "created within the Freshness Bound, when the context carries a freshness policy",
+    "schema_id listed in accepted_schemas of the Verifier Registry (interpretability)"
    ],
    "required_verification_state": "VALIDATED",
    "transition_from": "RAW"
   },
-  "version": "1.0"
+  "version": "2.0"
  },
  {
   "canonical_reference": [

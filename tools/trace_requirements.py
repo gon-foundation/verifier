@@ -118,7 +118,20 @@ def profile_off():
 # (id, title, how the rule is switched off)
 RULES = [(rid, TITLES[rid], (gate_off if KINDS[rid] == "state_gate" else constraint_off)(rid))
          for rid in sorted(TITLES)]
+def statement_checks_off():
+    orig = kernel.artifact_admissibility
+
+    def adm(*a):
+        r = orig(*a)
+        if r is not None:
+            r["admissible"], r["reason"] = True, ""
+        return r
+    return patched(kernel, "artifact_admissibility", adm)
+
+
 RULES += [
+    ("CANON-VAL-002 (statement checks)", "An Artifact Statement is admissible only if every check passes; "
+     "otherwise REJECTED (GEVP-21)", statement_checks_off()),
     ("CANON-IND-004 (in convergence)", "Records sharing a verifier or a provenance count as one source",
      patched(kernel.GEVPEvaluator, "independent_subset", staticmethod(lambda evidence, identities=None: list(evidence)))),
     ("CANON-MND-013", "A mandate that is not active refuses the action", mandate_off()),
@@ -159,7 +172,8 @@ def render(cases, rows, uncovered):
           "A case is listed under a requirement if switching that rule off in the Python reference changes",
           "the case's outcome (status, final epistemic state, mandate state or evidence-profile result).",
           "An implementation that leaves the rule out therefore fails at least the listed cases.",
-          f"The suite has {len(cases)} cases (65 core, 46 mandate, 4 revision vectors with two decisions each).", "",
+          f"The suite has {len(cases)} cases (65 core, 46 mandate, 4 revision vectors with two decisions each, "
+          "20 Artifact Statement vectors).", "",
           "| Requirement | Rule | Cases that detect its absence |", "|---|---|---|"]
     for r in rows:
         n = len(r["cases"])
@@ -172,9 +186,9 @@ def render(cases, rows, uncovered):
     md += ["- CANON-IND-004 as a separate constraint never changes an outcome: the convergence check of the state gate "
            "already counts only independent sources (row \"CANON-IND-004 (in convergence)\"), so the constraint "
            "is redundant there, as `f < 0.3` is (CONFORMANCE.md, section 3)."]
-    md += ["- CANON-VAL-002 cannot be detected by any input: it holds under the same condition as CANON-VER-003 "
-           "(at least one counted Record), and VER-003 ranks higher, so VAL-002 never decides an outcome "
-           "(CONFORMANCE.md, section 3, item 10). A separate condition for VALIDATED is planned as a rule change."]
+    md += ["- CANON-VAL-002 decides an outcome since suite 0.3 (GEVP-21, revision 2.0): an admissible Artifact "
+           "Statement without any Record gives Speculative Claim. Without a statement it holds as in revision 20 "
+           "(one counted Record) and VER-003 ranks higher, so records without a statement are unchanged."]
     md += ["- CANON-NSD-007 is informative in a single stateless decision (CONFORMANCE.md, section 3); "
            "it cannot be tested by one vector.",
            "- Rules outside the decision kernel are tested in each implementation's own tests, not in this suite: "

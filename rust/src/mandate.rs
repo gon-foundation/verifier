@@ -313,7 +313,7 @@ pub fn profile_check(context: &Value, claimed: Option<&str>, registry: Option<&R
     out
 }
 
-fn reject(record: &mut Value, reason: &str) {
+pub(crate) fn reject(record: &mut Value, reason: &str) {
     record["final_epistemic_state"] = Value::Null;
     record["status"] = json!("REJECTED");
     record["c_down"] = json!(false);

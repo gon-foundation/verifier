@@ -226,7 +226,7 @@
     "r2"
    ]
   },
-  "explanation_id": "748c9e59e84602a2",
+  "explanation_id": "9d0cd7f9146688ff",
   "explanation_version": "1",
   "independence": {
    "claim_evaluated": "the admissible records come from 1 distinct registered operator(s): Example Operator A AG",
@@ -273,7 +273,7 @@
    {
     "kind": "state_gate",
     "requirement_id": "CANON-VAL-002",
-    "revision": "1.0",
+    "revision": "2.0",
     "title": "VALIDATED Artifact may be classified at most as Speculative Claim"
    },
    {

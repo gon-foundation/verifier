@@ -1,6 +1,6 @@
 {
  "suite": "gevp-conformance",
- "version": "0.2",
+ "version": "0.3",
  "requirements": [
   {
    "requirement": "CANON-FRS-005",
@@ -79,7 +79,9 @@
     "R-002/after",
     "R-003/after",
     "R-004/before",
-    "R-004/after"
+    "R-004/after",
+    "AS-005",
+    "AS-019"
    ]
   },
   {
@@ -123,7 +125,12 @@
   {
    "requirement": "CANON-VAL-002",
    "title": "VALIDATED Artifact may be classified at most as Speculative Claim",
-   "cases": []
+   "cases": [
+    "AS-001",
+    "AS-002",
+    "AS-003",
+    "AS-004"
+   ]
   },
   {
    "requirement": "CANON-VER-003",
@@ -154,7 +161,26 @@
     "core/coverage_validated_two_demotions",
     "core/coverage_validated_unclaimed",
     "core/verifier_id_removed_no_registry_malformed",
-    "R-001/after"
+    "R-001/after",
+    "AS-006"
+   ]
+  },
+  {
+   "requirement": "CANON-VAL-002 (statement checks)",
+   "title": "An Artifact Statement is admissible only if every check passes; otherwise REJECTED (GEVP-21)",
+   "cases": [
+    "AS-007",
+    "AS-008",
+    "AS-009",
+    "AS-010",
+    "AS-011",
+    "AS-012",
+    "AS-013",
+    "AS-014",
+    "AS-015",
+    "AS-016",
+    "AS-017",
+    "AS-018"
    ]
   },
   {
@@ -267,6 +293,7 @@
  "cases_without_rule": [
   "core/no_evidence_no_claim",
   "core/no_evidence_claims_fact",
-  "core/result_false_no_registry"
+  "core/result_false_no_registry",
+  "AS-020"
  ]
 }

@@ -1,36 +1,44 @@
 # gevp-conformance
 
 A test suite for implementations of the decision rules of
-[draft-gravit-gevp-20](https://datatracker.ietf.org/doc/draft-gravit-gevp/20/).
+draft-gravit-gevp-21 ([`ietf/draft-gravit-gevp-21.xml`](../ietf/draft-gravit-gevp-21.xml); suites 0.1
+and 0.2 follow [draft-gravit-gevp-20](https://datatracker.ietf.org/doc/draft-gravit-gevp/20/)).
 Any implementation, in any language, can run it. The result is one line, for example:
 
 ```
-my-verifier: passes gevp-conformance suite version 0.2 (119 of 119 cases, suite sha256 776b51525e8123ca)
+my-verifier: passes gevp-conformance suite version 0.3 (139 of 139 cases, suite sha256 f84706fd84df20a2)
 ```
 
 ## What the suite is
 
-Version 0.2 has 119 cases:
+Version 0.3 has 139 cases:
 
 - 65 core vectors (`tests/golden/vectors.json`);
 - 46 mandate vectors (`tests/golden/mandate_vectors.json`, M-, P-, C- and D- vectors);
-- 4 revision vectors with two decisions each (`tests/golden/revision_vectors.json`).
+- 4 revision vectors with two decisions each (`tests/golden/revision_vectors.json`);
+- 20 Artifact Statement vectors (`tests/golden/artifact_vectors.json`, AS-001 to AS-020, GEVP-21).
 
 A case passes only if the Decision Record equals the expected record as a JSON value,
 `decision_id` included, and the evaluation result equals the expected one
-([`evaluation-0.2.json`](evaluation-0.2.json)): `evaluated` or `not_evaluable` with its reasons
+([`evaluation-0.3.json`](evaluation-0.3.json)): `evaluated` or `not_evaluable` with its reasons
 (GEVP Section "Result Vocabulary"; `not_evaluable` when a rule needed for the claimed state could
 not be checked).
+
+Version 0.3 (21 Dec 2026) adds 20 vectors for the Artifact Statement and CANON-VAL-002 revision 2.0
+(draft-gravit-gevp-21): an admissible statement without any Record gives Speculative Claim, and a
+statement that is given but not admissible gives REJECTED. The coverage audit had found that the
+draft required this admissibility step while no implementation modelled it. The 119 earlier cases
+are unchanged.
 
 Version 0.2 (21 Dec 2026) has the same 119 cases as 0.1 and adds the evaluation result. The
 specification coverage audit ([`spec-coverage.md`](spec-coverage.md)) found that the draft requires
 it (MUST) while only the Python reference had it; Rust, Go and TypeScript now have it too. Version
 0.1 stays as it was ([`suite-0.1.json`](suite-0.1.json)); results stated for 0.1 remain results
-for 0.1.
+for 0.1, and likewise for 0.2 ([`suite-0.2.json`](suite-0.2.json)).
 
-[`suite-0.2.json`](suite-0.2.json) fixes the suite: it holds the sha256 of each vector file and
+[`suite-0.3.json`](suite-0.3.json) fixes the suite: it holds the sha256 of each vector file and
 the list of case ids. If a vector file differs from it, the run stops, because the result would
-not be a result for version 0.2. A new set of vectors gets a new version number; a published
+not be a result for version 0.3. A new set of vectors gets a new version number; a published
 version does not change.
 
 [`requirements.md`](requirements.md) lists, for each requirement of the draft, the cases that
@@ -81,12 +89,12 @@ Then run:
 conformance-test --impl-cmd "<your program>" --name "<your label>" --out report.json
 ```
 
-To state the result, use this wording: "passes gevp-conformance suite version 0.2, result
+To state the result, use this wording: "passes gevp-conformance suite version 0.3, result
 published at [link]", and link a public copy of `report.json`.
 
 ## What a pass does not show
 
-A pass shows that the implementation gives the expected Decision Record on these 119 cases. It
+A pass shows that the implementation gives the expected Decision Record on these 139 cases. It
 does not show that it behaves correctly on other input; the differential runs in `reports/` cover
 far more cases for the four implementations here. The expected records come from the Python
 reference, so a pass means agreement with it. Where the reference departs from the draft, the
