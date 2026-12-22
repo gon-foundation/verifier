@@ -677,7 +677,8 @@ const TIGHTENING = new Set(["mandate-suspended", "mandate-revoked"]);
 const EVENT_TYPES = new Set(["mandate-suspended", "mandate-resumed", "mandate-revoked", "stream-verification"]);
 const EVENT_TEXT_FIELDS = ["mandate_id", "event_type", "suspension_id", "event_timestamp", "issuer", "set_sha256"];
 const PROFILE_MEMBERS = new Set(["profile_id", "version", "claimed_state", "freshness_max_age_seconds", "high_impact",
-  "registry_required", "mandate_required", "mandate_liveness_max_age_seconds"]);
+  "registry_required", "mandate_required", "mandate_liveness_max_age_seconds",
+  "artifact_statement_required", "accepted_artifact_schemas", "min_independent_operators"]);
 const EPISTEMIC_VALUES = new Set(["Verified Fact", "Probabilistic Assessment", "Speculative Claim"]);
 const I63 = 1n << 63n;
 
@@ -809,7 +810,8 @@ export function mandateState(context: Obj, reg: Registry | null): Obj {
   return out;
 }
 
-export function profileCheck(context: Obj, claimed: Epistemic | null, reg: Registry | null): Obj {
+export function profileCheck(context: Obj, claimed: Epistemic | null, reg: Registry | null,
+  admissibility: Obj | null = null, independent: Json | undefined = undefined): Obj {
   const out: Obj = { profile_id: null, version: null, profile_digest: null, met: false, unmet: [] };
   const p = context.evidence_profile;
   const pid = isObj(p) ? nonemptyText(p.profile_id) : null;
@@ -846,6 +848,29 @@ export function profileCheck(context: Obj, claimed: Epistemic | null, reg: Regis
     if (v === null) unmet.push("mandate_liveness_max_age_seconds invalid in profile");
     else if (c === null || c > v) unmet.push("liveness bound weaker than profile");
   }
+  const admissible = admissibility !== null && admissibility.admissible === true;
+  if ("artifact_statement_required" in p) {
+    if (typeof p.artifact_statement_required !== "boolean") unmet.push("artifact_statement_required invalid in profile");
+    else if (p.artifact_statement_required && !admissible) unmet.push("no admissible artifact statement");
+  }
+  if ("accepted_artifact_schemas" in p) {
+    const v = p.accepted_artifact_schemas;
+    const list = Array.isArray(v) ? v.map((x) => nonemptyText(x)) : [];
+    const valid = Array.isArray(v) && v.length > 0 && list.every((x) => x !== null) && new Set(list).size === list.length;
+    if (!valid) unmet.push("accepted_artifact_schemas invalid in profile");
+    else {
+      const st = context.artifact_statement;
+      const schema = isObj(st) && typeof st.schema_id === "string" ? st.schema_id : null;
+      if (!admissible || schema === null || !list.includes(schema)) unmet.push("artifact schema not accepted by profile");
+    }
+  }
+  if ("min_independent_operators" in p) {
+    const v = count(p.min_independent_operators);
+    if (v === null || v < 1) unmet.push("min_independent_operators invalid in profile");
+    else if (typeof independent !== "number" || !Number.isInteger(independent) || independent < v) {
+      unmet.push("fewer independent sources than profile");
+    }
+  }
   out.met = unmet.length === 0;
   out.unmet = unmet;
   return out;
@@ -868,7 +893,10 @@ function applyMandateAndProfile(record: Obj, context: Obj, claimed: Epistemic | 
     if (m.mandate_state !== "active") reject(record, `${MANDATE_RULE}: mandate ${m.mandate_state as string} (${m.reason as string})`);
   }
   if ("evidence_profile" in context) {
-    const pr = profileCheck(context, claimed, reg);
+    const adm = isObj(record.artifact_admissibility) ? record.artifact_admissibility : null;
+    const cm = record.convergence_metrics;
+    const nal = isObj(cm) && isObj(cm["CANON-NAL-001"]) ? cm["CANON-NAL-001"] : null;
+    const pr = profileCheck(context, claimed, reg, adm, nal === null ? undefined : nal.independent_records);
     record.evidence_profile = pr;
     if (pr.met !== true) reject(record, "evidence profile not met: " + (pr.unmet as string[]).join(", "));
   }

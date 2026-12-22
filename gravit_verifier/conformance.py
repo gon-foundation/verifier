@@ -34,12 +34,12 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 SUITE_NAME = "gevp-conformance"
-SUITE_VERSION = "0.3"
+SUITE_VERSION = "0.4"
 ROOT = Path(__file__).resolve().parent.parent
 SOURCES = ("tests/golden/vectors.json", "tests/golden/mandate_vectors.json", "tests/golden/revision_vectors.json",
-           "tests/golden/artifact_vectors.json")
+           "tests/golden/artifact_vectors.json", "tests/golden/bio_profile_vectors.json")
 STEMS = {"none": None, "registry": "registry", "valid_from": "registry_valid_from"}
-EVALUATIONS = "conformance/evaluation-0.3.json"  # expected Result Vocabulary per case (since 0.2)
+EVALUATIONS = "conformance/evaluation-0.4.json"  # expected Result Vocabulary per case (since 0.2)
 
 
 def _sha256(p: Path) -> str:
@@ -72,6 +72,9 @@ def load_cases(root: Path = ROOT) -> List[Dict[str, Any]]:
                 s["context"], s["expected"])
     for v in json.loads((g / "artifact_vectors.json").read_text(encoding="utf-8"))["vectors"]:
         add(v["id"], SOURCES[3], v["registry"], v["name"], v["claimed_state"], v["evidence"], v["context"],
+            v["expected"])
+    for v in json.loads((g / "bio_profile_vectors.json").read_text(encoding="utf-8"))["vectors"]:
+        add(v["id"], SOURCES[4], v["registry"], v["name"], v["claimed_state"], v["evidence"], v["context"],
             v["expected"])
     return cases
 

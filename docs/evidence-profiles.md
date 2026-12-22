@@ -21,12 +21,13 @@ An evidence profile is a named, versioned and hashed set of requirements for one
 | profile_id, version | name and version, e.g. gevp-profile/payment/1 | new |
 | claimed_state | the state the action requires, e.g. Verified Fact | request |
 | freshness_max_age_seconds | maximum age of counted Records | Freshness |
-| min_independent_operators | Operators whose Records must converge | Independence and Convergence |
+| min_independent_operators | independent sources whose Records must converge (implemented, suite 0.4: counted as `independent_records` of CANON-NAL-001) | Independence and Convergence |
 | high_impact | marks the decision as high impact (provenance rule CANON-PRV-006) | context |
 | registry_required | an accepted Verifier Registry is mandatory | Verifier Registry |
 | hybrid_required | hybrid post-quantum signatures required | Hybrid Signature Profile |
 | mandate_required, mandate_liveness_max_age_seconds | a mandate reference and its liveness | suspension events note |
 | receipt_required | a Decision Receipt with log inclusion is required | Decision Receipts |
+| artifact_statement_required, accepted_artifact_schemas | data must carry an admissible Artifact Statement in a schema the profile names (implemented, suite 0.4; [bio-profile.md](bio-profile.md)) | Artifact Statement (GEVP-21) |
 
 A request that names a profile is checked against it before evaluation. If the context sets weaker values than the profile, the decision is REJECTED with the reason "profile not met"; stronger values are allowed. The Decision Record carries profile_id, version and profile_digest (SHA3-256 of the canonical profile), covered by decision_id.
 

@@ -1,6 +1,6 @@
 {
  "suite": "gevp-conformance",
- "version": "0.3",
+ "version": "0.4",
  "requirements": [
   {
    "requirement": "CANON-FRS-005",
@@ -81,7 +81,11 @@
     "R-004/before",
     "R-004/after",
     "AS-005",
-    "AS-019"
+    "AS-019",
+    "BP-001",
+    "BP-002",
+    "BP-008",
+    "BP-014"
    ]
   },
   {
@@ -180,7 +184,8 @@
     "AS-015",
     "AS-016",
     "AS-017",
-    "AS-018"
+    "AS-018",
+    "BP-005"
    ]
   },
   {
@@ -194,7 +199,8 @@
     "core/weak_record_drags_source_down",
     "core/weak_record_drags_source_down_reversed",
     "core/two_keys_one_operator",
-    "core/relay_declared_one_root"
+    "core/relay_declared_one_root",
+    "BP-006"
    ]
   },
   {
@@ -286,7 +292,17 @@
     "P-002",
     "P-003",
     "P-004",
-    "P-006"
+    "P-006",
+    "BP-003",
+    "BP-004",
+    "BP-005",
+    "BP-006",
+    "BP-007",
+    "BP-009",
+    "BP-010",
+    "BP-011",
+    "BP-012",
+    "BP-013"
    ]
   }
  ],
