@@ -17,8 +17,8 @@ checks the specification itself, requirement by requirement.
 | A | Implemented in all four, tested by gevp-conformance vectors | 21 |
 | B | Implemented in all four, tested outside the suite (own tests, differential runs, code inspection) | 6 |
 | C | Implemented only in part: not in every implementation, or not in every case the text names | 4 |
-| D | Not implemented, or the text describes something the implementations do not model | 1 |
-| E | Obligation of a deployment or operator, not of the decision code | 6 |
+| D | Not implemented, or the text describes something the implementations do not model | 0 |
+| E | Obligation of a deployment or operator, not of the decision code | 7 |
 | F | Editorial: binds later revisions of the draft | 1 |
 
 ## Table
@@ -61,7 +61,7 @@ checks the specification itself, requirement by requirement.
 | 34 | 1404 | The theta threshold and its calibration MUST be documented | E | Deployment |
 | 35 | 1411 | A single Record MUST NOT satisfy Verified Fact | A | CANON-VER-003, NAL-001 |
 | 36 | 1433 | Independence criteria at least as strict as VEDS Section 4.6.2 | C | The grouping of the convergence section is implemented; no document compares it with VEDS 4.6.2 |
-| 37 | 1436 | Criteria MUST be documented in a VEDS Conformance Statement | D | No VEDS Conformance Statement exists in this repository |
+| 37 | 1436 | Criteria MUST be documented in a VEDS Conformance Statement | E | Published: `conformance/veds-conformance-statement.md`, items (a) to (e) of VEDS Section 5.2, with the 12 year retention of the hosted deployment |
 | 38 | 1445 | RAW or VALIDATED Artifacts MUST NOT be treated as COMMITTED | A | CANON-NAL-001 |
 | 39 | 1448 | Only Convergence over independent Records reaches COMMITTED | A | CANON-NAL-001, IND-004 |
 
@@ -83,7 +83,7 @@ checks the specification itself, requirement by requirement.
 
 ## What follows from this table
 
-1. The remaining D row (37) needs a VEDS Conformance Statement document; rows 1 and 31 to 33 are closed.
+1. No D rows remain: rows 1 and 31 to 33 are closed by GEVP-21, row 37 by the VEDS Conformance Statement (class E).
 2. The remaining C rows need a sharper text (row 9) or a document (row 36); rows 23 and 24 concern the optional
    hybrid profile.
 3. B rows that can be tested by input (row 5) get suite vectors in the next suite version.
