@@ -18,9 +18,10 @@ const WITHDRAWN: &str = "withdrawn by the Trust Root";
 const TIGHTENING: [&str; 2] = ["mandate-suspended", "mandate-revoked"];
 const EVENT_TYPES: [&str; 4] = ["mandate-suspended", "mandate-resumed", "mandate-revoked", "stream-verification"];
 const EVENT_TEXT_FIELDS: [&str; 6] = ["mandate_id", "event_type", "suspension_id", "event_timestamp", "issuer", "set_sha256"];
-const PROFILE_MEMBERS: [&str; 8] = [
+const PROFILE_MEMBERS: [&str; 11] = [
     "profile_id", "version", "claimed_state", "freshness_max_age_seconds", "high_impact",
     "registry_required", "mandate_required", "mandate_liveness_max_age_seconds",
+    "artifact_statement_required", "accepted_artifact_schemas", "min_independent_operators",
 ];
 const EPISTEMIC_VALUES: [&str; 3] = ["Verified Fact", "Probabilistic Assessment", "Speculative Claim"];
 
@@ -245,7 +246,8 @@ pub fn mandate_state(context: &Value, registry: Option<&Registry>) -> Value {
 }
 
 /// Mirrors `profile_check` in mandate.py.
-pub fn profile_check(context: &Value, claimed: Option<&str>, registry: Option<&Registry>) -> Value {
+pub fn profile_check(context: &Value, claimed: Option<&str>, registry: Option<&Registry>,
+                     admissibility: Option<&Value>, independent_records: Option<&Value>) -> Value {
     let mut out = json!({"profile_id": null, "version": null, "profile_digest": null, "met": false, "unmet": []});
     let p = context.get("evidence_profile").filter(|v| v.is_object());
     let (p, pid, version) = match p.map(|p| (p, nonempty_text(p.get("profile_id")), count(p.get("version")))) {
@@ -308,6 +310,42 @@ pub fn profile_check(context: &Value, claimed: Option<&str>, registry: Option<&R
             },
         }
     }
+    let admissible = admissibility.and_then(|a| a.get("admissible")) == Some(&Value::Bool(true));
+    if let Some(v) = p.get("artifact_statement_required") {
+        match v.as_bool() {
+            None => unmet.push("artifact_statement_required invalid in profile".into()),
+            Some(true) if !admissible => unmet.push("no admissible artifact statement".into()),
+            Some(_) => {}
+        }
+    }
+    if let Some(v) = p.get("accepted_artifact_schemas") {
+        let list: Option<Vec<&str>> = v.as_array().filter(|a| !a.is_empty())
+            .and_then(|a| a.iter().map(|x| nonempty_text(Some(x))).collect());
+        let distinct = list.as_ref().map(|l| {
+            let mut s = l.clone();
+            s.sort();
+            s.dedup();
+            s.len() == l.len()
+        });
+        match (list, distinct) {
+            (Some(l), Some(true)) => {
+                let schema = context.get("artifact_statement").and_then(|st| st.get("schema_id")).and_then(Value::as_str);
+                if !admissible || !schema.map_or(false, |s| l.contains(&s)) {
+                    unmet.push("artifact schema not accepted by profile".into());
+                }
+            }
+            _ => unmet.push("accepted_artifact_schemas invalid in profile".into()),
+        }
+    }
+    if let Some(v) = p.get("min_independent_operators") {
+        match count(Some(v)).filter(|n| *n >= 1) {
+            None => unmet.push("min_independent_operators invalid in profile".into()),
+            Some(n) => match count(independent_records) {
+                Some(c) if c >= n => {}
+                _ => unmet.push("fewer independent sources than profile".into()),
+            },
+        }
+    }
     out["met"] = json!(unmet.is_empty());
     out["unmet"] = json!(unmet);
     out
@@ -337,7 +375,10 @@ pub(crate) fn apply_mandate_and_profile(record: &mut Value, context: &Value, cla
         }
     }
     if context.get("evidence_profile").is_some() {
-        let pr = profile_check(context, claimed, registry);
+        let adm = record.get("artifact_admissibility").cloned();
+        let ind = record.get("convergence_metrics").and_then(|m| m.get("CANON-NAL-001"))
+            .and_then(|m| m.get("independent_records")).cloned();
+        let pr = profile_check(context, claimed, registry, adm.as_ref(), ind.as_ref());
         let met = pr["met"].as_bool().unwrap_or(false);
         let unmet: Vec<String> = pr["unmet"].as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default();
         record["evidence_profile"] = pr;

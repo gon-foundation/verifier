@@ -273,7 +273,9 @@ def apply_mandate_and_profile(record: "DecisionRecord", request: "VerificationRe
             _reject(record, f"{MANDATE_RULE}: mandate {m['mandate_state']} ({m['reason']})")
     if "evidence_profile" in ctx:
         claimed = request.claimed_state.value if request.claimed_state else None
-        pr = profile_check(ctx, claimed, registry, canonical_json)
+        nal = record.convergence_metrics.get("CANON-NAL-001") if isinstance(record.convergence_metrics, dict) else None
+        pr = profile_check(ctx, claimed, registry, canonical_json, record.artifact_admissibility,
+                           nal.get("independent_records") if isinstance(nal, dict) else None)
         record.evidence_profile = pr
         if not pr["met"]:
             _reject(record, "evidence profile not met: " + ", ".join(pr["unmet"]))

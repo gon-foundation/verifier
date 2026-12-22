@@ -38,6 +38,8 @@ _SHA256_HEX = re.compile(r"[0-9a-f]{64}")
 PROFILE_MEMBERS = (
     "profile_id", "version", "claimed_state", "freshness_max_age_seconds", "high_impact",
     "registry_required", "mandate_required", "mandate_liveness_max_age_seconds",
+    # docs/evidence-profiles.md, profile members for evidence from data (bio profile, draft)
+    "artifact_statement_required", "accepted_artifact_schemas", "min_independent_operators",
 )
 EPISTEMIC_VALUES = ("Verified Fact", "Probabilistic Assessment", "Speculative Claim")
 
@@ -209,7 +211,9 @@ def mandate_state(context: Dict[str, Any], registry: Optional[VerifierRegistry],
 
 
 def profile_check(context: Dict[str, Any], claimed_state: Optional[str],
-                  registry: Optional[VerifierRegistry], canonical_json) -> Dict[str, Any]:
+                  registry: Optional[VerifierRegistry], canonical_json,
+                  admissibility: Optional[Dict[str, Any]] = None,
+                  independent_records: Any = None) -> Dict[str, Any]:
     """Check the request against the evidence profile in the context. Stronger
     values than the profile are allowed; weaker or missing ones are not. A
     member this implementation does not support makes the profile unmet, so a
@@ -257,6 +261,28 @@ def profile_check(context: Dict[str, Any], claimed_state: Optional[str],
             unmet.append("mandate_liveness_max_age_seconds invalid in profile")
         elif not _is_count(c) or c > v:
             unmet.append("liveness bound weaker than profile")
+    admissible = isinstance(admissibility, dict) and admissibility.get("admissible") is True
+    if "artifact_statement_required" in p:
+        if not isinstance(p["artifact_statement_required"], bool):
+            unmet.append("artifact_statement_required invalid in profile")
+        elif p["artifact_statement_required"] and not admissible:
+            unmet.append("no admissible artifact statement")
+    if "accepted_artifact_schemas" in p:
+        v = p["accepted_artifact_schemas"]
+        if not isinstance(v, list) or not v or len(set(map(str, v))) != len(v) \
+                or any(not _text_ok(x) or not x for x in v):
+            unmet.append("accepted_artifact_schemas invalid in profile")
+        else:
+            st = context.get("artifact_statement")
+            schema = st.get("schema_id") if isinstance(st, dict) else None
+            if not admissible or schema not in v:
+                unmet.append("artifact schema not accepted by profile")
+    if "min_independent_operators" in p:
+        v = p["min_independent_operators"]
+        if not _is_count(v) or v < 1:
+            unmet.append("min_independent_operators invalid in profile")
+        elif not _is_count(independent_records) or independent_records < v:
+            unmet.append("fewer independent sources than profile")
 
     out["met"] = not unmet
     return out

@@ -35,6 +35,7 @@ var eventTextFields = []string{"mandate_id", "event_type", "suspension_id", "eve
 var profileMembers = map[string]bool{
 	"profile_id": true, "version": true, "claimed_state": true, "freshness_max_age_seconds": true, "high_impact": true,
 	"registry_required": true, "mandate_required": true, "mandate_liveness_max_age_seconds": true,
+	"artifact_statement_required": true, "accepted_artifact_schemas": true, "min_independent_operators": true,
 }
 var epistemicValues = map[string]bool{"Verified Fact": true, "Probabilistic Assessment": true, "Speculative Claim": true}
 
@@ -306,7 +307,7 @@ func MandateState(context map[string]any, reg *Registry) map[string]any {
 }
 
 // ProfileCheck mirrors profile_check in mandate.py.
-func ProfileCheck(context map[string]any, claimed *Epistemic, reg *Registry) map[string]any {
+func ProfileCheck(context map[string]any, claimed *Epistemic, reg *Registry, admissibility map[string]any, independent any) map[string]any {
 	out := map[string]any{"profile_id": nil, "version": nil, "profile_digest": nil, "met": false, "unmet": []any{}}
 	p, isObj := context["evidence_profile"].(map[string]any)
 	pid, ok1 := nonemptyText(p["profile_id"])
@@ -373,6 +374,45 @@ func ProfileCheck(context map[string]any, claimed *Epistemic, reg *Registry) map
 			unmet = append(unmet, "liveness bound weaker than profile")
 		}
 	}
+	admissible := admissibility != nil && admissibility["admissible"] == true
+	if v, present := p["artifact_statement_required"]; present {
+		if b, ok := v.(bool); !ok {
+			unmet = append(unmet, "artifact_statement_required invalid in profile")
+		} else if b && !admissible {
+			unmet = append(unmet, "no admissible artifact statement")
+		}
+	}
+	if v, present := p["accepted_artifact_schemas"]; present {
+		arr, ok := v.([]any)
+		valid := ok && len(arr) > 0
+		seen := map[string]bool{}
+		for _, x := range arr {
+			s, okx := nonemptyText(x)
+			if !okx || seen[s] {
+				valid = false
+				break
+			}
+			seen[s] = true
+		}
+		if !valid {
+			unmet = append(unmet, "accepted_artifact_schemas invalid in profile")
+		} else {
+			schema := ""
+			if st, okst := context["artifact_statement"].(map[string]any); okst {
+				schema, _ = st["schema_id"].(string)
+			}
+			if !admissible || !seen[schema] {
+				unmet = append(unmet, "artifact schema not accepted by profile")
+			}
+		}
+	}
+	if v, present := p["min_independent_operators"]; present {
+		if pv, ok := count(v, true); !ok || pv < 1 {
+			unmet = append(unmet, "min_independent_operators invalid in profile")
+		} else if n, okn := independent.(int); !okn || int64(n) < pv {
+			unmet = append(unmet, "fewer independent sources than profile")
+		}
+	}
 	list := make([]any, len(unmet))
 	for i, u := range unmet {
 		list[i] = u
@@ -405,7 +445,14 @@ func applyMandateAndProfile(record map[string]any, context map[string]any, claim
 		}
 	}
 	if hasKey(context, "evidence_profile") {
-		pr := ProfileCheck(context, claimed, reg)
+		adm, _ := record["artifact_admissibility"].(map[string]any)
+		var independent any
+		if m, ok := record["convergence_metrics"].(map[string]any); ok {
+			if nal, ok := m["CANON-NAL-001"].(map[string]any); ok {
+				independent = nal["independent_records"]
+			}
+		}
+		pr := ProfileCheck(context, claimed, reg, adm, independent)
 		record["evidence_profile"] = pr
 		if pr["met"] != true {
 			parts := []string{}
