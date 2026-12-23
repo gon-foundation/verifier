@@ -1,5 +1,5 @@
 {
-  "verifier_release": "v0.10.0",
+  "verifier_release": "v0.11.0",
   "golden_vectors": 65,
   "hybrid_vectors": 13,
   "revision_vectors": 4,
