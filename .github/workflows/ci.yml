@@ -94,8 +94,18 @@ jobs:
         run: docker build -f conformance/Dockerfile -t gevp-conformance .
       - name: Suite on all four implementations in the image
         run: docker run --rm gevp-conformance --impl=all
-      - name: One seed of claim A-008 reproduces in the image
+      # The published seeds of A-008 were decided before min_independent_operators
+      # became a supported profile member (suite 0.4). Later code decides 3 of the
+      # 10,000 cases of seed 300101 differently, so the claim is repeated on the
+      # last commit before that change, with today's comparison script.
+      - uses: actions/checkout@v4
+        with:
+          ref: f385c79f736bada9a5e08133fdc68d4768ccb4e9
+          path: claim-a008
+      - name: Build the image of the code claim A-008 is about
+        run: docker build -f claim-a008/conformance/Dockerfile -t gevp-claim-a008 claim-a008
+      - name: One seed of claim A-008 reproduces in that image
         run: >
-          docker run --rm --entrypoint sh gevp-conformance -c
+          docker run --rm -v "$PWD/tools/difftest_compare.py:/compare.py:ro" --entrypoint sh gevp-claim-a008 -c
           "python tools/difftest_mandate_runner.py . 300101 300101 1 /tmp/s.jsonl edge-revoked &&
-          python tools/difftest_compare.py reports/difftest-edge-2026-12-20/edge-revoked-seeds.jsonl.gz /tmp/s.jsonl"
+          python /compare.py reports/difftest-edge-2026-12-20/edge-revoked-seeds.jsonl.gz /tmp/s.jsonl"

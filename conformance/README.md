@@ -79,7 +79,9 @@ docker run --rm gevp-conformance                 # all four implementations
 
 The same image repeats the differential runs behind claims A-007 and A-008 on
 [agoranet.work](https://agoranet.work/); the commands are at the top of the
-[Dockerfile](Dockerfile).
+[Dockerfile](Dockerfile). For the mandate runs with profiles (A-008), build the image from commit
+`f385c79`: the code since suite 0.4 supports more profile members and decides a few of those cases
+differently.
 
 ## Your own implementation
 
