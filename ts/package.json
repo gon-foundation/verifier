@@ -1,6 +1,6 @@
 {
   "name": "@gravit/verifier-ts",
-  "version": "0.9.1",
+  "version": "0.10.0",
   "private": true,
   "description": "TypeScript port of the Gravit Verifier kernel (Python reference, Rust and Go ports).",
   "license": "Apache-2.0",

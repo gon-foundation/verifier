@@ -57,7 +57,7 @@ repositories link here instead of repeating these numbers.
 | Item | Today |
 |---|---|
 | Reference verifier | {s['verifier_release']}, Python and Rust, Apache-2.0 |
-| Further implementations | Go (`go/`) and TypeScript (`ts/`); the changes since {s['verifier_release']} (mandate state, key compromise, Artifact Statement) are in `main`, not yet in a release |
+| Further implementations | Go (`go/`) and TypeScript (`ts/`), same rules; the hybrid profile is in Python and Rust only |
 | Conformance suite | gevp-conformance {s['conformance_suite']}, {s['conformance_cases']} cases, passed by Python, Rust, Go and TypeScript |
 | Golden test vectors | {s['golden_vectors']}, reproduced by Python and Rust in CI |
 | Hybrid signature vectors | {s['hybrid_vectors']} (H-001 to H-{s['hybrid_vectors']:03d}) |
