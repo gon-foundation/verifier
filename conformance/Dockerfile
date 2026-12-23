@@ -5,6 +5,7 @@
 #   docker build -f conformance/Dockerfile -t gevp-conformance .
 #   docker run --rm gevp-conformance                     # suite on all four
 #   docker run --rm gevp-conformance --impl=rust         # one implementation
+#   # A-008: build from commit f385c79 (see conformance/README.md), then
 #   docker run --rm --entrypoint sh gevp-conformance -c \
 #     "python tools/difftest_mandate_runner.py . 300101 300102 2 /tmp/s.jsonl edge-revoked && \
 #      python tools/difftest_compare.py reports/difftest-edge-2026-12-20/edge-revoked-seeds.jsonl.gz /tmp/s.jsonl"

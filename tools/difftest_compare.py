@@ -5,7 +5,8 @@ usage: python tools/difftest_compare.py <published seeds.jsonl.gz> <my-seeds.jso
 Ignores only timings (every member whose name ends in "seconds") and treats a
 missing "mode" as "base", so that lines written before the mode member existed
 compare equal. Prints RESULT: REPRODUCED, or NOT REPRODUCED with every seed
-that differs, is not published, or has mismatches.
+that differs, is not published, or has mismatches. Exit code: 0 reproduced,
+1 not reproduced (or no seed compared), so that CI fails when it should.
 """
 import gzip
 import json
@@ -31,4 +32,6 @@ with open(sys.argv[2], encoding="utf-8") as f:
             bad.append(mine["seed"])
 
 print(f"{n} seeds compared, {n - len(bad)} equal to the published lines")
-print("RESULT: REPRODUCED" if n and not bad else f"RESULT: NOT REPRODUCED {sorted(bad)}")
+ok = n > 0 and not bad
+print("RESULT: REPRODUCED" if ok else f"RESULT: NOT REPRODUCED {sorted(bad)}")
+sys.exit(0 if ok else 1)
