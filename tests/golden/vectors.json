@@ -9502,9 +9502,7 @@
      "constraint_ok": true
     },
     "CANON-NAL-001": {
-     "f": 0.0,
-     "h": 1.0,
-     "independent_records": 2
+     "independent_records": 1
     },
     "CANON-NSD-007": {
      "constraint_ok": true
@@ -9513,17 +9511,10 @@
      "constraint_ok": true
     },
     "CANON-RES-012": {
-     "constraint_ok": true,
-     "contradicting_records": [],
-     "no_verdict_records": [],
-     "supporting_sources": 1
+     "constraint_ok": true
     },
     "CANON-SIG-011": {
-     "admissible_records": 2,
-     "constraint_ok": false,
-     "independent_sources": 1,
-     "integrity_hashes": 1,
-     "registry": true
+     "constraint_ok": true
     },
     "CANON-VAL-002": {
      "record_count": 2
@@ -9532,14 +9523,14 @@
      "record_count": 2
     }
    },
-   "decision_id": "b1f2eb5c98524c5d",
+   "decision_id": "2c0457962a55ccbf",
    "evidence_ids": [
     "r1",
     "r2"
    ],
    "excluded_evidence": [],
    "final_epistemic_state": "Probabilistic Assessment",
-   "reason": "CANON-SIG-011: signed evidence from independent operators does not converge; claimed 'Verified Fact' not justified by evidence; capped at 'Probabilistic Assessment'",
+   "reason": "claimed 'Verified Fact' not justified by evidence; capped at 'Probabilistic Assessment'",
    "registry_digest": "65579301a6f35f5ca8d20c0b5a538934d3c48860e545a3355f571748fbb5d40c",
    "requirement_ids": [
     "CANON-NAL-001",
@@ -9554,19 +9545,19 @@
    ],
    "reverse_trace": [
     {
-     "achieved_state": "Verified Fact",
+     "achieved_state": "None",
      "binding_id": "CANON-NAL-001",
      "canon_reference": "Gravit Canon v1.1",
      "evidence_id": "r1",
-     "is_winning_gate": "True",
+     "is_winning_gate": "False",
      "policy_obligation": "Aggregation of any number of RAW, VALIDATED, or Speculative Claim items does not by itself produce a Verified Fact. Elev..."
     },
     {
-     "achieved_state": "Verified Fact",
+     "achieved_state": "None",
      "binding_id": "CANON-NAL-001",
      "canon_reference": "Gravit Canon v1.1",
      "evidence_id": "r2",
-     "is_winning_gate": "True",
+     "is_winning_gate": "False",
      "policy_obligation": "Aggregation of any number of RAW, VALIDATED, or Speculative Claim items does not by itself produce a Verified Fact. Elev..."
     },
     {
@@ -9590,7 +9581,7 @@
      "binding_id": "CANON-VER-003",
      "canon_reference": "Gravit Canon v1.1",
      "evidence_id": "r1",
-     "is_winning_gate": "False",
+     "is_winning_gate": "True",
      "policy_obligation": "A single Record, even with high theta, can justify at most a Probabilistic Assessment. A Verified Fact from a single Rec..."
     },
     {
@@ -9598,7 +9589,7 @@
      "binding_id": "CANON-VER-003",
      "canon_reference": "Gravit Canon v1.1",
      "evidence_id": "r2",
-     "is_winning_gate": "False",
+     "is_winning_gate": "True",
      "policy_obligation": "A single Record, even with high theta, can justify at most a Probabilistic Assessment. A Verified Fact from a single Rec..."
     },
     {

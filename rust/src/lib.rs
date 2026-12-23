@@ -450,15 +450,25 @@ fn convergence(reps: &[&Evidence]) -> (bool, f64, f64) {
     (h > 0.7 && f < 0.3, h, f)
 }
 
-fn independent_by_verifier(evidence: &[Evidence]) -> Vec<&Evidence> {
+/// The verifier identity of each counted Record, in the order of
+/// `counted_evidence`: with a registry the Operator of the signing key, never
+/// verifier_id, which is not signed; without one verifier_id (issue #36).
+/// Mirrors `counted_identities` in kernel.py.
+fn counted_identities<'a>(counted: &'a [Evidence], screening: Option<&Screening<'a>>) -> Vec<&'a str> {
+    match screening {
+        Some(s) => s.admissible.iter().map(|(_, op)| *op).collect(),
+        None => counted.iter().map(|e| e.verifier_id.as_str()).collect(),
+    }
+}
+
+fn independent_records<'a>(evidence: &'a [Evidence], identities: &[&str]) -> Vec<&'a Evidence> {
     let refs: Vec<&Evidence> = evidence.iter().collect();
-    let ids: Vec<&str> = evidence.iter().map(|e| e.verifier_id.as_str()).collect();
-    independent_subset(&refs, &ids)
+    independent_subset(&refs, identities)
 }
 
 /// One representative Record per independent source (CANON-IND-004).
-/// Records sharing an identity (verifier_id, or the registry operator for
-/// CANON-SIG-011) or a provenance, directly or through a chain, form one
+/// Records sharing an identity (the Operator with a registry, otherwise
+/// verifier_id) or a provenance, directly or through a chain, form one
 /// source; each source is represented by its lowest-theta Record.
 /// Mirrors `GEVPEvaluator.independent_subset` in kernel.py.
 fn independent_subset<'a>(evidence: &[&'a Evidence], identities: &[&str]) -> Vec<&'a Evidence> {
@@ -497,7 +507,7 @@ fn independent_subset<'a>(evidence: &[&'a Evidence], identities: &[&str]) -> Vec
 /// `admissibility`: the Artifact Statement result (GEVP-21). VALIDATED holds on an
 /// admissible statement and needs no Record; without a statement it is evaluated as
 /// in revision 20. Mirrors `GEVPEvaluator.evaluate` in kernel.py.
-fn gevp_evaluate(binding: &Value, evidence: &[Evidence], admissibility: Option<&Value>) -> (bool, Value) {
+fn gevp_evaluate(binding: &Value, evidence: &[Evidence], identities: &[&str], admissibility: Option<&Value>) -> (bool, Value) {
     let required = binding["verification_condition"]["required_verification_state"]
         .as_str()
         .unwrap_or("");
@@ -506,7 +516,7 @@ fn gevp_evaluate(binding: &Value, evidence: &[Evidence], admissibility: Option<&
     }
     match required {
         "COMMITTED" => {
-            let ind = independent_by_verifier(evidence);
+            let ind = independent_records(evidence, identities);
             if ind.len() < 2 {
                 return (false, json!({ "independent_records": ind.len() }));
             }
@@ -722,6 +732,7 @@ fn freshness_check(evidence: &[Evidence], context: &Value) -> ConstraintResult {
 fn constraint_evaluate(
     id: &str,
     evidence: &[Evidence],
+    identities: &[&str],
     context: &Value,
     tentative: Option<Epistemic>,
     screening: Option<&Screening>,
@@ -729,7 +740,7 @@ fn constraint_evaluate(
     let pass = ConstraintResult::check(true, "");
     match id {
         "CANON-IND-004" => {
-            let ok = tentative != Some(Epistemic::Fact) || independent_by_verifier(evidence).len() >= 2;
+            let ok = tentative != Some(Epistemic::Fact) || independent_records(evidence, identities).len() >= 2;
             ConstraintResult::check(ok, "records not independently produced")
         }
         "CANON-FRS-005" => freshness_check(evidence, context),
@@ -761,6 +772,7 @@ pub fn verify(
 ) -> Value {
     let screening = registry.map(|r| screen(r, artifact_id, evidence));
     let (counted, excluded) = counted_evidence(evidence, screening.as_ref());
+    let identities = counted_identities(&counted, screening.as_ref());
     let admissibility = artifact::artifact_admissibility(context, artifact_id, registry);
     let normative: Vec<&Value> = bindings
         .iter()
@@ -772,7 +784,7 @@ pub fn verify(
     let mut gevp_metrics: Vec<(String, Value)> = Vec::new();
     let mut classifications: HashMap<String, Epistemic> = HashMap::new();
     for b in &gates {
-        let (ok, metrics) = gevp_evaluate(b, &counted, admissibility.as_ref());
+        let (ok, metrics) = gevp_evaluate(b, &counted, &identities, admissibility.as_ref());
         gevp_metrics.push((rid(b), metrics));
         if let Some(s) = classify(b, ok) {
             classifications.insert(rid(b), s);
@@ -800,7 +812,7 @@ pub fn verify(
     let mut constraint_results: Vec<(String, ConstraintResult)> = Vec::new();
     for c in &constraints {
         let id = rid(c);
-        let r = constraint_evaluate(&id, &counted, context, tentative, screening.as_ref());
+        let r = constraint_evaluate(&id, &counted, &identities, context, tentative, screening.as_ref());
         let mut m = r.metrics.clone();
         m.insert("constraint_ok".into(), json!(r.ok));
         gevp_metrics.push((id.clone(), Value::Object(m)));

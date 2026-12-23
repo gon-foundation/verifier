@@ -13,6 +13,7 @@ Record equals the expected one as a JSON value, decision_id included, and,
 since suite 0.2, the evaluation result ("evaluated" or "not_evaluable", GEVP
 Section "Result Vocabulary") equals the expected one in conformance/evaluation-<version>.json.
 Suite 0.3 adds the Artifact Statement vectors (GEVP-21, CANON-VAL-002 revision 2.0).
+Suite 0.5 adds the independence vectors (the identity is the Operator, issue #36).
 
 The suite is fixed by conformance/suite-<version>.json: the vector files with
 their sha256 and the list of case ids. If a vector file differs from the
@@ -34,12 +35,13 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 SUITE_NAME = "gevp-conformance"
-SUITE_VERSION = "0.4"
+SUITE_VERSION = "0.5"
 ROOT = Path(__file__).resolve().parent.parent
 SOURCES = ("tests/golden/vectors.json", "tests/golden/mandate_vectors.json", "tests/golden/revision_vectors.json",
-           "tests/golden/artifact_vectors.json", "tests/golden/bio_profile_vectors.json")
+           "tests/golden/artifact_vectors.json", "tests/golden/bio_profile_vectors.json",
+           "tests/golden/independence_vectors.json")
 STEMS = {"none": None, "registry": "registry", "valid_from": "registry_valid_from"}
-EVALUATIONS = "conformance/evaluation-0.4.json"  # expected Result Vocabulary per case (since 0.2)
+EVALUATIONS = "conformance/evaluation-0.5.json"  # expected Result Vocabulary per case (since 0.2)
 
 
 def _sha256(p: Path) -> str:
@@ -75,6 +77,9 @@ def load_cases(root: Path = ROOT) -> List[Dict[str, Any]]:
             v["expected"])
     for v in json.loads((g / "bio_profile_vectors.json").read_text(encoding="utf-8"))["vectors"]:
         add(v["id"], SOURCES[4], v["registry"], v["name"], v["claimed_state"], v["evidence"], v["context"],
+            v["expected"])
+    for v in json.loads((g / "independence_vectors.json").read_text(encoding="utf-8"))["vectors"]:
+        add(v["id"], SOURCES[5], v["registry"], v["name"], v["claimed_state"], v["evidence"], v["context"],
             v["expected"])
     return cases
 

@@ -119,7 +119,8 @@ def test_invented_verifier_ids_do_not_count(signed_kernel, signer):
         artifact_id="sybil", claimed_state=EpistemicState.VERIFIED_FACT, evidence=evidence
     ))
     assert decision.final_epistemic_state == EpistemicState.PROBABILISTIC_ASSESSMENT
-    assert decision.convergence_metrics["CANON-SIG-011"]["independent_sources"] == 1
+    # Since issue #36 convergence itself groups by Operator, so the gate already fails.
+    assert decision.convergence_metrics["CANON-NAL-001"]["independent_records"] == 1
 
 
 def test_bad_signature_excludes_record_but_not_artifact(signed_kernel, signer):

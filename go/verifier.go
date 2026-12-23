@@ -550,13 +550,27 @@ func convergence(reps []*Evidence) (bool, float64, float64) {
 	return h > 0.7 && f < 0.3, h, f
 }
 
-func independentByVerifier(evidence []Evidence) []*Evidence {
-	refs := make([]*Evidence, len(evidence))
-	ids := make([]string, len(evidence))
-	for i := range evidence {
-		refs[i], ids[i] = &evidence[i], evidence[i].VerifierID
+// countedIdentities is the verifier identity of each counted Record, in the order
+// of countedEvidence: with a registry the Operator of the signing key, never
+// verifier_id, which is not signed; without one verifier_id (issue #36).
+func countedIdentities(counted []Evidence, s *screening) []string {
+	ids := make([]string, len(counted))
+	for i := range counted {
+		if s != nil {
+			ids[i] = s.admissible[i].operator
+		} else {
+			ids[i] = counted[i].VerifierID
+		}
 	}
-	return independentSubset(refs, ids)
+	return ids
+}
+
+func independentRecords(evidence []Evidence, identities []string) []*Evidence {
+	refs := make([]*Evidence, len(evidence))
+	for i := range evidence {
+		refs[i] = &evidence[i]
+	}
+	return independentSubset(refs, identities)
 }
 
 // independentSubset is one representative per independent source (CANON-IND-004).
@@ -608,7 +622,7 @@ func independentSubset(evidence []*Evidence, identities []string) []*Evidence {
 // gevpEvaluate mirrors GEVPEvaluator.evaluate in kernel.py. VALIDATED holds on an
 // admissible Artifact Statement (GEVP-21) and needs no Record; without a statement
 // (admissibility nil) it is evaluated as in revision 20.
-func gevpEvaluate(binding any, evidence []Evidence, admissibility map[string]any) (bool, map[string]any) {
+func gevpEvaluate(binding any, evidence []Evidence, identities []string, admissibility map[string]any) (bool, map[string]any) {
 	required := strOr(path(binding, "verification_condition", "required_verification_state"))
 	if required == "VALIDATED" && admissibility != nil {
 		ok, _ := admissibility["admissible"].(bool)
@@ -616,7 +630,7 @@ func gevpEvaluate(binding any, evidence []Evidence, admissibility map[string]any
 	}
 	switch required {
 	case "COMMITTED":
-		ind := independentByVerifier(evidence)
+		ind := independentRecords(evidence, identities)
 		if len(ind) < 2 {
 			return false, map[string]any{"independent_records": len(ind)}
 		}
@@ -852,10 +866,10 @@ func freshnessCheck(evidence []Evidence, context map[string]any) constraintResul
 	return check(true, "")
 }
 
-func constraintEvaluate(id string, evidence []Evidence, context map[string]any, tentative *Epistemic, s *screening) constraintResult {
+func constraintEvaluate(id string, evidence []Evidence, identities []string, context map[string]any, tentative *Epistemic, s *screening) constraintResult {
 	switch id {
 	case "CANON-IND-004":
-		ok := tentative == nil || *tentative != Fact || len(independentByVerifier(evidence)) >= 2
+		ok := tentative == nil || *tentative != Fact || len(independentRecords(evidence, identities)) >= 2
 		return check(ok, "records not independently produced")
 	case "CANON-FRS-005":
 		return freshnessCheck(evidence, context)
@@ -891,6 +905,7 @@ func Verify(bindings []any, artifactID string, claimed *Epistemic, evidence []Ev
 		s = screen(reg, artifactID, evidence)
 	}
 	counted, excluded := countedEvidence(evidence, s)
+	identities := countedIdentities(counted, s)
 	admissibility := ArtifactAdmissibility(context, artifactID, reg)
 	var gates, constraints []any
 	for _, b := range bindings {
@@ -908,7 +923,7 @@ func Verify(bindings []any, artifactID string, claimed *Epistemic, evidence []Ev
 	metrics := map[string]any{}
 	classifications := map[string]Epistemic{}
 	for _, b := range gates {
-		ok, m := gevpEvaluate(b, counted, admissibility)
+		ok, m := gevpEvaluate(b, counted, identities, admissibility)
 		metrics[rid(b)] = m
 		if st, has := classify(b, ok); has {
 			classifications[rid(b)] = st
@@ -935,7 +950,7 @@ func Verify(bindings []any, artifactID string, claimed *Epistemic, evidence []Ev
 	var results []idResult
 	for _, c := range constraints {
 		id := rid(c)
-		r := constraintEvaluate(id, counted, context, tentative, s)
+		r := constraintEvaluate(id, counted, identities, context, tentative, s)
 		m := map[string]any{}
 		for k, v := range r.metrics {
 			m[k] = v
