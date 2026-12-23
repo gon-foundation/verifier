@@ -658,7 +658,10 @@ class ConstraintEvaluator:
         independent operators. Caps (never steps) the state at Probabilistic
         Assessment, so it does not stack with CANON-IND-004."""
         if achieved_state != EpistemicState.VERIFIED_FACT:
-            return {"ok": True, "reason": ""}
+            # GEVP Section "Verifier Registry and Trust Root": without a registry the
+            # record states that signed evidence could not be evaluated, whatever
+            # state the gates reached.
+            return {"ok": True, "reason": "", **({"metrics": {"registry": False}} if screening is None else {})}
         cap = EpistemicState.PROBABILISTIC_ASSESSMENT
         if screening is None:
             return {
@@ -705,9 +708,13 @@ class ConstraintEvaluator:
         records report result=true and no counted record reporting false.
         Counted records are the admissible ones when a registry is loaded,
         otherwise all. Too few sources without any false/null record is left
-        to CANON-SIG-011 / CANON-IND-004, so the reason names the real cause. Caps at Probabilistic Assessment, like CANON-SIG-011."""
-        if achieved_state != EpistemicState.VERIFIED_FACT:
-            return {"ok": True, "reason": ""}
+        to CANON-SIG-011 / CANON-IND-004, so the reason names the real cause. Caps at Probabilistic Assessment, like CANON-SIG-011.
+
+        Below a Verified Fact the rule changes nothing, but the record still lists
+        every counted false and null record (GEVP Section "The Signed Result",
+        issue #33). Without such a record the metrics are left out there, so
+        those decisions, decision_id included, are unchanged."""
+        is_fact = achieved_state == EpistemicState.VERIFIED_FACT
         if screening is not None:
             counted = [(e, op) for e, op in screening[0]]
         else:
@@ -721,6 +728,8 @@ class ConstraintEvaluator:
             "contradicting_records": contradicting,
             "no_verdict_records": no_verdict,
         }
+        if not is_fact:
+            return {"ok": True, "reason": "", **({"metrics": metrics} if contradicting or no_verdict else {})}
         if contradicting:
             reason = f"{len(contradicting)} record(s) report result=false: the claim is contradicted"
         elif no_verdict and len(sources) < 2:

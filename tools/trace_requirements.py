@@ -176,7 +176,8 @@ def render(cases, rows, uncovered):
           "the case's outcome (status, final epistemic state, mandate state or evidence-profile result).",
           "An implementation that leaves the rule out therefore fails at least the listed cases.",
           f"The suite has {len(cases)} cases (65 core, 46 mandate, 4 revision vectors with two decisions each, "
-          "20 Artifact Statement vectors, 14 evidence profile vectors, 13 independence vectors).", "",
+          "20 Artifact Statement vectors, 14 evidence profile vectors, 13 independence vectors, "
+          "14 signed-result vectors).", "",
           "| Requirement | Rule | Cases that detect its absence |", "|---|---|---|"]
     for r in rows:
         n = len(r["cases"])
@@ -192,6 +193,9 @@ def render(cases, rows, uncovered):
     md += ["- CANON-VAL-002 decides an outcome since suite 0.3 (GEVP-21, revision 2.0): an admissible Artifact "
            "Statement without any Record gives Speculative Claim. Without a statement it holds as in revision 20 "
            "(one counted Record) and VER-003 ranks higher, so records without a statement are unchanged."]
+    md += ["- CANON-RES-012 (lists): that counted false and null Records are listed below a Verified Fact, and that a "
+           "missing registry is stated there, changes the Decision Record but no outcome, so this table cannot show "
+           "it. RS-001 to RS-014 fail for an implementation that leaves either out, except the controls RS-003 and RS-009."]
     md += ["- CANON-NSD-007 is informative in a single stateless decision (CONFORMANCE.md, section 3); "
            "it cannot be tested by one vector.",
            "- Rules outside the decision kernel are tested in each implementation's own tests, not in this suite: "

@@ -3681,7 +3681,8 @@
       "constraint_ok": true
      },
      "CANON-SIG-011": {
-      "constraint_ok": true
+      "constraint_ok": true,
+      "registry": false
      },
      "CANON-VAL-002": {
       "record_count": 2
@@ -3690,7 +3691,7 @@
       "record_count": 2
      }
     },
-    "decision_id": "ec7fb0b6db68c20e",
+    "decision_id": "c20d828510b7bebd",
     "evidence_ids": [
      "r1",
      "r2"

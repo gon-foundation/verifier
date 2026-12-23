@@ -15556,7 +15556,8 @@
      "constraint_ok": true
     },
     "CANON-SIG-011": {
-     "constraint_ok": true
+     "constraint_ok": true,
+     "registry": false
     },
     "CANON-VAL-002": {
      "record_count": 1
@@ -15565,7 +15566,7 @@
      "record_count": 1
     }
    },
-   "decision_id": "00609acfea5b390f",
+   "decision_id": "542ede613922db0f",
    "evidence_ids": [
     "r1",
     "r2"
@@ -15800,7 +15801,8 @@
      "constraint_ok": true
     },
     "CANON-SIG-011": {
-     "constraint_ok": true
+     "constraint_ok": true,
+     "registry": false
     },
     "CANON-VAL-002": {
      "record_count": 1
@@ -15809,7 +15811,7 @@
      "record_count": 1
     }
    },
-   "decision_id": "033458661a056653",
+   "decision_id": "c18d9cde714c32ae",
    "evidence_ids": [
     "r1",
     "r2"
@@ -16534,7 +16536,8 @@
      "constraint_ok": true
     },
     "CANON-SIG-011": {
-     "constraint_ok": true
+     "constraint_ok": true,
+     "registry": false
     },
     "CANON-VAL-002": {
      "record_count": 1
@@ -16543,7 +16546,7 @@
      "record_count": 1
     }
    },
-   "decision_id": "cefbbbf5d85ad511",
+   "decision_id": "c79feba8b43a95a8",
    "evidence_ids": [
     "r1"
    ],
@@ -16693,7 +16696,8 @@
      "constraint_ok": true
     },
     "CANON-SIG-011": {
-     "constraint_ok": true
+     "constraint_ok": true,
+     "registry": false
     },
     "CANON-VAL-002": {
      "record_count": 1
@@ -16702,7 +16706,7 @@
      "record_count": 1
     }
    },
-   "decision_id": "66635cbc617891e4",
+   "decision_id": "c8999db35b1303f7",
    "evidence_ids": [
     "r1"
    ],
@@ -16854,7 +16858,8 @@
      "constraint_ok": true
     },
     "CANON-SIG-011": {
-     "constraint_ok": true
+     "constraint_ok": true,
+     "registry": false
     },
     "CANON-VAL-002": {
      "record_count": 1
@@ -16863,7 +16868,7 @@
      "record_count": 1
     }
    },
-   "decision_id": "b19e22d89e3586b5",
+   "decision_id": "ae2e04e6dad7cbfc",
    "evidence_ids": [
     "r1"
    ],
@@ -17015,7 +17020,8 @@
      "constraint_ok": true
     },
     "CANON-SIG-011": {
-     "constraint_ok": true
+     "constraint_ok": true,
+     "registry": false
     },
     "CANON-VAL-002": {
      "record_count": 1
@@ -17024,7 +17030,7 @@
      "record_count": 1
     }
    },
-   "decision_id": "4fac8c6bab7fb363",
+   "decision_id": "c2526dfcf96497dc",
    "evidence_ids": [
     "r1"
    ],
@@ -18452,7 +18458,8 @@
      "constraint_ok": true
     },
     "CANON-SIG-011": {
-     "constraint_ok": true
+     "constraint_ok": true,
+     "registry": false
     },
     "CANON-VAL-002": {
      "record_count": 1
@@ -18461,7 +18468,7 @@
      "record_count": 1
     }
    },
-   "decision_id": "f0d645185916cf87",
+   "decision_id": "c80af9aad99028aa",
    "evidence_ids": [
     "r1",
     "r2"

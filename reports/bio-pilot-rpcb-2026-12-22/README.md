@@ -60,3 +60,7 @@ python tools/bio_pilot_rpcb.py
 ```
 
 The script stops if the data file differs from the published one.
+
+---
+
+Note added on 23 December 2026: the text and files above are unchanged. After the correction of issue #33 the current code gives other `decision_id`s for 93 of the 136 effects, with the same outcomes; see the [second edition](../bio-pilot-rpcb-2026-12-23/README.md). To repeat this first edition, check out commit `5df8308` before running the script.

@@ -6,25 +6,35 @@ and 0.2 follow [draft-gravit-gevp-20](https://datatracker.ietf.org/doc/draft-gra
 Any implementation, in any language, can run it. The result is one line, for example:
 
 ```
-my-verifier: passes gevp-conformance suite version 0.5 (166 of 166 cases, suite sha256 898d5eef251f63bf)
+my-verifier: passes gevp-conformance suite version 0.6 (180 of 180 cases, suite sha256 7bb9dd65e05de072)
 ```
 
 ## What the suite is
 
-Version 0.5 has 166 cases:
+Version 0.6 has 180 cases:
 
 - 65 core vectors (`tests/golden/vectors.json`);
 - 46 mandate vectors (`tests/golden/mandate_vectors.json`, M-, P-, C- and D- vectors);
 - 4 revision vectors with two decisions each (`tests/golden/revision_vectors.json`);
 - 20 Artifact Statement vectors (`tests/golden/artifact_vectors.json`, AS-001 to AS-020, GEVP-21);
 - 14 evidence profile vectors for evidence from data (`tests/golden/bio_profile_vectors.json`, BP-001 to BP-014);
-- 13 independence vectors (`tests/golden/independence_vectors.json`, OP-001 to OP-013).
+- 13 independence vectors (`tests/golden/independence_vectors.json`, OP-001 to OP-013);
+- 14 signed-result vectors (`tests/golden/result_vectors.json`, RS-001 to RS-014).
 
 A case passes only if the Decision Record equals the expected record as a JSON value,
 `decision_id` included, and the evaluation result equals the expected one
-([`evaluation-0.5.json`](evaluation-0.5.json)): `evaluated` or `not_evaluable` with its reasons
+([`evaluation-0.6.json`](evaluation-0.6.json)): `evaluated` or `not_evaluable` with its reasons
 (GEVP Section "Result Vocabulary"; `not_evaluable` when a rule needed for the claimed state could
 not be checked).
+
+Version 0.6 (23 Dec 2026) adds 14 vectors for what a Decision Record states below a Verified Fact:
+the counted `false` and `null` Records (GEVP Section "The Signed Result", issue #33) and, without a
+registry, `registry: false` (row 9 of [`spec-coverage.md`](spec-coverage.md)). Eight earlier cases
+without a registry change in that member and so in `decision_id`: `core/theta_string_malformed_no_registry`,
+`core/theta_bool_malformed_no_registry`, `core/coverage_speculative_unclaimed_no_timestamp`,
+`core/coverage_speculative_claimed_probabilistic`, `core/coverage_validated_two_demotions`,
+`core/coverage_validated_unclaimed`, `core/verifier_id_removed_no_registry_malformed` and `OP-013`.
+No state, status or reason changes; the other 158 cases are unchanged.
 
 Version 0.5 (23 Dec 2026) adds 13 vectors for the verifier identity: with a registry it is the
 Operator of the signing key, not the unsigned `verifier_id` (GEVP Section "Independence and
@@ -49,10 +59,10 @@ it (MUST) while only the Python reference had it; Rust, Go and TypeScript now ha
 0.1 stays as it was ([`suite-0.1.json`](suite-0.1.json)); results stated for 0.1 remain results
 for 0.1, and likewise for 0.2 ([`suite-0.2.json`](suite-0.2.json)).
 
-[`suite-0.5.json`](suite-0.5.json) fixes the suite: it holds the sha256 of each vector file and
+[`suite-0.6.json`](suite-0.6.json) fixes the suite: it holds the sha256 of each vector file and
 the list of case ids. If a vector file differs from it, the run stops, because the result would
-not be a result for version 0.5. Earlier versions stay as they were
-([`suite-0.4.json`](suite-0.4.json) and before). A new set of vectors gets a new version number; a published
+not be a result for version 0.6. Earlier versions stay as they were
+([`suite-0.5.json`](suite-0.5.json) and before). A new set of vectors gets a new version number; a published
 version does not change.
 
 [`requirements.md`](requirements.md) lists, for each requirement of the draft, the cases that
@@ -105,12 +115,12 @@ Then run:
 conformance-test --impl-cmd "<your program>" --name "<your label>" --out report.json
 ```
 
-To state the result, use this wording: "passes gevp-conformance suite version 0.5, result
+To state the result, use this wording: "passes gevp-conformance suite version 0.6, result
 published at [link]", and link a public copy of `report.json`.
 
 ## What a pass does not show
 
-A pass shows that the implementation gives the expected Decision Record on these 166 cases. It
+A pass shows that the implementation gives the expected Decision Record on these 180 cases. It
 does not show that it behaves correctly on other input; the differential runs in `reports/` cover
 far more cases for the four implementations here. The expected records come from the Python
 reference, so a pass means agreement with it. Where the reference departs from the draft, the
