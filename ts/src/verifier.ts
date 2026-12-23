@@ -418,7 +418,8 @@ const check = (ok: boolean, reason: string): ConstraintResult =>
   ({ ok, reason: ok ? "" : reason, informative: false, cap: null, metrics: {} });
 
 function signedEvidence(tentative: Epistemic | null, s: Screening | null): ConstraintResult {
-  if (tentative !== FACT) return check(true, "");
+  // Without a registry the record states that signed evidence could not be evaluated, whatever state the gates reached.
+  if (tentative !== FACT) return s ? check(true, "") : { ...check(true, ""), metrics: { registry: false } };
   if (!s) {
     return { ...check(false, "no verifier registry loaded; Verified Fact requires signed evidence"), cap: PROBABILISTIC, metrics: { registry: false } };
   }
@@ -437,18 +438,20 @@ function signedEvidence(tentative: Epistemic | null, s: Screening | null): Const
   return { ...check(ok, "signed evidence from independent operators does not converge"), cap: PROBABILISTIC, metrics };
 }
 
+/** CANON-RES-012. Below a Verified Fact the rule changes nothing, but counted false and null records are
+ * still listed (issue #33); without such a record the metrics are left out there. */
 function signedResult(tentative: Epistemic | null, evidence: Evidence[], s: Screening | null): ConstraintResult {
-  if (tentative !== FACT) return check(true, "");
   const counted: Admitted[] = s ? s.admissible : evidence.map((e) => ({ e, operator: e.verifierId }));
   const supporting = counted.filter((a) => a.e.result === true);
   const contradicting = counted.filter((a) => a.e.result === false).map((a) => a.e.recordId);
   const noVerdict = counted.filter((a) => typeof a.e.result !== "boolean").map((a) => a.e.recordId);
   const sources = independentSubset(supporting.map((a) => a.e), supporting.map((a) => a.operator)).length;
+  const metrics: Obj = { supporting_sources: sources, contradicting_records: contradicting, no_verdict_records: noVerdict };
+  if (tentative !== FACT) return { ...check(true, ""), metrics: contradicting.length + noVerdict.length > 0 ? metrics : {} };
   let reason = "";
   if (contradicting.length > 0) reason = `${contradicting.length} record(s) report result=false: the claim is contradicted`;
   else if (noVerdict.length > 0 && sources < 2) reason = `only ${sources} independent source(s) report result=true (${noVerdict.length} record(s) report no verdict)`;
-  return { ...check(reason === "", reason), cap: PROBABILISTIC,
-    metrics: { supporting_sources: sources, contradicting_records: contradicting, no_verdict_records: noVerdict } };
+  return { ...check(reason === "", reason), cap: PROBABILISTIC, metrics };
 }
 
 /** Seconds since 1970 for exactly 'YYYY-MM-DDTHH:MM:SSZ', else null. */

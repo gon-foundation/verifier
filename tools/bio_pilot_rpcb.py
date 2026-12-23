@@ -43,7 +43,8 @@ import make_golden as g  # noqa: E402
 from gravit_verifier.kernel import EpistemicState, EvidenceRecord, VerificationRequest  # noqa: E402
 from gravit_verifier.registry import TrustRoot, VerifierRegistry  # noqa: E402
 
-REPORT = ROOT / "reports" / "bio-pilot-rpcb-2026-12-22"
+REPORT = ROOT / "reports" / "bio-pilot-rpcb-2026-12-22"  # first edition; holds the data
+EDITION = ROOT / "reports" / "bio-pilot-rpcb-2026-12-23"  # current edition (issue #33)
 CSV_SHA256 = "111a99b2fa5834161f48fc3038b96545dcc75dbdb8e5bff1736bd26bc40c9465"
 PROFILE = {"profile_id": "gevp-profile/bio-preclinical-pilot", "version": 1, "claimed_state": "Verified Fact",
            "registry_required": True, "min_independent_operators": 2}
@@ -76,7 +77,7 @@ def records(effect_id, original, replications):
 
 def main() -> int:
     src = Path(sys.argv[1]) if len(sys.argv) > 1 else REPORT / "data" / "effect-level.csv"
-    out = Path(sys.argv[2]) if len(sys.argv) > 2 else REPORT
+    out = Path(sys.argv[2]) if len(sys.argv) > 2 else EDITION
     data = src.read_bytes()
     if hashlib.sha256(data).hexdigest() != CSV_SHA256:
         print(f"{src}: sha256 differs from the published file; stop", file=sys.stderr)

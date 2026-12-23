@@ -575,10 +575,15 @@ impl ConstraintResult {
 
 /// CANON-SIG-011; mirrors ConstraintEvaluator._signed_evidence.
 fn signed_evidence(tentative: Option<Epistemic>, screening: Option<&Screening>) -> ConstraintResult {
-    if tentative != Some(Epistemic::Fact) {
-        return ConstraintResult::check(true, "");
-    }
     let mut metrics = Map::new();
+    if tentative != Some(Epistemic::Fact) {
+        // Without a registry the record states that signed evidence could not be
+        // evaluated, whatever state the gates reached.
+        if screening.is_none() {
+            metrics.insert("registry".into(), json!(false));
+        }
+        return ConstraintResult { metrics, ..ConstraintResult::check(true, "") };
+    }
     let s = match screening {
         None => {
             metrics.insert("registry".into(), json!(false));
@@ -620,11 +625,10 @@ fn signed_evidence(tentative: Option<Epistemic>, screening: Option<&Screening>) 
     }
 }
 
-/// CANON-RES-012; mirrors ConstraintEvaluator._signed_result.
+/// CANON-RES-012; mirrors ConstraintEvaluator._signed_result. Below a Verified
+/// Fact the rule changes nothing, but counted false and null records are still
+/// listed (issue #33); without such a record the metrics are left out there.
 fn signed_result(tentative: Option<Epistemic>, evidence: &[Evidence], screening: Option<&Screening>) -> ConstraintResult {
-    if tentative != Some(Epistemic::Fact) {
-        return ConstraintResult::check(true, "");
-    }
     let counted: Vec<(&Evidence, &str)> = match screening {
         Some(s) => s.admissible.iter().map(|(e, op)| (*e, *op)).collect(),
         None => evidence.iter().map(|e| (e, e.verifier_id.as_str())).collect(),
@@ -632,6 +636,10 @@ fn signed_result(tentative: Option<Epistemic>, evidence: &[Evidence], screening:
     let supporting: Vec<(&Evidence, &str)> = counted.iter().copied().filter(|(e, _)| e.result == Value::Bool(true)).collect();
     let contradicting: Vec<&str> = counted.iter().filter(|(e, _)| e.result == Value::Bool(false)).map(|(e, _)| e.record_id.as_str()).collect();
     let no_verdict: Vec<&str> = counted.iter().filter(|(e, _)| !e.result.is_boolean()).map(|(e, _)| e.record_id.as_str()).collect();
+    let is_fact = tentative == Some(Epistemic::Fact);
+    if !is_fact && contradicting.is_empty() && no_verdict.is_empty() {
+        return ConstraintResult::check(true, "");
+    }
     let records: Vec<&Evidence> = supporting.iter().map(|(e, _)| *e).collect();
     let operators: Vec<&str> = supporting.iter().map(|(_, op)| *op).collect();
     let sources = independent_subset(&records, &operators).len();
@@ -639,6 +647,9 @@ fn signed_result(tentative: Option<Epistemic>, evidence: &[Evidence], screening:
     metrics.insert("supporting_sources".into(), json!(sources));
     metrics.insert("contradicting_records".into(), json!(contradicting));
     metrics.insert("no_verdict_records".into(), json!(no_verdict));
+    if !is_fact {
+        return ConstraintResult { metrics, ..ConstraintResult::check(true, "") };
+    }
     let reason = if !contradicting.is_empty() {
         format!("{} record(s) report result=false: the claim is contradicted", contradicting.len())
     } else if !no_verdict.is_empty() && sources < 2 {

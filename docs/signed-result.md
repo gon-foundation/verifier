@@ -22,6 +22,12 @@ The decision keeps the values: `convergence_metrics["CANON-RES-012"]` lists
 the cause. A contradicted claim and a claim without a verdict therefore produce different
 decisions and different `decision_id`s.
 
+Since suite 0.6 this holds for every state. Before, the lists were written only when the gates
+reached *Verified Fact*, so a single `false`, `null` or `true` record gave the same Decision Record
+(issue #33, reported by James He, 14 Dec 2026). Below *Verified Fact* the metrics are present only if
+at least one counted record reports `false` or `null`; decisions without such a record are unchanged.
+The state, status and reason of a decision do not change by this.
+
 ## Correction
 
 Up to v0.5.0 the kernel ignored `result`, and `CONFORMANCE.md` listed this as a property.
@@ -56,4 +62,5 @@ unchanged; their `decision_id`s change because every decision now lists CANON-RE
 - `result` is the producer's own verdict. The kernel does not re-run the producer's check.
 - A producer that signs `true` for a claim it never checked is not detected here; that is the
   independence question of `docs/decision-explanation.md` and `docs/sybil-design.md`.
-- The rule only guards *Verified Fact*. Below that the state already says "not established".
+- The rule only guards *Verified Fact*. Below that the state already says "not established"; the lists
+  show which records contradict the claim, but a claimed *Probabilistic Assessment* still gets SUCCESS.

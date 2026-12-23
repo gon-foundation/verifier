@@ -683,7 +683,13 @@ func capAt(e Epistemic) *Epistemic { return &e }
 
 func signedEvidence(tentative *Epistemic, s *screening) constraintResult {
 	if tentative == nil || *tentative != Fact {
-		return check(true, "")
+		r := check(true, "")
+		if s == nil {
+			// The record states that signed evidence could not be evaluated,
+			// whatever state the gates reached.
+			r.metrics = map[string]any{"registry": false}
+		}
+		return r
 	}
 	if s == nil {
 		r := check(false, "no verifier registry loaded; Verified Fact requires signed evidence")
@@ -715,10 +721,11 @@ func signedEvidence(tentative *Epistemic, s *screening) constraintResult {
 	return r
 }
 
+// signedResult is CANON-RES-012. Below a Verified Fact the rule changes nothing, but
+// counted false and null records are still listed (issue #33); without such a record
+// the metrics are left out there.
 func signedResult(tentative *Epistemic, evidence []Evidence, s *screening) constraintResult {
-	if tentative == nil || *tentative != Fact {
-		return check(true, "")
-	}
+	isFact := tentative != nil && *tentative == Fact
 	var counted []admitted
 	if s != nil {
 		counted = s.admissible
@@ -742,7 +749,16 @@ func signedResult(tentative *Epistemic, evidence []Evidence, s *screening) const
 			noVerdict = append(noVerdict, a.e.RecordID)
 		}
 	}
+	if !isFact && len(contradicting) == 0 && len(noVerdict) == 0 {
+		return check(true, "")
+	}
 	sources := len(independentSubset(supRecords, supOps))
+	metrics := map[string]any{"supporting_sources": sources, "contradicting_records": contradicting, "no_verdict_records": noVerdict}
+	if !isFact {
+		r := check(true, "")
+		r.metrics = metrics
+		return r
+	}
 	reason := ""
 	if len(contradicting) > 0 {
 		reason = fmt.Sprintf("%d record(s) report result=false: the claim is contradicted", len(contradicting))
@@ -751,7 +767,7 @@ func signedResult(tentative *Epistemic, evidence []Evidence, s *screening) const
 	}
 	r := check(reason == "", reason)
 	r.cap = capAt(Probabilistic)
-	r.metrics = map[string]any{"supporting_sources": sources, "contradicting_records": contradicting, "no_verdict_records": noVerdict}
+	r.metrics = metrics
 	return r
 }
 

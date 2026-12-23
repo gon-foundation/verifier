@@ -14,9 +14,9 @@ checks the specification itself, requirement by requirement.
 
 | Class | Meaning | Rows |
 |---|---|---|
-| A | Implemented in all four, tested by gevp-conformance vectors | 21 |
+| A | Implemented in all four, tested by gevp-conformance vectors | 22 |
 | B | Implemented in all four, tested outside the suite (own tests, differential runs, code inspection) | 6 |
-| C | Implemented only in part: not in every implementation, or not in every case the text names | 4 |
+| C | Implemented only in part: not in every implementation, or not in every case the text names | 3 |
 | D | Not implemented, or the text describes something the implementations do not model | 0 |
 | E | Obligation of a deployment or operator, not of the decision code | 7 |
 | F | Editorial: binds later revisions of the draft | 1 |
@@ -28,12 +28,12 @@ checks the specification itself, requirement by requirement.
 | 1 | 146 | Every state transition MUST be explicit and logged | A | Closed by GEVP-21: the text no longer asks for a transition log; the Decision Record shows which state conditions held (`artifact_admissibility`, counted Records, convergence). Was D: a stateless verifier keeps no log. |
 | 2 | 209 | No Verified Fact unless two independent sources with counted true Records | A | CANON-NAL-001, convergence; core vectors |
 | 3 | 213 | A counted false Record MUST prevent a Verified Fact | A | CANON-RES-012; `core/result_false_*` |
-| 4 | 223 | Decision Record MUST list record_id of counted false and null Records | A | `contradicting_records`, `no_verdict_records` in all four; 2 vectors with null |
+| 4 | 223 | Decision Record MUST list record_id of counted false and null Records | A | `contradicting_records`, `no_verdict_records` in all four. Correction, 23 Dec 2026: this row said A too early. Until suite 0.6 the lists were left out whenever the gates did not reach Verified Fact (issue #33), and no vector covered that; RS-001 to RS-010 do |
 | 5 | 239 | Text fields MUST NOT contain line breaks | B | All four reject (`registry.py`, `lib.rs`, `verifier.go`, `verifier.ts`); no suite vector |
 | 6 | 285 | Trust Root threshold MUST be more than half of the root keys | B | All four; own tests (outside the decision kernel) |
 | 7 | 286 | Registry accepted only with threshold valid root signatures | B | All four; own tests |
 | 8 | 324 | Without a registry, nothing above Probabilistic Assessment | A | CANON-SIG-011; `core/no_registry_*` (12 cases) |
-| 9 | 326 | Without a registry, the Decision Record MUST state that signed evidence could not be evaluated | C | Stated in `reason` only when the claim needs signed evidence (SIG-011 fails). Otherwise only `registry_digest: null`, e.g. `core/theta_string_malformed_no_registry` reads "All applicable Bindings satisfied". |
+| 9 | 326 | Without a registry, the Decision Record MUST state that signed evidence could not be evaluated | A | `registry: false` under CANON-SIG-011 in every decision without a registry, in all four, since suite 0.6; RS-011 to RS-014 (was C: stated only when the gates reached Verified Fact) |
 | 10 | 339 | Excluded Records MUST be listed with their reason | A | `excluded_evidence`; screening vectors |
 | 11 | 353 | A missing or invalid verifier_id MUST NOT make a signed Record inadmissible | A | GHSA-8m5r-qjj5-7697; 4 vectors |
 | 12 | 368 | Freshness: both values MUST be valid if either is present | A | CANON-FRS-005; 56 cases with a freshness context |
@@ -84,7 +84,7 @@ checks the specification itself, requirement by requirement.
 ## What follows from this table
 
 1. No D rows remain: rows 1 and 31 to 33 are closed by GEVP-21, row 37 by the VEDS Conformance Statement (class E).
-2. The remaining C rows need a sharper text (row 9) or a document (row 36); rows 23 and 24 concern the optional
-   hybrid profile.
+2. The remaining C rows: row 36 needs a document; rows 23 and 24 concern the optional hybrid profile. Row 9 is
+   closed by suite 0.6.
 3. B rows that can be tested by input (row 5) get suite vectors in the next suite version.
 4. The E rows go into a deployment checklist, so that operators see their obligations in one place.
