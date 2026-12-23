@@ -11,7 +11,7 @@ repositories link here instead of repeating these numbers.
 | Golden test vectors | 65, reproduced by Python and Rust in CI |
 | Hybrid signature vectors | 13 (H-001 to H-013) |
 | Re-evaluation vectors | 4 (R-001 to R-004), field `supersedes` |
-| Protocol draft | [draft-gravit-gevp-21](https://datatracker.ietf.org/doc/draft-gravit-gevp/21/), posted 2026-12-22 |
+| Protocol draft | [draft-gravit-gevp-22](https://datatracker.ietf.org/doc/draft-gravit-gevp/22/), posted 2026-12-23 |
 | Policy draft | [draft-gravit-verifiable-epistemic-decision-00](https://datatracker.ietf.org/doc/draft-gravit-verifiable-epistemic-decision/) |
 | Convergence rule | h > 0.7 and f < 0.3, at least two independent representatives |
 | theta 0.73 | not recommended: the calibration does not support a unique threshold (gravit-eval-pack, BENCHMARK.md section 3) |
