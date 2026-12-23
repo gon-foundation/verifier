@@ -1449,9 +1449,10 @@
         Verified Fact, so that a true, a false and a null Record could
         give the same decision_id. And with a Verifier Registry,
         convergence grouped Records by verifier_id instead of the
-        Operator, so that a relay could lower a Verified Fact; the profile
-        member min_independent_operators, not in any release then, could
-        be met with fewer Operators than it asks. Konrad Gruszka pointed
+        Operator, so that a relay could lower a Verified Fact. A comparison
+        of the text with the code then showed that the profile member
+        min_independent_operators, not in any release then, could be met
+        with fewer Operators than it asks. Konrad Gruszka pointed
         out that a missing Verifier Registry was not stated in every
         Decision Record; this is fixed as well. Because of these fixes some
         requests get another decision_id than in v0.9.1; the release notes
