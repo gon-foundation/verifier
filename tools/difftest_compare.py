@@ -5,13 +5,15 @@ usage: python tools/difftest_compare.py <published seeds.jsonl.gz> <my-seeds.jso
 
 Ignores only timings (every member whose name ends in "seconds") and treats a
 missing "mode" as "base", so that lines written before the mode member existed
-compare equal. Prints RESULT: REPRODUCED, or NOT REPRODUCED with every seed
-that differs, is not published, has mismatches or appears more than once.
+compare equal. Prints RESULT: REPRODUCED, or NOT REPRODUCED with the reason:
+differing (a seed that differs, is not published or has mismatches), repeated,
+missing or unplanned seeds, or no seed compared.
 
 With --seeds FIRST LAST (both included) or --planned FILE (one seed per line,
 or JSON lines with a "seed" member), every planned seed must be in your file
 exactly once and no other seed may be; missing and unplanned seeds are named.
-Without them, a partial output can still print REPRODUCED for the lines it has.
+Without them, completeness is not checked, and the result line says so:
+RESULT: REPRODUCED (listed seeds only; completeness not checked).
 
 Exit code: 0 reproduced, 1 not reproduced (or no seed compared), so that CI
 fails when it should.
@@ -75,6 +77,22 @@ if missing:
     print(f"missing seeds: {missing}")
 if unplanned:
     print(f"seeds not planned: {unplanned}")
-ok = n > 0 and not bad and not repeated and not missing and not unplanned
-print("RESULT: REPRODUCED" if ok else f"RESULT: NOT REPRODUCED {sorted(set(bad))}")
-sys.exit(0 if ok else 1)
+reasons = []
+if n == 0:
+    reasons.append("no seed compared")
+if bad:
+    reasons.append(f"differing {sorted(set(bad))}")
+if repeated:
+    reasons.append(f"repeated {repeated}")
+if missing:
+    reasons.append(f"missing {missing}")
+if unplanned:
+    reasons.append(f"unplanned {unplanned}")
+if reasons:
+    print("RESULT: NOT REPRODUCED (" + "; ".join(reasons) + ")")
+    sys.exit(1)
+if planned is None:
+    print("RESULT: REPRODUCED (listed seeds only; completeness not checked)")
+else:
+    print("RESULT: REPRODUCED")
+sys.exit(0)

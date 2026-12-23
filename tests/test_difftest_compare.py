@@ -44,3 +44,19 @@ def test_planned_seeds(tmp_path, mine, extra, code):
     extra = [str(plan) if a == "PLAN" else a for a in extra]
     p = subprocess.run([sys.executable, str(TOOL), str(published), str(own), *extra], capture_output=True, text=True)
     assert p.returncode == code, p.stdout
+
+
+@pytest.mark.parametrize("mine, extra, line", [
+    ([LINE], [], "RESULT: REPRODUCED (listed seeds only; completeness not checked)"),
+    ([LINE, LINE2], ["--seeds", "1", "2"], "RESULT: REPRODUCED"),
+    ([LINE], ["--seeds", "1", "2"], "RESULT: NOT REPRODUCED (missing [2])"),
+    ([LINE, LINE], [], "RESULT: NOT REPRODUCED (repeated [1])"),
+    ([{**LINE, "mismatches": 1}, LINE2], ["--seeds", "1", "1"], "RESULT: NOT REPRODUCED (differing [1]; unplanned [2])"),
+    ([], [], "RESULT: NOT REPRODUCED (no seed compared)"),
+], ids=["unplanned_note", "planned_plain", "missing", "repeated", "differing_unplanned", "empty"])
+def test_result_line(tmp_path, mine, extra, line):
+    published, own = tmp_path / "published.jsonl", tmp_path / "own.jsonl"
+    published.write_text(json.dumps(LINE) + "\n" + json.dumps(LINE2) + "\n", encoding="utf-8")
+    own.write_text("".join(json.dumps(m) + "\n" for m in mine), encoding="utf-8")
+    p = subprocess.run([sys.executable, str(TOOL), str(published), str(own), *extra], capture_output=True, text=True)
+    assert p.stdout.splitlines()[-1] == line, p.stdout
