@@ -36,6 +36,7 @@ var profileMembers = map[string]bool{
 	"profile_id": true, "version": true, "claimed_state": true, "freshness_max_age_seconds": true, "high_impact": true,
 	"registry_required": true, "mandate_required": true, "mandate_liveness_max_age_seconds": true,
 	"artifact_statement_required": true, "accepted_artifact_schemas": true, "min_independent_operators": true,
+	"records_cover_artifact": true,
 }
 var epistemicValues = map[string]bool{"Verified Fact": true, "Probabilistic Assessment": true, "Speculative Claim": true}
 
@@ -307,7 +308,7 @@ func MandateState(context map[string]any, reg *Registry) map[string]any {
 }
 
 // ProfileCheck mirrors profile_check in mandate.py.
-func ProfileCheck(context map[string]any, claimed *Epistemic, reg *Registry, admissibility map[string]any, independent any) map[string]any {
+func ProfileCheck(context map[string]any, claimed *Epistemic, reg *Registry, admissibility map[string]any, supportingSources int, recordHashes []string) map[string]any {
 	out := map[string]any{"profile_id": nil, "version": nil, "profile_digest": nil, "met": false, "unmet": []any{}}
 	p, isObj := context["evidence_profile"].(map[string]any)
 	pid, ok1 := nonemptyText(p["profile_id"])
@@ -409,8 +410,24 @@ func ProfileCheck(context map[string]any, claimed *Epistemic, reg *Registry, adm
 	if v, present := p["min_independent_operators"]; present {
 		if pv, ok := count(v, true); !ok || pv < 1 {
 			unmet = append(unmet, "min_independent_operators invalid in profile")
-		} else if n, okn := independent.(int); !okn || int64(n) < pv {
+		} else if int64(supportingSources) < pv {
 			unmet = append(unmet, "fewer independent sources than profile")
+		}
+	}
+	if v, present := p["records_cover_artifact"]; present {
+		if b, ok := v.(bool); !ok {
+			unmet = append(unmet, "records_cover_artifact invalid in profile")
+		} else if b {
+			covered := admissible && len(recordHashes) > 0
+			if covered {
+				digest, _ := admissibility["content_sha3_256"].(string)
+				for _, h := range recordHashes {
+					covered = covered && h == digest
+				}
+			}
+			if !covered {
+				unmet = append(unmet, "records do not cover the artifact content")
+			}
 		}
 	}
 	list := make([]any, len(unmet))
@@ -435,7 +452,7 @@ func reject(record map[string]any, reason string) {
 }
 
 // applyMandateAndProfile mirrors apply_mandate_and_profile in kernel.py.
-func applyMandateAndProfile(record map[string]any, context map[string]any, claimed *Epistemic, reg *Registry) {
+func applyMandateAndProfile(record map[string]any, context map[string]any, claimed *Epistemic, reg *Registry, supportingSources int, recordHashes []string) {
 	if hasKey(context, "mandate") {
 		m := MandateState(context, reg)
 		record["requirement_ids"] = append(record["requirement_ids"].([]any), MandateRule)
@@ -446,13 +463,7 @@ func applyMandateAndProfile(record map[string]any, context map[string]any, claim
 	}
 	if hasKey(context, "evidence_profile") {
 		adm, _ := record["artifact_admissibility"].(map[string]any)
-		var independent any
-		if m, ok := record["convergence_metrics"].(map[string]any); ok {
-			if nal, ok := m["CANON-NAL-001"].(map[string]any); ok {
-				independent = nal["independent_records"]
-			}
-		}
-		pr := ProfileCheck(context, claimed, reg, adm, independent)
+		pr := ProfileCheck(context, claimed, reg, adm, supportingSources, recordHashes)
 		record["evidence_profile"] = pr
 		if pr["met"] != true {
 			parts := []string{}

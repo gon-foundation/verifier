@@ -412,10 +412,11 @@ function classify(binding: Json, ok: boolean): Epistemic | null {
   return null;
 }
 
-interface ConstraintResult { ok: boolean; reason: string; informative: boolean; cap: Epistemic | null; metrics: Obj }
+/** contradicted: every verdict in the counted records is false (CANON-RES-012, GEVP-23). */
+interface ConstraintResult { ok: boolean; reason: string; informative: boolean; cap: Epistemic | null; contradicted: boolean; metrics: Obj }
 
 const check = (ok: boolean, reason: string): ConstraintResult =>
-  ({ ok, reason: ok ? "" : reason, informative: false, cap: null, metrics: {} });
+  ({ ok, reason: ok ? "" : reason, informative: false, cap: null, contradicted: false, metrics: {} });
 
 function signedEvidence(tentative: Epistemic | null, s: Screening | null): ConstraintResult {
   // Without a registry the record states that signed evidence could not be evaluated, whatever state the gates reached.
@@ -447,11 +448,15 @@ function signedResult(tentative: Epistemic | null, evidence: Evidence[], s: Scre
   const noVerdict = counted.filter((a) => typeof a.e.result !== "boolean").map((a) => a.e.recordId);
   const sources = independentSubset(supporting.map((a) => a.e), supporting.map((a) => a.operator)).length;
   const metrics: Obj = { supporting_sources: sources, contradicting_records: contradicting, no_verdict_records: noVerdict };
-  if (tentative !== FACT) return { ...check(true, ""), metrics: contradicting.length + noVerdict.length > 0 ? metrics : {} };
+  const contradicted = contradicting.length > 0 && supporting.length === 0;
+  if (tentative !== FACT) {
+    return { ...check(!contradicted, `${contradicting.length} record(s) report result=false and none reports result=true: the claim is contradicted`),
+      cap: PROBABILISTIC, contradicted, metrics: contradicting.length + noVerdict.length > 0 ? metrics : {} };
+  }
   let reason = "";
   if (contradicting.length > 0) reason = `${contradicting.length} record(s) report result=false: the claim is contradicted`;
   else if (noVerdict.length > 0 && sources < 2) reason = `only ${sources} independent source(s) report result=true (${noVerdict.length} record(s) report no verdict)`;
-  return { ...check(reason === "", reason), cap: PROBABILISTIC, metrics };
+  return { ...check(reason === "", reason), cap: PROBABILISTIC, contradicted, metrics };
 }
 
 /** Seconds since 1970 for exactly 'YYYY-MM-DDTHH:MM:SSZ', else null. */
@@ -568,6 +573,7 @@ export function verify(bindings: Json[], artifactId: string, claimed: Epistemic 
     if (r.informative || r.ok || achieved === null) continue;
     if (r.cap !== null) {
       if (achieved > r.cap) { demoted = true; reasons.push(`${id}: ${r.reason}`); achieved = r.cap; }
+      else if (r.contradicted) reasons.push(`${id}: ${r.reason}`);
       continue;
     }
     demoted = true;
@@ -583,6 +589,8 @@ export function verify(bindings: Json[], artifactId: string, claimed: Epistemic 
     reasons.push(`claimed '${STATES[claimed]}' not justified by evidence; capped at '${STATES[achieved]}'`);
     status = "DEGRADED";
   }
+
+  if (status === "SUCCESS" && claimed !== null && results.some(([, r]) => r.contradicted)) status = "DEGRADED";
 
   const all = [...gates, ...constraints];
   const reverse: Json[] = [];
@@ -620,7 +628,9 @@ export function verify(bindings: Json[], artifactId: string, claimed: Epistemic 
     record.artifact_admissibility = admissibility;
     if (admissibility.admissible !== true) reject(record, `CANON-VAL-002: artifact statement not admissible (${admissibility.reason as string})`);
   }
-  applyMandateAndProfile(record, ctx, claimed, reg);
+  const supportIx = counted.map((_, i) => i).filter((i) => counted[i].result === true);
+  const sources = independentSubset(supportIx.map((i) => counted[i]), supportIx.map((i) => identities[i])).length;
+  applyMandateAndProfile(record, ctx, claimed, reg, sources, counted.map((e) => e.integrityHash));
   applySupersedes(record, ctx);
   record.decision_id = decisionId(record);
   return record;
@@ -686,7 +696,8 @@ const EVENT_TYPES = new Set(["mandate-suspended", "mandate-resumed", "mandate-re
 const EVENT_TEXT_FIELDS = ["mandate_id", "event_type", "suspension_id", "event_timestamp", "issuer", "set_sha256"];
 const PROFILE_MEMBERS = new Set(["profile_id", "version", "claimed_state", "freshness_max_age_seconds", "high_impact",
   "registry_required", "mandate_required", "mandate_liveness_max_age_seconds",
-  "artifact_statement_required", "accepted_artifact_schemas", "min_independent_operators"]);
+  "artifact_statement_required", "accepted_artifact_schemas", "min_independent_operators",
+  "records_cover_artifact"]);
 const EPISTEMIC_VALUES = new Set(["Verified Fact", "Probabilistic Assessment", "Speculative Claim"]);
 const I63 = 1n << 63n;
 
@@ -819,7 +830,7 @@ export function mandateState(context: Obj, reg: Registry | null): Obj {
 }
 
 export function profileCheck(context: Obj, claimed: Epistemic | null, reg: Registry | null,
-  admissibility: Obj | null = null, independent: Json | undefined = undefined): Obj {
+  admissibility: Obj | null = null, supportingSources = 0, recordHashes: string[] = []): Obj {
   const out: Obj = { profile_id: null, version: null, profile_digest: null, met: false, unmet: [] };
   const p = context.evidence_profile;
   const pid = isObj(p) ? nonemptyText(p.profile_id) : null;
@@ -875,8 +886,13 @@ export function profileCheck(context: Obj, claimed: Epistemic | null, reg: Regis
   if ("min_independent_operators" in p) {
     const v = count(p.min_independent_operators);
     if (v === null || v < 1) unmet.push("min_independent_operators invalid in profile");
-    else if (typeof independent !== "number" || !Number.isInteger(independent) || independent < v) {
-      unmet.push("fewer independent sources than profile");
+    else if (supportingSources < v) unmet.push("fewer independent sources than profile");
+  }
+  if ("records_cover_artifact" in p) {
+    const digest = admissible ? admissibility!.content_sha3_256 : null;
+    if (typeof p.records_cover_artifact !== "boolean") unmet.push("records_cover_artifact invalid in profile");
+    else if (p.records_cover_artifact && (typeof digest !== "string" || recordHashes.length === 0 || recordHashes.some((h) => h !== digest))) {
+      unmet.push("records do not cover the artifact content");
     }
   }
   out.met = unmet.length === 0;
@@ -893,7 +909,8 @@ function reject(record: Obj, reason: string): void {
 }
 
 /** Mirrors apply_mandate_and_profile in kernel.py. */
-function applyMandateAndProfile(record: Obj, context: Obj, claimed: Epistemic | null, reg: Registry | null): void {
+function applyMandateAndProfile(record: Obj, context: Obj, claimed: Epistemic | null, reg: Registry | null,
+  supportingSources: number, recordHashes: string[]): void {
   if ("mandate" in context) {
     const m = mandateState(context, reg);
     record.requirement_ids = [...(record.requirement_ids as Json[]), MANDATE_RULE];
@@ -902,9 +919,7 @@ function applyMandateAndProfile(record: Obj, context: Obj, claimed: Epistemic | 
   }
   if ("evidence_profile" in context) {
     const adm = isObj(record.artifact_admissibility) ? record.artifact_admissibility : null;
-    const cm = record.convergence_metrics;
-    const nal = isObj(cm) && isObj(cm["CANON-NAL-001"]) ? cm["CANON-NAL-001"] : null;
-    const pr = profileCheck(context, claimed, reg, adm, nal === null ? undefined : nal.independent_records);
+    const pr = profileCheck(context, claimed, reg, adm, supportingSources, recordHashes);
     record.evidence_profile = pr;
     if (pr.met !== true) reject(record, "evidence profile not met: " + (pr.unmet as string[]).join(", "));
   }

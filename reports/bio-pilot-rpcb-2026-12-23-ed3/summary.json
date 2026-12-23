@@ -1,0 +1,18 @@
+{
+ "decisions_sha256": "a0998e7287857c13b6e4513432fe0d1dcdddce81dbaac7d8b06c4bfbc7111835",
+ "effects": 136,
+ "input_sha256": "111a99b2fa5834161f48fc3038b96545dcc75dbdb8e5bff1736bd26bc40c9465",
+ "outcomes": {
+  "Verified Fact": 36,
+  "not Verified Fact: a replication contradicts": 7,
+  "not Verified Fact: no significant replication": 51,
+  "not Verified Fact: original not significant": 42
+ },
+ "profile": {
+  "claimed_state": "Verified Fact",
+  "min_independent_operators": 2,
+  "profile_id": "gevp-profile/bio-preclinical-pilot",
+  "registry_required": true,
+  "version": 1
+ }
+}

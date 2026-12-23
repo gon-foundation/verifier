@@ -257,8 +257,11 @@ def apply_artifact_admissibility(record: "DecisionRecord", admissibility: Option
 
 
 def apply_mandate_and_profile(record: "DecisionRecord", request: "VerificationRequest",
-                              registry: Optional[VerifierRegistry]) -> "DecisionRecord":
-    """CANON-MND-013, then the evidence profile. Both run after every other
+                              registry: Optional[VerifierRegistry], supporting_sources: int = 0,
+                              record_hashes: Tuple[str, ...] = ()) -> "DecisionRecord":
+    """`supporting_sources`: independent sources among the counted Records with
+    result true; `record_hashes`: integrity_hash of every counted Record.
+    CANON-MND-013, then the evidence profile. Both run after every other
     rule; a failing one leaves no final state (REJECTED). Without `mandate` and
     `evidence_profile` in the context the record is returned unchanged."""
     from .mandate import MANDATE_RULE, mandate_state, profile_check
@@ -273,9 +276,8 @@ def apply_mandate_and_profile(record: "DecisionRecord", request: "VerificationRe
             _reject(record, f"{MANDATE_RULE}: mandate {m['mandate_state']} ({m['reason']})")
     if "evidence_profile" in ctx:
         claimed = request.claimed_state.value if request.claimed_state else None
-        nal = record.convergence_metrics.get("CANON-NAL-001") if isinstance(record.convergence_metrics, dict) else None
         pr = profile_check(ctx, claimed, registry, canonical_json, record.artifact_admissibility,
-                           nal.get("independent_records") if isinstance(nal, dict) else None)
+                           supporting_sources, record_hashes)
         record.evidence_profile = pr
         if not pr["met"]:
             _reject(record, "evidence profile not met: " + ", ".join(pr["unmet"]))
@@ -728,8 +730,14 @@ class ConstraintEvaluator:
             "contradicting_records": contradicting,
             "no_verdict_records": no_verdict,
         }
+        # GEVP-23: every verdict in the counted records is false. The state stays
+        # as it is, but a claim made on them is never reported as SUCCESS.
+        contradicted = bool(contradicting) and not supporting
         if not is_fact:
-            return {"ok": True, "reason": "", **({"metrics": metrics} if contradicting or no_verdict else {})}
+            reason = (f"{len(contradicting)} record(s) report result=false and none reports result=true:"
+                      " the claim is contradicted") if contradicted else ""
+            return {"ok": not contradicted, "cap": EpistemicState.PROBABILISTIC_ASSESSMENT, "reason": reason,
+                    "contradicted": contradicted, **({"metrics": metrics} if contradicting or no_verdict else {})}
         if contradicting:
             reason = f"{len(contradicting)} record(s) report result=false: the claim is contradicted"
         elif no_verdict and len(sources) < 2:
@@ -738,7 +746,7 @@ class ConstraintEvaluator:
         else:
             reason = ""
         return {"ok": not reason, "cap": EpistemicState.PROBABILISTIC_ASSESSMENT, "reason": reason,
-                "metrics": metrics}
+                "contradicted": contradicted, "metrics": metrics}
 
 
 # ---------------------------------------------------------------------------
@@ -793,6 +801,8 @@ class DecisionComposer:
                         demoted = True
                         reasons.append(f"{rid}: {result.get('reason', 'constraint failed')}")
                         achieved_state = cap
+                    elif result.get("contradicted"):
+                        reasons.append(f"{rid}: {result.get('reason', 'constraint failed')}")
                     continue
                 demoted = True
                 reasons.append(f"{rid}: {result.get('reason', 'constraint failed')}")
@@ -815,6 +825,9 @@ class DecisionComposer:
             )
         else:
             status = DecisionStatus.SUCCESS
+        if (status == DecisionStatus.SUCCESS and claimed is not None
+                and any(r.get("contradicted") for r in constraint_results.values())):
+            status = DecisionStatus.DEGRADED
 
         all_bindings = state_gates + constraints
         reverse_trace = self._build_reverse_trace(all_bindings, request, classifications, winning_gate_id)
@@ -934,5 +947,8 @@ class VerifierKernel:
             trust_root_digest=self.verifier_registry.trust_root_digest if self.verifier_registry else None,
         )
         record = apply_artifact_admissibility(record, admissibility)
-        record = apply_mandate_and_profile(record, request, self.verifier_registry)
+        support = [(e, i) for e, i in zip(counted, identities) if e.result is True]
+        sources = GEVPEvaluator.independent_subset([e for e, _ in support], [i for _, i in support])
+        record = apply_mandate_and_profile(record, request, self.verifier_registry, len(sources),
+                                           tuple(e.integrity_hash for e in counted))
         return apply_supersedes(record, request.context)

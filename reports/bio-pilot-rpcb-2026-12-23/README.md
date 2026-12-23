@@ -28,3 +28,7 @@ python tools/bio_pilot_rpcb.py     # writes this folder; summary.json: decisions
 ```
 
 For the first edition, check out commit `5df8308` before the last command.
+
+---
+
+Note added on 23 December 2026: the text and files above are unchanged. With the rules of draft-gravit-gevp-23 the script writes the [third edition](../bio-pilot-rpcb-2026-12-23-ed3/README.md). To repeat this second edition, check out tag `v0.10.0` before running the script.

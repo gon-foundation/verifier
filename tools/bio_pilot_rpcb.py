@@ -44,7 +44,7 @@ from gravit_verifier.kernel import EpistemicState, EvidenceRecord, VerificationR
 from gravit_verifier.registry import TrustRoot, VerifierRegistry  # noqa: E402
 
 REPORT = ROOT / "reports" / "bio-pilot-rpcb-2026-12-22"  # first edition; holds the data
-EDITION = ROOT / "reports" / "bio-pilot-rpcb-2026-12-23"  # current edition (issue #33)
+EDITION = ROOT / "reports" / "bio-pilot-rpcb-2026-12-23-ed3"  # current edition (GEVP-23)
 CSV_SHA256 = "111a99b2fa5834161f48fc3038b96545dcc75dbdb8e5bff1736bd26bc40c9465"
 PROFILE = {"profile_id": "gevp-profile/bio-preclinical-pilot", "version": 1, "claimed_state": "Verified Fact",
            "registry_required": True, "min_independent_operators": 2}

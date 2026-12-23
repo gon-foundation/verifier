@@ -7,7 +7,7 @@ repositories link here instead of repeating these numbers.
 |---|---|
 | Reference verifier | v0.10.0, Python and Rust, Apache-2.0 |
 | Further implementations | Go (`go/`) and TypeScript (`ts/`), same rules; the hybrid profile is in Python and Rust only |
-| Conformance suite | gevp-conformance 0.6, 180 cases, passed by Python, Rust, Go and TypeScript |
+| Conformance suite | gevp-conformance 0.7, 197 cases, passed by Python, Rust, Go and TypeScript |
 | Golden test vectors | 65, reproduced by Python and Rust in CI |
 | Hybrid signature vectors | 13 (H-001 to H-013) |
 | Re-evaluation vectors | 4 (R-001 to R-004), field `supersedes` |

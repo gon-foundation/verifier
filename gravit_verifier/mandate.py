@@ -40,6 +40,7 @@ PROFILE_MEMBERS = (
     "registry_required", "mandate_required", "mandate_liveness_max_age_seconds",
     # docs/evidence-profiles.md, profile members for evidence from data (bio profile, draft)
     "artifact_statement_required", "accepted_artifact_schemas", "min_independent_operators",
+    "records_cover_artifact",  # GEVP-23
 )
 EPISTEMIC_VALUES = ("Verified Fact", "Probabilistic Assessment", "Speculative Claim")
 
@@ -213,7 +214,7 @@ def mandate_state(context: Dict[str, Any], registry: Optional[VerifierRegistry],
 def profile_check(context: Dict[str, Any], claimed_state: Optional[str],
                   registry: Optional[VerifierRegistry], canonical_json,
                   admissibility: Optional[Dict[str, Any]] = None,
-                  independent_records: Any = None) -> Dict[str, Any]:
+                  supporting_sources: Any = None, record_hashes: Tuple[str, ...] = ()) -> Dict[str, Any]:
     """Check the request against the evidence profile in the context. Stronger
     values than the profile are allowed; weaker or missing ones are not. A
     member this implementation does not support makes the profile unmet, so a
@@ -281,8 +282,15 @@ def profile_check(context: Dict[str, Any], claimed_state: Optional[str],
         v = p["min_independent_operators"]
         if not _is_count(v) or v < 1:
             unmet.append("min_independent_operators invalid in profile")
-        elif not _is_count(independent_records) or independent_records < v:
+        elif not _is_count(supporting_sources) or supporting_sources < v:
             unmet.append("fewer independent sources than profile")
+    if "records_cover_artifact" in p:
+        if not isinstance(p["records_cover_artifact"], bool):
+            unmet.append("records_cover_artifact invalid in profile")
+        elif p["records_cover_artifact"]:
+            digest = admissibility.get("content_sha3_256") if admissible else None
+            if digest is None or not record_hashes or any(h != digest for h in record_hashes):
+                unmet.append("records do not cover the artifact content")
 
     out["met"] = not unmet
     return out

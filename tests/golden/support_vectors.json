@@ -1,0 +1,4399 @@
+{
+ "note": "TEST keys and example schema names only. Registries: tests/golden/registry.json and tests/golden/registry_bio.json.",
+ "vectors": [
+  {
+   "claimed_state": "Probabilistic Assessment",
+   "context": {},
+   "description": "one Record true, one false, no convergence: SUCCESS as before (control)",
+   "evidence": [
+    {
+     "integrity_hash": "h",
+     "key_id": "cca2ba4e22252230",
+     "provenance": "A",
+     "record_id": "r1",
+     "result": true,
+     "signature": "QgscojcP3md696EZ+b09tgM1RFMpIXNHKlWa9aekpM3RFgPOEKIfFIj3yyHDqjMvgTjTbmEbDYxtZ0Zg4IKmBQ==",
+     "theta": 0.9,
+     "timestamp": "2026-09-06T12:00:00Z",
+     "verifier_id": "v1"
+    },
+    {
+     "integrity_hash": "h",
+     "key_id": "5360925ba455e21a",
+     "provenance": "B",
+     "record_id": "r2",
+     "result": false,
+     "signature": "0CbTkrrqQs81xWtkGI1+jgjh2WC94baJei2JuIfeVO112+bfPbSfGQuFDWDakuPVCFUtxFgT9uYV16M7UEKaDg==",
+     "theta": 0.4,
+     "timestamp": "2026-09-06T12:00:00Z",
+     "verifier_id": "v2"
+    }
+   ],
+   "expected": {
+    "artifact_id": "true_and_false_probabilistic",
+    "c_down": true,
+    "c_up": true,
+    "canon_trace": [
+     "Gravit Canon v1.1",
+     "Gravit Canon v1.1",
+     "Gravit Canon v1.1",
+     "VEDS-00 §4.2",
+     "Gravit Canon v1.1",
+     "Gravit Canon v1.1",
+     "VEDS-00 §4.3",
+     "Gravit Canon v1.1",
+     "Gravit Canon v1.1"
+    ],
+    "convergence_metrics": {
+     "CANON-FRS-005": {
+      "constraint_ok": true
+     },
+     "CANON-IND-004": {
+      "constraint_ok": true
+     },
+     "CANON-NAL-001": {
+      "f": 0.5,
+      "h": 0.5,
+      "independent_records": 2
+     },
+     "CANON-NSD-007": {
+      "constraint_ok": true
+     },
+     "CANON-PRV-006": {
+      "constraint_ok": true
+     },
+     "CANON-RES-012": {
+      "constraint_ok": true,
+      "contradicting_records": [
+       "r2"
+      ],
+      "no_verdict_records": [],
+      "supporting_sources": 1
+     },
+     "CANON-SIG-011": {
+      "constraint_ok": true
+     },
+     "CANON-VAL-002": {
+      "record_count": 2
+     },
+     "CANON-VER-003": {
+      "record_count": 2
+     }
+    },
+    "decision_id": "a2660d2f085c7d30",
+    "evidence_ids": [
+     "r1",
+     "r2"
+    ],
+    "excluded_evidence": [],
+    "final_epistemic_state": "Probabilistic Assessment",
+    "reason": "All applicable Bindings satisfied",
+    "registry_digest": "65579301a6f35f5ca8d20c0b5a538934d3c48860e545a3355f571748fbb5d40c",
+    "requirement_ids": [
+     "CANON-NAL-001",
+     "CANON-VAL-002",
+     "CANON-VER-003",
+     "CANON-FRS-005",
+     "CANON-IND-004",
+     "CANON-NSD-007",
+     "CANON-PRV-006",
+     "CANON-RES-012",
+     "CANON-SIG-011"
+    ],
+    "reverse_trace": [
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-NAL-001",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "Aggregation of any number of RAW, VALIDATED, or Speculative Claim items does not by itself produce a Verified Fact. Elev..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-NAL-001",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "Aggregation of any number of RAW, VALIDATED, or Speculative Claim items does not by itself produce a Verified Fact. Elev..."
+     },
+     {
+      "achieved_state": "Speculative Claim",
+      "binding_id": "CANON-VAL-002",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "An artifact that has only passed admissibility checks (provenance, integrity, freshness, interpretability) but has not r..."
+     },
+     {
+      "achieved_state": "Speculative Claim",
+      "binding_id": "CANON-VAL-002",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "An artifact that has only passed admissibility checks (provenance, integrity, freshness, interpretability) but has not r..."
+     },
+     {
+      "achieved_state": "Probabilistic Assessment",
+      "binding_id": "CANON-VER-003",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "True",
+      "policy_obligation": "A single Record, even with high theta, can justify at most a Probabilistic Assessment. A Verified Fact from a single Rec..."
+     },
+     {
+      "achieved_state": "Probabilistic Assessment",
+      "binding_id": "CANON-VER-003",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "True",
+      "policy_obligation": "A single Record, even with high theta, can justify at most a Probabilistic Assessment. A Verified Fact from a single Rec..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-FRS-005",
+      "canon_reference": "VEDS-00 §4.2",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "Any epistemic state above RAW requires each supporting Evidence Record to carry a timestamp within the applicable Freshn..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-FRS-005",
+      "canon_reference": "VEDS-00 §4.2",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "Any epistemic state above RAW requires each supporting Evidence Record to carry a timestamp within the applicable Freshn..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-IND-004",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "To reach COMMITTED, Records must be independently produced (distinct verifier-id, distinct provenance roots, no shared c..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-IND-004",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "To reach COMMITTED, Records must be independently produced (distinct verifier-id, distinct provenance roots, no shared c..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-NSD-007",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "If evidence no longer satisfies the conditions of a previously assigned epistemic state, the system must explicitly tran..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-NSD-007",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "If evidence no longer satisfies the conditions of a previously assigned epistemic state, the system must explicitly tran..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-PRV-006",
+      "canon_reference": "VEDS-00 §4.3",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "For high-impact decisions (safety, critical infrastructure), provenance must be cryptographically bound and resolvable. ..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-PRV-006",
+      "canon_reference": "VEDS-00 §4.3",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "For high-impact decisions (safety, critical infrastructure), provenance must be cryptographically bound and resolvable. ..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-RES-012",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "The `result` field of an Evidence Record is the producer's verdict on the asserted claim, bound into its signature: true..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-RES-012",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "The `result` field of an Evidence Record is the producer's verdict on the asserted claim, bound into its signature: true..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-SIG-011",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "A Verified Fact must converge on Records that are signed by keys listed in the verifier registry, not revoked, and whose..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-SIG-011",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "A Verified Fact must converge on Records that are signed by keys listed in the verifier registry, not revoked, and whose..."
+     }
+    ],
+    "status": "SUCCESS",
+    "trust_root_digest": "38bf337eadc5e565c32f26da16ce368fb1f88ada4758cd90ea529d53d14a3c3c"
+   },
+   "id": "SP-001",
+   "name": "true_and_false_probabilistic",
+   "registry": "registry"
+  },
+  {
+   "claimed_state": "Probabilistic Assessment",
+   "context": {},
+   "description": "one Record false, one null, none true: DEGRADED",
+   "evidence": [
+    {
+     "integrity_hash": "h",
+     "key_id": "cca2ba4e22252230",
+     "provenance": "A",
+     "record_id": "r1",
+     "result": false,
+     "signature": "sTHuKSsgP0iM2fRRKM6YSOGykEN991JwC7OZB6Pd/t9PtNE3BrQDFKt1ylM2uiurTVKiHczkTn/jhekpYwK8Bw==",
+     "theta": 0.9,
+     "timestamp": "2026-09-06T12:00:00Z",
+     "verifier_id": "v1"
+    },
+    {
+     "integrity_hash": "h",
+     "key_id": "5360925ba455e21a",
+     "provenance": "B",
+     "record_id": "r2",
+     "result": null,
+     "signature": "oqniIGkjaYey9nsBjdA26TX2FI4FTQwO9Gbm/HCDvGjkYVLlrNEXsGMFWCpqAnYkFm5OSvj1+PbjiKuWqdl1AA==",
+     "theta": 0.5,
+     "timestamp": "2026-09-06T12:00:00Z",
+     "verifier_id": "v2"
+    }
+   ],
+   "expected": {
+    "artifact_id": "false_and_null_probabilistic",
+    "c_down": true,
+    "c_up": true,
+    "canon_trace": [
+     "Gravit Canon v1.1",
+     "Gravit Canon v1.1",
+     "Gravit Canon v1.1",
+     "VEDS-00 §4.2",
+     "Gravit Canon v1.1",
+     "Gravit Canon v1.1",
+     "VEDS-00 §4.3",
+     "Gravit Canon v1.1",
+     "Gravit Canon v1.1"
+    ],
+    "convergence_metrics": {
+     "CANON-FRS-005": {
+      "constraint_ok": true
+     },
+     "CANON-IND-004": {
+      "constraint_ok": true
+     },
+     "CANON-NAL-001": {
+      "f": 0.0,
+      "h": 0.5,
+      "independent_records": 2
+     },
+     "CANON-NSD-007": {
+      "constraint_ok": true
+     },
+     "CANON-PRV-006": {
+      "constraint_ok": true
+     },
+     "CANON-RES-012": {
+      "constraint_ok": false,
+      "contradicting_records": [
+       "r1"
+      ],
+      "no_verdict_records": [
+       "r2"
+      ],
+      "supporting_sources": 0
+     },
+     "CANON-SIG-011": {
+      "constraint_ok": true
+     },
+     "CANON-VAL-002": {
+      "record_count": 2
+     },
+     "CANON-VER-003": {
+      "record_count": 2
+     }
+    },
+    "decision_id": "e647fa9c4b2983fe",
+    "evidence_ids": [
+     "r1",
+     "r2"
+    ],
+    "excluded_evidence": [],
+    "final_epistemic_state": "Probabilistic Assessment",
+    "reason": "CANON-RES-012: 1 record(s) report result=false and none reports result=true: the claim is contradicted",
+    "registry_digest": "65579301a6f35f5ca8d20c0b5a538934d3c48860e545a3355f571748fbb5d40c",
+    "requirement_ids": [
+     "CANON-NAL-001",
+     "CANON-VAL-002",
+     "CANON-VER-003",
+     "CANON-FRS-005",
+     "CANON-IND-004",
+     "CANON-NSD-007",
+     "CANON-PRV-006",
+     "CANON-RES-012",
+     "CANON-SIG-011"
+    ],
+    "reverse_trace": [
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-NAL-001",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "Aggregation of any number of RAW, VALIDATED, or Speculative Claim items does not by itself produce a Verified Fact. Elev..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-NAL-001",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "Aggregation of any number of RAW, VALIDATED, or Speculative Claim items does not by itself produce a Verified Fact. Elev..."
+     },
+     {
+      "achieved_state": "Speculative Claim",
+      "binding_id": "CANON-VAL-002",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "An artifact that has only passed admissibility checks (provenance, integrity, freshness, interpretability) but has not r..."
+     },
+     {
+      "achieved_state": "Speculative Claim",
+      "binding_id": "CANON-VAL-002",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "An artifact that has only passed admissibility checks (provenance, integrity, freshness, interpretability) but has not r..."
+     },
+     {
+      "achieved_state": "Probabilistic Assessment",
+      "binding_id": "CANON-VER-003",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "True",
+      "policy_obligation": "A single Record, even with high theta, can justify at most a Probabilistic Assessment. A Verified Fact from a single Rec..."
+     },
+     {
+      "achieved_state": "Probabilistic Assessment",
+      "binding_id": "CANON-VER-003",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "True",
+      "policy_obligation": "A single Record, even with high theta, can justify at most a Probabilistic Assessment. A Verified Fact from a single Rec..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-FRS-005",
+      "canon_reference": "VEDS-00 §4.2",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "Any epistemic state above RAW requires each supporting Evidence Record to carry a timestamp within the applicable Freshn..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-FRS-005",
+      "canon_reference": "VEDS-00 §4.2",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "Any epistemic state above RAW requires each supporting Evidence Record to carry a timestamp within the applicable Freshn..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-IND-004",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "To reach COMMITTED, Records must be independently produced (distinct verifier-id, distinct provenance roots, no shared c..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-IND-004",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "To reach COMMITTED, Records must be independently produced (distinct verifier-id, distinct provenance roots, no shared c..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-NSD-007",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "If evidence no longer satisfies the conditions of a previously assigned epistemic state, the system must explicitly tran..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-NSD-007",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "If evidence no longer satisfies the conditions of a previously assigned epistemic state, the system must explicitly tran..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-PRV-006",
+      "canon_reference": "VEDS-00 §4.3",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "For high-impact decisions (safety, critical infrastructure), provenance must be cryptographically bound and resolvable. ..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-PRV-006",
+      "canon_reference": "VEDS-00 §4.3",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "For high-impact decisions (safety, critical infrastructure), provenance must be cryptographically bound and resolvable. ..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-RES-012",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "The `result` field of an Evidence Record is the producer's verdict on the asserted claim, bound into its signature: true..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-RES-012",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "The `result` field of an Evidence Record is the producer's verdict on the asserted claim, bound into its signature: true..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-SIG-011",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "A Verified Fact must converge on Records that are signed by keys listed in the verifier registry, not revoked, and whose..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-SIG-011",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "A Verified Fact must converge on Records that are signed by keys listed in the verifier registry, not revoked, and whose..."
+     }
+    ],
+    "status": "DEGRADED",
+    "trust_root_digest": "38bf337eadc5e565c32f26da16ce368fb1f88ada4758cd90ea529d53d14a3c3c"
+   },
+   "id": "SP-002",
+   "name": "false_and_null_probabilistic",
+   "registry": "registry"
+  },
+  {
+   "claimed_state": "Speculative Claim",
+   "context": {},
+   "description": "two converging false Records, claim Speculative Claim: DEGRADED",
+   "evidence": [
+    {
+     "integrity_hash": "h",
+     "key_id": "cca2ba4e22252230",
+     "provenance": "A",
+     "record_id": "r1",
+     "result": false,
+     "signature": "x6gH7fpJDnnjxWKZ9SelX+RQTiidAmO/TXwo4I6N8kuFucxLvI2MGntbSQt69k7C3iagPtDuZTlkUJ8Nl1/tCQ==",
+     "theta": 0.9,
+     "timestamp": "2026-09-06T12:00:00Z",
+     "verifier_id": "v1"
+    },
+    {
+     "integrity_hash": "h",
+     "key_id": "5360925ba455e21a",
+     "provenance": "B",
+     "record_id": "r2",
+     "result": false,
+     "signature": "gYGuOW5JwOz1gp01bo6koaa1cj24V/WKqI5/lHOt/AmaHLWK6QTwI9C+NtebX021j9BNPMRr7wfQnKiAmrRtBg==",
+     "theta": 0.9,
+     "timestamp": "2026-09-06T12:00:00Z",
+     "verifier_id": "v2"
+    }
+   ],
+   "expected": {
+    "artifact_id": "two_false_converging_speculative",
+    "c_down": true,
+    "c_up": true,
+    "canon_trace": [
+     "Gravit Canon v1.1",
+     "Gravit Canon v1.1",
+     "Gravit Canon v1.1",
+     "VEDS-00 §4.2",
+     "Gravit Canon v1.1",
+     "Gravit Canon v1.1",
+     "VEDS-00 §4.3",
+     "Gravit Canon v1.1",
+     "Gravit Canon v1.1"
+    ],
+    "convergence_metrics": {
+     "CANON-FRS-005": {
+      "constraint_ok": true
+     },
+     "CANON-IND-004": {
+      "constraint_ok": true
+     },
+     "CANON-NAL-001": {
+      "f": 0.0,
+      "h": 1.0,
+      "independent_records": 2
+     },
+     "CANON-NSD-007": {
+      "constraint_ok": true
+     },
+     "CANON-PRV-006": {
+      "constraint_ok": true
+     },
+     "CANON-RES-012": {
+      "constraint_ok": false,
+      "contradicting_records": [
+       "r1",
+       "r2"
+      ],
+      "no_verdict_records": [],
+      "supporting_sources": 0
+     },
+     "CANON-SIG-011": {
+      "admissible_records": 2,
+      "constraint_ok": true,
+      "f": 0.0,
+      "h": 1.0,
+      "independent_sources": 2,
+      "integrity_hashes": 1,
+      "registry": true
+     },
+     "CANON-VAL-002": {
+      "record_count": 2
+     },
+     "CANON-VER-003": {
+      "record_count": 2
+     }
+    },
+    "decision_id": "96ebe1fd3bc29ff4",
+    "evidence_ids": [
+     "r1",
+     "r2"
+    ],
+    "excluded_evidence": [],
+    "final_epistemic_state": "Probabilistic Assessment",
+    "reason": "CANON-RES-012: 2 record(s) report result=false: the claim is contradicted",
+    "registry_digest": "65579301a6f35f5ca8d20c0b5a538934d3c48860e545a3355f571748fbb5d40c",
+    "requirement_ids": [
+     "CANON-NAL-001",
+     "CANON-VAL-002",
+     "CANON-VER-003",
+     "CANON-FRS-005",
+     "CANON-IND-004",
+     "CANON-NSD-007",
+     "CANON-PRV-006",
+     "CANON-RES-012",
+     "CANON-SIG-011"
+    ],
+    "reverse_trace": [
+     {
+      "achieved_state": "Verified Fact",
+      "binding_id": "CANON-NAL-001",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "True",
+      "policy_obligation": "Aggregation of any number of RAW, VALIDATED, or Speculative Claim items does not by itself produce a Verified Fact. Elev..."
+     },
+     {
+      "achieved_state": "Verified Fact",
+      "binding_id": "CANON-NAL-001",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "True",
+      "policy_obligation": "Aggregation of any number of RAW, VALIDATED, or Speculative Claim items does not by itself produce a Verified Fact. Elev..."
+     },
+     {
+      "achieved_state": "Speculative Claim",
+      "binding_id": "CANON-VAL-002",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "An artifact that has only passed admissibility checks (provenance, integrity, freshness, interpretability) but has not r..."
+     },
+     {
+      "achieved_state": "Speculative Claim",
+      "binding_id": "CANON-VAL-002",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "An artifact that has only passed admissibility checks (provenance, integrity, freshness, interpretability) but has not r..."
+     },
+     {
+      "achieved_state": "Probabilistic Assessment",
+      "binding_id": "CANON-VER-003",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "A single Record, even with high theta, can justify at most a Probabilistic Assessment. A Verified Fact from a single Rec..."
+     },
+     {
+      "achieved_state": "Probabilistic Assessment",
+      "binding_id": "CANON-VER-003",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "A single Record, even with high theta, can justify at most a Probabilistic Assessment. A Verified Fact from a single Rec..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-FRS-005",
+      "canon_reference": "VEDS-00 §4.2",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "Any epistemic state above RAW requires each supporting Evidence Record to carry a timestamp within the applicable Freshn..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-FRS-005",
+      "canon_reference": "VEDS-00 §4.2",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "Any epistemic state above RAW requires each supporting Evidence Record to carry a timestamp within the applicable Freshn..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-IND-004",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "To reach COMMITTED, Records must be independently produced (distinct verifier-id, distinct provenance roots, no shared c..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-IND-004",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "To reach COMMITTED, Records must be independently produced (distinct verifier-id, distinct provenance roots, no shared c..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-NSD-007",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "If evidence no longer satisfies the conditions of a previously assigned epistemic state, the system must explicitly tran..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-NSD-007",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "If evidence no longer satisfies the conditions of a previously assigned epistemic state, the system must explicitly tran..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-PRV-006",
+      "canon_reference": "VEDS-00 §4.3",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "For high-impact decisions (safety, critical infrastructure), provenance must be cryptographically bound and resolvable. ..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-PRV-006",
+      "canon_reference": "VEDS-00 §4.3",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "For high-impact decisions (safety, critical infrastructure), provenance must be cryptographically bound and resolvable. ..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-RES-012",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "The `result` field of an Evidence Record is the producer's verdict on the asserted claim, bound into its signature: true..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-RES-012",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "The `result` field of an Evidence Record is the producer's verdict on the asserted claim, bound into its signature: true..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-SIG-011",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "A Verified Fact must converge on Records that are signed by keys listed in the verifier registry, not revoked, and whose..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-SIG-011",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "A Verified Fact must converge on Records that are signed by keys listed in the verifier registry, not revoked, and whose..."
+     }
+    ],
+    "status": "DEGRADED",
+    "trust_root_digest": "38bf337eadc5e565c32f26da16ce368fb1f88ada4758cd90ea529d53d14a3c3c"
+   },
+   "id": "SP-003",
+   "name": "two_false_converging_speculative",
+   "registry": "registry"
+  },
+  {
+   "claimed_state": "Speculative Claim",
+   "context": {},
+   "description": "one false Record, claim Speculative Claim: DEGRADED although the state is higher",
+   "evidence": [
+    {
+     "integrity_hash": "h",
+     "key_id": "cca2ba4e22252230",
+     "provenance": "A",
+     "record_id": "r1",
+     "result": false,
+     "signature": "5OQtglaLNHAeuRBrHk9ZDUmOYgAq0qOAgaXFUXgcwvQIYfsSH27K8oJJLoRrtDEpVLSTyM3xNH0IqO+yrIyhAg==",
+     "theta": 0.9,
+     "timestamp": "2026-09-06T12:00:00Z",
+     "verifier_id": "v1"
+    }
+   ],
+   "expected": {
+    "artifact_id": "one_false_speculative",
+    "c_down": true,
+    "c_up": true,
+    "canon_trace": [
+     "Gravit Canon v1.1",
+     "Gravit Canon v1.1",
+     "Gravit Canon v1.1",
+     "VEDS-00 §4.2",
+     "Gravit Canon v1.1",
+     "Gravit Canon v1.1",
+     "VEDS-00 §4.3",
+     "Gravit Canon v1.1",
+     "Gravit Canon v1.1"
+    ],
+    "convergence_metrics": {
+     "CANON-FRS-005": {
+      "constraint_ok": true
+     },
+     "CANON-IND-004": {
+      "constraint_ok": true
+     },
+     "CANON-NAL-001": {
+      "independent_records": 1
+     },
+     "CANON-NSD-007": {
+      "constraint_ok": true
+     },
+     "CANON-PRV-006": {
+      "constraint_ok": true
+     },
+     "CANON-RES-012": {
+      "constraint_ok": false,
+      "contradicting_records": [
+       "r1"
+      ],
+      "no_verdict_records": [],
+      "supporting_sources": 0
+     },
+     "CANON-SIG-011": {
+      "constraint_ok": true
+     },
+     "CANON-VAL-002": {
+      "record_count": 1
+     },
+     "CANON-VER-003": {
+      "record_count": 1
+     }
+    },
+    "decision_id": "8215a101176ba3e9",
+    "evidence_ids": [
+     "r1"
+    ],
+    "excluded_evidence": [],
+    "final_epistemic_state": "Probabilistic Assessment",
+    "reason": "CANON-RES-012: 1 record(s) report result=false and none reports result=true: the claim is contradicted",
+    "registry_digest": "65579301a6f35f5ca8d20c0b5a538934d3c48860e545a3355f571748fbb5d40c",
+    "requirement_ids": [
+     "CANON-NAL-001",
+     "CANON-VAL-002",
+     "CANON-VER-003",
+     "CANON-FRS-005",
+     "CANON-IND-004",
+     "CANON-NSD-007",
+     "CANON-PRV-006",
+     "CANON-RES-012",
+     "CANON-SIG-011"
+    ],
+    "reverse_trace": [
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-NAL-001",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "Aggregation of any number of RAW, VALIDATED, or Speculative Claim items does not by itself produce a Verified Fact. Elev..."
+     },
+     {
+      "achieved_state": "Speculative Claim",
+      "binding_id": "CANON-VAL-002",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "An artifact that has only passed admissibility checks (provenance, integrity, freshness, interpretability) but has not r..."
+     },
+     {
+      "achieved_state": "Probabilistic Assessment",
+      "binding_id": "CANON-VER-003",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "True",
+      "policy_obligation": "A single Record, even with high theta, can justify at most a Probabilistic Assessment. A Verified Fact from a single Rec..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-FRS-005",
+      "canon_reference": "VEDS-00 §4.2",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "Any epistemic state above RAW requires each supporting Evidence Record to carry a timestamp within the applicable Freshn..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-IND-004",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "To reach COMMITTED, Records must be independently produced (distinct verifier-id, distinct provenance roots, no shared c..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-NSD-007",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "If evidence no longer satisfies the conditions of a previously assigned epistemic state, the system must explicitly tran..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-PRV-006",
+      "canon_reference": "VEDS-00 §4.3",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "For high-impact decisions (safety, critical infrastructure), provenance must be cryptographically bound and resolvable. ..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-RES-012",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "The `result` field of an Evidence Record is the producer's verdict on the asserted claim, bound into its signature: true..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-SIG-011",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "A Verified Fact must converge on Records that are signed by keys listed in the verifier registry, not revoked, and whose..."
+     }
+    ],
+    "status": "DEGRADED",
+    "trust_root_digest": "38bf337eadc5e565c32f26da16ce368fb1f88ada4758cd90ea529d53d14a3c3c"
+   },
+   "id": "SP-004",
+   "name": "one_false_speculative",
+   "registry": "registry"
+  },
+  {
+   "claimed_state": "Speculative Claim",
+   "context": {},
+   "description": "one null Record: no verdict is not a contradiction, SUCCESS (control)",
+   "evidence": [
+    {
+     "integrity_hash": "h",
+     "key_id": "cca2ba4e22252230",
+     "provenance": "A",
+     "record_id": "r1",
+     "result": null,
+     "signature": "sFfs7Vfalt/tfnt2y2XBIzMnmUAd+/hRk/GEdkWLW+XOOO7tOHVMFVztSFKJCzgE2q6lvL/0+Pfwf8NpYGovDQ==",
+     "theta": 0.9,
+     "timestamp": "2026-09-06T12:00:00Z",
+     "verifier_id": "v1"
+    }
+   ],
+   "expected": {
+    "artifact_id": "one_null_speculative",
+    "c_down": true,
+    "c_up": true,
+    "canon_trace": [
+     "Gravit Canon v1.1",
+     "Gravit Canon v1.1",
+     "Gravit Canon v1.1",
+     "VEDS-00 §4.2",
+     "Gravit Canon v1.1",
+     "Gravit Canon v1.1",
+     "VEDS-00 §4.3",
+     "Gravit Canon v1.1",
+     "Gravit Canon v1.1"
+    ],
+    "convergence_metrics": {
+     "CANON-FRS-005": {
+      "constraint_ok": true
+     },
+     "CANON-IND-004": {
+      "constraint_ok": true
+     },
+     "CANON-NAL-001": {
+      "independent_records": 1
+     },
+     "CANON-NSD-007": {
+      "constraint_ok": true
+     },
+     "CANON-PRV-006": {
+      "constraint_ok": true
+     },
+     "CANON-RES-012": {
+      "constraint_ok": true,
+      "contradicting_records": [],
+      "no_verdict_records": [
+       "r1"
+      ],
+      "supporting_sources": 0
+     },
+     "CANON-SIG-011": {
+      "constraint_ok": true
+     },
+     "CANON-VAL-002": {
+      "record_count": 1
+     },
+     "CANON-VER-003": {
+      "record_count": 1
+     }
+    },
+    "decision_id": "307c2779950512e1",
+    "evidence_ids": [
+     "r1"
+    ],
+    "excluded_evidence": [],
+    "final_epistemic_state": "Probabilistic Assessment",
+    "reason": "All applicable Bindings satisfied",
+    "registry_digest": "65579301a6f35f5ca8d20c0b5a538934d3c48860e545a3355f571748fbb5d40c",
+    "requirement_ids": [
+     "CANON-NAL-001",
+     "CANON-VAL-002",
+     "CANON-VER-003",
+     "CANON-FRS-005",
+     "CANON-IND-004",
+     "CANON-NSD-007",
+     "CANON-PRV-006",
+     "CANON-RES-012",
+     "CANON-SIG-011"
+    ],
+    "reverse_trace": [
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-NAL-001",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "Aggregation of any number of RAW, VALIDATED, or Speculative Claim items does not by itself produce a Verified Fact. Elev..."
+     },
+     {
+      "achieved_state": "Speculative Claim",
+      "binding_id": "CANON-VAL-002",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "An artifact that has only passed admissibility checks (provenance, integrity, freshness, interpretability) but has not r..."
+     },
+     {
+      "achieved_state": "Probabilistic Assessment",
+      "binding_id": "CANON-VER-003",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "True",
+      "policy_obligation": "A single Record, even with high theta, can justify at most a Probabilistic Assessment. A Verified Fact from a single Rec..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-FRS-005",
+      "canon_reference": "VEDS-00 §4.2",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "Any epistemic state above RAW requires each supporting Evidence Record to carry a timestamp within the applicable Freshn..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-IND-004",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "To reach COMMITTED, Records must be independently produced (distinct verifier-id, distinct provenance roots, no shared c..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-NSD-007",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "If evidence no longer satisfies the conditions of a previously assigned epistemic state, the system must explicitly tran..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-PRV-006",
+      "canon_reference": "VEDS-00 §4.3",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "For high-impact decisions (safety, critical infrastructure), provenance must be cryptographically bound and resolvable. ..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-RES-012",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "The `result` field of an Evidence Record is the producer's verdict on the asserted claim, bound into its signature: true..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-SIG-011",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "A Verified Fact must converge on Records that are signed by keys listed in the verifier registry, not revoked, and whose..."
+     }
+    ],
+    "status": "SUCCESS",
+    "trust_root_digest": "38bf337eadc5e565c32f26da16ce368fb1f88ada4758cd90ea529d53d14a3c3c"
+   },
+   "id": "SP-005",
+   "name": "one_null_speculative",
+   "registry": "registry"
+  },
+  {
+   "claimed_state": "Probabilistic Assessment",
+   "context": {},
+   "description": "the true Record is unsigned and does not count: DEGRADED",
+   "evidence": [
+    {
+     "integrity_hash": "h",
+     "provenance": "A",
+     "record_id": "r1",
+     "result": true,
+     "theta": 0.9,
+     "timestamp": "2026-09-06T12:00:00Z",
+     "verifier_id": "v1"
+    },
+    {
+     "integrity_hash": "h",
+     "key_id": "5360925ba455e21a",
+     "provenance": "B",
+     "record_id": "r2",
+     "result": false,
+     "signature": "Ex8/pYQGYFOuaU+iuL49HapSyaIBen/gkJxOHZuXtZfllIMXQ6qLDCwdjJ2OYGDp9ajeQgdIN5G25Va3kisdAg==",
+     "theta": 0.9,
+     "timestamp": "2026-09-06T12:00:00Z",
+     "verifier_id": "v2"
+    }
+   ],
+   "expected": {
+    "artifact_id": "true_excluded_false_counted",
+    "c_down": true,
+    "c_up": true,
+    "canon_trace": [
+     "Gravit Canon v1.1",
+     "Gravit Canon v1.1",
+     "Gravit Canon v1.1",
+     "VEDS-00 §4.2",
+     "Gravit Canon v1.1",
+     "Gravit Canon v1.1",
+     "VEDS-00 §4.3",
+     "Gravit Canon v1.1",
+     "Gravit Canon v1.1"
+    ],
+    "convergence_metrics": {
+     "CANON-FRS-005": {
+      "constraint_ok": true
+     },
+     "CANON-IND-004": {
+      "constraint_ok": true
+     },
+     "CANON-NAL-001": {
+      "independent_records": 1
+     },
+     "CANON-NSD-007": {
+      "constraint_ok": true
+     },
+     "CANON-PRV-006": {
+      "constraint_ok": true
+     },
+     "CANON-RES-012": {
+      "constraint_ok": false,
+      "contradicting_records": [
+       "r2"
+      ],
+      "no_verdict_records": [],
+      "supporting_sources": 0
+     },
+     "CANON-SIG-011": {
+      "constraint_ok": true
+     },
+     "CANON-VAL-002": {
+      "record_count": 1
+     },
+     "CANON-VER-003": {
+      "record_count": 1
+     }
+    },
+    "decision_id": "68e4afbcf25b6f81",
+    "evidence_ids": [
+     "r1",
+     "r2"
+    ],
+    "excluded_evidence": [
+     {
+      "reason": "unsigned",
+      "record_id": "r1"
+     }
+    ],
+    "final_epistemic_state": "Probabilistic Assessment",
+    "reason": "CANON-RES-012: 1 record(s) report result=false and none reports result=true: the claim is contradicted",
+    "registry_digest": "65579301a6f35f5ca8d20c0b5a538934d3c48860e545a3355f571748fbb5d40c",
+    "requirement_ids": [
+     "CANON-NAL-001",
+     "CANON-VAL-002",
+     "CANON-VER-003",
+     "CANON-FRS-005",
+     "CANON-IND-004",
+     "CANON-NSD-007",
+     "CANON-PRV-006",
+     "CANON-RES-012",
+     "CANON-SIG-011"
+    ],
+    "reverse_trace": [
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-NAL-001",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "Aggregation of any number of RAW, VALIDATED, or Speculative Claim items does not by itself produce a Verified Fact. Elev..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-NAL-001",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "Aggregation of any number of RAW, VALIDATED, or Speculative Claim items does not by itself produce a Verified Fact. Elev..."
+     },
+     {
+      "achieved_state": "Speculative Claim",
+      "binding_id": "CANON-VAL-002",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "An artifact that has only passed admissibility checks (provenance, integrity, freshness, interpretability) but has not r..."
+     },
+     {
+      "achieved_state": "Speculative Claim",
+      "binding_id": "CANON-VAL-002",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "An artifact that has only passed admissibility checks (provenance, integrity, freshness, interpretability) but has not r..."
+     },
+     {
+      "achieved_state": "Probabilistic Assessment",
+      "binding_id": "CANON-VER-003",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "True",
+      "policy_obligation": "A single Record, even with high theta, can justify at most a Probabilistic Assessment. A Verified Fact from a single Rec..."
+     },
+     {
+      "achieved_state": "Probabilistic Assessment",
+      "binding_id": "CANON-VER-003",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "True",
+      "policy_obligation": "A single Record, even with high theta, can justify at most a Probabilistic Assessment. A Verified Fact from a single Rec..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-FRS-005",
+      "canon_reference": "VEDS-00 §4.2",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "Any epistemic state above RAW requires each supporting Evidence Record to carry a timestamp within the applicable Freshn..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-FRS-005",
+      "canon_reference": "VEDS-00 §4.2",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "Any epistemic state above RAW requires each supporting Evidence Record to carry a timestamp within the applicable Freshn..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-IND-004",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "To reach COMMITTED, Records must be independently produced (distinct verifier-id, distinct provenance roots, no shared c..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-IND-004",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "To reach COMMITTED, Records must be independently produced (distinct verifier-id, distinct provenance roots, no shared c..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-NSD-007",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "If evidence no longer satisfies the conditions of a previously assigned epistemic state, the system must explicitly tran..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-NSD-007",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "If evidence no longer satisfies the conditions of a previously assigned epistemic state, the system must explicitly tran..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-PRV-006",
+      "canon_reference": "VEDS-00 §4.3",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "For high-impact decisions (safety, critical infrastructure), provenance must be cryptographically bound and resolvable. ..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-PRV-006",
+      "canon_reference": "VEDS-00 §4.3",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "For high-impact decisions (safety, critical infrastructure), provenance must be cryptographically bound and resolvable. ..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-RES-012",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "The `result` field of an Evidence Record is the producer's verdict on the asserted claim, bound into its signature: true..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-RES-012",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "The `result` field of an Evidence Record is the producer's verdict on the asserted claim, bound into its signature: true..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-SIG-011",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "A Verified Fact must converge on Records that are signed by keys listed in the verifier registry, not revoked, and whose..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-SIG-011",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "A Verified Fact must converge on Records that are signed by keys listed in the verifier registry, not revoked, and whose..."
+     }
+    ],
+    "status": "DEGRADED",
+    "trust_root_digest": "38bf337eadc5e565c32f26da16ce368fb1f88ada4758cd90ea529d53d14a3c3c"
+   },
+   "id": "SP-006",
+   "name": "true_excluded_false_counted",
+   "registry": "registry"
+  },
+  {
+   "claimed_state": "Verified Fact",
+   "context": {},
+   "description": "one false Record, claim Verified Fact: the reason names the contradiction",
+   "evidence": [
+    {
+     "integrity_hash": "h",
+     "key_id": "cca2ba4e22252230",
+     "provenance": "A",
+     "record_id": "r1",
+     "result": false,
+     "signature": "dTw9086WNmgaiw91+IabqCFo8h6ji7N4vkXHMDd0OAPVDLQPSPmKsWSCK4NhCieXJ9P1DDNqBSw3pKhULF/UAQ==",
+     "theta": 0.9,
+     "timestamp": "2026-09-06T12:00:00Z",
+     "verifier_id": "v1"
+    }
+   ],
+   "expected": {
+    "artifact_id": "one_false_claims_fact",
+    "c_down": true,
+    "c_up": true,
+    "canon_trace": [
+     "Gravit Canon v1.1",
+     "Gravit Canon v1.1",
+     "Gravit Canon v1.1",
+     "VEDS-00 §4.2",
+     "Gravit Canon v1.1",
+     "Gravit Canon v1.1",
+     "VEDS-00 §4.3",
+     "Gravit Canon v1.1",
+     "Gravit Canon v1.1"
+    ],
+    "convergence_metrics": {
+     "CANON-FRS-005": {
+      "constraint_ok": true
+     },
+     "CANON-IND-004": {
+      "constraint_ok": true
+     },
+     "CANON-NAL-001": {
+      "independent_records": 1
+     },
+     "CANON-NSD-007": {
+      "constraint_ok": true
+     },
+     "CANON-PRV-006": {
+      "constraint_ok": true
+     },
+     "CANON-RES-012": {
+      "constraint_ok": false,
+      "contradicting_records": [
+       "r1"
+      ],
+      "no_verdict_records": [],
+      "supporting_sources": 0
+     },
+     "CANON-SIG-011": {
+      "constraint_ok": true
+     },
+     "CANON-VAL-002": {
+      "record_count": 1
+     },
+     "CANON-VER-003": {
+      "record_count": 1
+     }
+    },
+    "decision_id": "cf46770d4fa8fa44",
+    "evidence_ids": [
+     "r1"
+    ],
+    "excluded_evidence": [],
+    "final_epistemic_state": "Probabilistic Assessment",
+    "reason": "CANON-RES-012: 1 record(s) report result=false and none reports result=true: the claim is contradicted; claimed 'Verified Fact' not justified by evidence; capped at 'Probabilistic Assessment'",
+    "registry_digest": "65579301a6f35f5ca8d20c0b5a538934d3c48860e545a3355f571748fbb5d40c",
+    "requirement_ids": [
+     "CANON-NAL-001",
+     "CANON-VAL-002",
+     "CANON-VER-003",
+     "CANON-FRS-005",
+     "CANON-IND-004",
+     "CANON-NSD-007",
+     "CANON-PRV-006",
+     "CANON-RES-012",
+     "CANON-SIG-011"
+    ],
+    "reverse_trace": [
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-NAL-001",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "Aggregation of any number of RAW, VALIDATED, or Speculative Claim items does not by itself produce a Verified Fact. Elev..."
+     },
+     {
+      "achieved_state": "Speculative Claim",
+      "binding_id": "CANON-VAL-002",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "An artifact that has only passed admissibility checks (provenance, integrity, freshness, interpretability) but has not r..."
+     },
+     {
+      "achieved_state": "Probabilistic Assessment",
+      "binding_id": "CANON-VER-003",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "True",
+      "policy_obligation": "A single Record, even with high theta, can justify at most a Probabilistic Assessment. A Verified Fact from a single Rec..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-FRS-005",
+      "canon_reference": "VEDS-00 §4.2",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "Any epistemic state above RAW requires each supporting Evidence Record to carry a timestamp within the applicable Freshn..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-IND-004",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "To reach COMMITTED, Records must be independently produced (distinct verifier-id, distinct provenance roots, no shared c..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-NSD-007",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "If evidence no longer satisfies the conditions of a previously assigned epistemic state, the system must explicitly tran..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-PRV-006",
+      "canon_reference": "VEDS-00 §4.3",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "For high-impact decisions (safety, critical infrastructure), provenance must be cryptographically bound and resolvable. ..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-RES-012",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "The `result` field of an Evidence Record is the producer's verdict on the asserted claim, bound into its signature: true..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-SIG-011",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "A Verified Fact must converge on Records that are signed by keys listed in the verifier registry, not revoked, and whose..."
+     }
+    ],
+    "status": "DEGRADED",
+    "trust_root_digest": "38bf337eadc5e565c32f26da16ce368fb1f88ada4758cd90ea529d53d14a3c3c"
+   },
+   "id": "SP-007",
+   "name": "one_false_claims_fact",
+   "registry": "registry"
+  },
+  {
+   "claimed_state": "Verified Fact",
+   "context": {
+    "evidence_profile": {
+     "claimed_state": "Verified Fact",
+     "min_independent_operators": 3,
+     "profile_id": "gevp-profile/test-support",
+     "registry_required": true,
+     "version": 1
+    }
+   },
+   "description": "profile asks three Operators, one of three gives no verdict: unmet",
+   "evidence": [
+    {
+     "integrity_hash": "h",
+     "key_id": "cca2ba4e22252230",
+     "provenance": "A",
+     "record_id": "r1",
+     "result": true,
+     "signature": "+j773/HqW+vpwsczZ5ioKlDMVsbe+0IRnyajecqI9V49XEHPW/3OynTh/TCZNDc94WIkOXpYNEk0vizme9NzDg==",
+     "theta": 0.9,
+     "timestamp": "2026-09-06T12:00:00Z",
+     "verifier_id": "v1"
+    },
+    {
+     "integrity_hash": "h",
+     "key_id": "5360925ba455e21a",
+     "provenance": "B",
+     "record_id": "r2",
+     "result": true,
+     "signature": "ltOJUp6+eT1WwudXYhUJerAeR9GGH6UFnMidVejVF93Jjf7IuIv8Zek9MhH2JHH0dQK45XMbYociBlkoZr1WAg==",
+     "theta": 0.9,
+     "timestamp": "2026-09-06T12:00:00Z",
+     "verifier_id": "v2"
+    },
+    {
+     "integrity_hash": "h",
+     "key_id": "92f387aa787d0512",
+     "provenance": "C",
+     "record_id": "r3",
+     "result": null,
+     "signature": "ivWi6DorkdFJ3OfHG91S86F674sUVtq72e1r3S2V6kEw518sLYyh5nOG6cYuNPEQUyckD+f3yhqNjX7tIpJ/DQ==",
+     "theta": 0.9,
+     "timestamp": "2026-09-06T12:00:00Z",
+     "verifier_id": "v3"
+    }
+   ],
+   "expected": {
+    "artifact_id": "operators_null_not_counted",
+    "c_down": false,
+    "c_up": true,
+    "canon_trace": [
+     "Gravit Canon v1.1",
+     "Gravit Canon v1.1",
+     "Gravit Canon v1.1",
+     "VEDS-00 §4.2",
+     "Gravit Canon v1.1",
+     "Gravit Canon v1.1",
+     "VEDS-00 §4.3",
+     "Gravit Canon v1.1",
+     "Gravit Canon v1.1"
+    ],
+    "convergence_metrics": {
+     "CANON-FRS-005": {
+      "constraint_ok": true
+     },
+     "CANON-IND-004": {
+      "constraint_ok": true
+     },
+     "CANON-NAL-001": {
+      "f": 0.0,
+      "h": 1.0,
+      "independent_records": 3
+     },
+     "CANON-NSD-007": {
+      "constraint_ok": true
+     },
+     "CANON-PRV-006": {
+      "constraint_ok": true
+     },
+     "CANON-RES-012": {
+      "constraint_ok": true,
+      "contradicting_records": [],
+      "no_verdict_records": [
+       "r3"
+      ],
+      "supporting_sources": 2
+     },
+     "CANON-SIG-011": {
+      "admissible_records": 3,
+      "constraint_ok": true,
+      "f": 0.0,
+      "h": 1.0,
+      "independent_sources": 3,
+      "integrity_hashes": 1,
+      "registry": true
+     },
+     "CANON-VAL-002": {
+      "record_count": 3
+     },
+     "CANON-VER-003": {
+      "record_count": 3
+     }
+    },
+    "decision_id": "4e86e169a8413230",
+    "evidence_ids": [
+     "r1",
+     "r2",
+     "r3"
+    ],
+    "evidence_profile": {
+     "met": false,
+     "profile_digest": "3e54ab9356c9c66ebc120f3a296ebc4898380af3e47c5af0bb549db564250c42",
+     "profile_id": "gevp-profile/test-support",
+     "unmet": [
+      "fewer independent sources than profile"
+     ],
+     "version": 1
+    },
+    "excluded_evidence": [],
+    "final_epistemic_state": null,
+    "reason": "evidence profile not met: fewer independent sources than profile",
+    "registry_digest": "65579301a6f35f5ca8d20c0b5a538934d3c48860e545a3355f571748fbb5d40c",
+    "requirement_ids": [
+     "CANON-NAL-001",
+     "CANON-VAL-002",
+     "CANON-VER-003",
+     "CANON-FRS-005",
+     "CANON-IND-004",
+     "CANON-NSD-007",
+     "CANON-PRV-006",
+     "CANON-RES-012",
+     "CANON-SIG-011"
+    ],
+    "reverse_trace": [
+     {
+      "achieved_state": "Verified Fact",
+      "binding_id": "CANON-NAL-001",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "True",
+      "policy_obligation": "Aggregation of any number of RAW, VALIDATED, or Speculative Claim items does not by itself produce a Verified Fact. Elev..."
+     },
+     {
+      "achieved_state": "Verified Fact",
+      "binding_id": "CANON-NAL-001",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "True",
+      "policy_obligation": "Aggregation of any number of RAW, VALIDATED, or Speculative Claim items does not by itself produce a Verified Fact. Elev..."
+     },
+     {
+      "achieved_state": "Verified Fact",
+      "binding_id": "CANON-NAL-001",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r3",
+      "is_winning_gate": "True",
+      "policy_obligation": "Aggregation of any number of RAW, VALIDATED, or Speculative Claim items does not by itself produce a Verified Fact. Elev..."
+     },
+     {
+      "achieved_state": "Speculative Claim",
+      "binding_id": "CANON-VAL-002",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "An artifact that has only passed admissibility checks (provenance, integrity, freshness, interpretability) but has not r..."
+     },
+     {
+      "achieved_state": "Speculative Claim",
+      "binding_id": "CANON-VAL-002",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "An artifact that has only passed admissibility checks (provenance, integrity, freshness, interpretability) but has not r..."
+     },
+     {
+      "achieved_state": "Speculative Claim",
+      "binding_id": "CANON-VAL-002",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r3",
+      "is_winning_gate": "False",
+      "policy_obligation": "An artifact that has only passed admissibility checks (provenance, integrity, freshness, interpretability) but has not r..."
+     },
+     {
+      "achieved_state": "Probabilistic Assessment",
+      "binding_id": "CANON-VER-003",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "A single Record, even with high theta, can justify at most a Probabilistic Assessment. A Verified Fact from a single Rec..."
+     },
+     {
+      "achieved_state": "Probabilistic Assessment",
+      "binding_id": "CANON-VER-003",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "A single Record, even with high theta, can justify at most a Probabilistic Assessment. A Verified Fact from a single Rec..."
+     },
+     {
+      "achieved_state": "Probabilistic Assessment",
+      "binding_id": "CANON-VER-003",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r3",
+      "is_winning_gate": "False",
+      "policy_obligation": "A single Record, even with high theta, can justify at most a Probabilistic Assessment. A Verified Fact from a single Rec..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-FRS-005",
+      "canon_reference": "VEDS-00 §4.2",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "Any epistemic state above RAW requires each supporting Evidence Record to carry a timestamp within the applicable Freshn..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-FRS-005",
+      "canon_reference": "VEDS-00 §4.2",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "Any epistemic state above RAW requires each supporting Evidence Record to carry a timestamp within the applicable Freshn..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-FRS-005",
+      "canon_reference": "VEDS-00 §4.2",
+      "evidence_id": "r3",
+      "is_winning_gate": "False",
+      "policy_obligation": "Any epistemic state above RAW requires each supporting Evidence Record to carry a timestamp within the applicable Freshn..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-IND-004",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "To reach COMMITTED, Records must be independently produced (distinct verifier-id, distinct provenance roots, no shared c..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-IND-004",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "To reach COMMITTED, Records must be independently produced (distinct verifier-id, distinct provenance roots, no shared c..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-IND-004",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r3",
+      "is_winning_gate": "False",
+      "policy_obligation": "To reach COMMITTED, Records must be independently produced (distinct verifier-id, distinct provenance roots, no shared c..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-NSD-007",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "If evidence no longer satisfies the conditions of a previously assigned epistemic state, the system must explicitly tran..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-NSD-007",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "If evidence no longer satisfies the conditions of a previously assigned epistemic state, the system must explicitly tran..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-NSD-007",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r3",
+      "is_winning_gate": "False",
+      "policy_obligation": "If evidence no longer satisfies the conditions of a previously assigned epistemic state, the system must explicitly tran..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-PRV-006",
+      "canon_reference": "VEDS-00 §4.3",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "For high-impact decisions (safety, critical infrastructure), provenance must be cryptographically bound and resolvable. ..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-PRV-006",
+      "canon_reference": "VEDS-00 §4.3",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "For high-impact decisions (safety, critical infrastructure), provenance must be cryptographically bound and resolvable. ..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-PRV-006",
+      "canon_reference": "VEDS-00 §4.3",
+      "evidence_id": "r3",
+      "is_winning_gate": "False",
+      "policy_obligation": "For high-impact decisions (safety, critical infrastructure), provenance must be cryptographically bound and resolvable. ..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-RES-012",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "The `result` field of an Evidence Record is the producer's verdict on the asserted claim, bound into its signature: true..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-RES-012",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "The `result` field of an Evidence Record is the producer's verdict on the asserted claim, bound into its signature: true..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-RES-012",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r3",
+      "is_winning_gate": "False",
+      "policy_obligation": "The `result` field of an Evidence Record is the producer's verdict on the asserted claim, bound into its signature: true..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-SIG-011",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "A Verified Fact must converge on Records that are signed by keys listed in the verifier registry, not revoked, and whose..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-SIG-011",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "A Verified Fact must converge on Records that are signed by keys listed in the verifier registry, not revoked, and whose..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-SIG-011",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r3",
+      "is_winning_gate": "False",
+      "policy_obligation": "A Verified Fact must converge on Records that are signed by keys listed in the verifier registry, not revoked, and whose..."
+     }
+    ],
+    "status": "REJECTED",
+    "trust_root_digest": "38bf337eadc5e565c32f26da16ce368fb1f88ada4758cd90ea529d53d14a3c3c"
+   },
+   "id": "SP-008",
+   "name": "operators_null_not_counted",
+   "registry": "registry"
+  },
+  {
+   "claimed_state": "Verified Fact",
+   "context": {
+    "evidence_profile": {
+     "claimed_state": "Verified Fact",
+     "min_independent_operators": 3,
+     "profile_id": "gevp-profile/test-support",
+     "registry_required": true,
+     "version": 1
+    }
+   },
+   "description": "profile asks three Operators, three Records true: met (control)",
+   "evidence": [
+    {
+     "integrity_hash": "h",
+     "key_id": "cca2ba4e22252230",
+     "provenance": "A",
+     "record_id": "r1",
+     "result": true,
+     "signature": "HW3rIt3R889PqDf1uOtlpYqGcjTsYGidRj31oul38KQs7rX8hkb7AJtChxd/t5caUqfnB2nHMdyinDNuiiRPBg==",
+     "theta": 0.9,
+     "timestamp": "2026-09-06T12:00:00Z",
+     "verifier_id": "v1"
+    },
+    {
+     "integrity_hash": "h",
+     "key_id": "5360925ba455e21a",
+     "provenance": "B",
+     "record_id": "r2",
+     "result": true,
+     "signature": "O7iPflA5NLYzFGu+tV4QZmigPT7/5E4h0DRSZZHtnvH+uup4blbL9BsoNSzKmC0wSNjcjJl5A/TL7QTUHiWSDQ==",
+     "theta": 0.9,
+     "timestamp": "2026-09-06T12:00:00Z",
+     "verifier_id": "v2"
+    },
+    {
+     "integrity_hash": "h",
+     "key_id": "92f387aa787d0512",
+     "provenance": "C",
+     "record_id": "r3",
+     "result": true,
+     "signature": "U/dcSff88C72Wrg2xKaDfcpLjBwXKX9zwSsCgp7uIzWSVNmrcwCdFPEUpgwv6SWL3V14Q2C3iX6SLHuVFKAFCg==",
+     "theta": 0.9,
+     "timestamp": "2026-09-06T12:00:00Z",
+     "verifier_id": "v3"
+    }
+   ],
+   "expected": {
+    "artifact_id": "operators_three_true",
+    "c_down": true,
+    "c_up": true,
+    "canon_trace": [
+     "Gravit Canon v1.1",
+     "Gravit Canon v1.1",
+     "Gravit Canon v1.1",
+     "VEDS-00 §4.2",
+     "Gravit Canon v1.1",
+     "Gravit Canon v1.1",
+     "VEDS-00 §4.3",
+     "Gravit Canon v1.1",
+     "Gravit Canon v1.1"
+    ],
+    "convergence_metrics": {
+     "CANON-FRS-005": {
+      "constraint_ok": true
+     },
+     "CANON-IND-004": {
+      "constraint_ok": true
+     },
+     "CANON-NAL-001": {
+      "f": 0.0,
+      "h": 1.0,
+      "independent_records": 3
+     },
+     "CANON-NSD-007": {
+      "constraint_ok": true
+     },
+     "CANON-PRV-006": {
+      "constraint_ok": true
+     },
+     "CANON-RES-012": {
+      "constraint_ok": true,
+      "contradicting_records": [],
+      "no_verdict_records": [],
+      "supporting_sources": 3
+     },
+     "CANON-SIG-011": {
+      "admissible_records": 3,
+      "constraint_ok": true,
+      "f": 0.0,
+      "h": 1.0,
+      "independent_sources": 3,
+      "integrity_hashes": 1,
+      "registry": true
+     },
+     "CANON-VAL-002": {
+      "record_count": 3
+     },
+     "CANON-VER-003": {
+      "record_count": 3
+     }
+    },
+    "decision_id": "d2b27d12e857d2b7",
+    "evidence_ids": [
+     "r1",
+     "r2",
+     "r3"
+    ],
+    "evidence_profile": {
+     "met": true,
+     "profile_digest": "3e54ab9356c9c66ebc120f3a296ebc4898380af3e47c5af0bb549db564250c42",
+     "profile_id": "gevp-profile/test-support",
+     "unmet": [],
+     "version": 1
+    },
+    "excluded_evidence": [],
+    "final_epistemic_state": "Verified Fact",
+    "reason": "All applicable Bindings satisfied",
+    "registry_digest": "65579301a6f35f5ca8d20c0b5a538934d3c48860e545a3355f571748fbb5d40c",
+    "requirement_ids": [
+     "CANON-NAL-001",
+     "CANON-VAL-002",
+     "CANON-VER-003",
+     "CANON-FRS-005",
+     "CANON-IND-004",
+     "CANON-NSD-007",
+     "CANON-PRV-006",
+     "CANON-RES-012",
+     "CANON-SIG-011"
+    ],
+    "reverse_trace": [
+     {
+      "achieved_state": "Verified Fact",
+      "binding_id": "CANON-NAL-001",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "True",
+      "policy_obligation": "Aggregation of any number of RAW, VALIDATED, or Speculative Claim items does not by itself produce a Verified Fact. Elev..."
+     },
+     {
+      "achieved_state": "Verified Fact",
+      "binding_id": "CANON-NAL-001",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "True",
+      "policy_obligation": "Aggregation of any number of RAW, VALIDATED, or Speculative Claim items does not by itself produce a Verified Fact. Elev..."
+     },
+     {
+      "achieved_state": "Verified Fact",
+      "binding_id": "CANON-NAL-001",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r3",
+      "is_winning_gate": "True",
+      "policy_obligation": "Aggregation of any number of RAW, VALIDATED, or Speculative Claim items does not by itself produce a Verified Fact. Elev..."
+     },
+     {
+      "achieved_state": "Speculative Claim",
+      "binding_id": "CANON-VAL-002",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "An artifact that has only passed admissibility checks (provenance, integrity, freshness, interpretability) but has not r..."
+     },
+     {
+      "achieved_state": "Speculative Claim",
+      "binding_id": "CANON-VAL-002",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "An artifact that has only passed admissibility checks (provenance, integrity, freshness, interpretability) but has not r..."
+     },
+     {
+      "achieved_state": "Speculative Claim",
+      "binding_id": "CANON-VAL-002",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r3",
+      "is_winning_gate": "False",
+      "policy_obligation": "An artifact that has only passed admissibility checks (provenance, integrity, freshness, interpretability) but has not r..."
+     },
+     {
+      "achieved_state": "Probabilistic Assessment",
+      "binding_id": "CANON-VER-003",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "A single Record, even with high theta, can justify at most a Probabilistic Assessment. A Verified Fact from a single Rec..."
+     },
+     {
+      "achieved_state": "Probabilistic Assessment",
+      "binding_id": "CANON-VER-003",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "A single Record, even with high theta, can justify at most a Probabilistic Assessment. A Verified Fact from a single Rec..."
+     },
+     {
+      "achieved_state": "Probabilistic Assessment",
+      "binding_id": "CANON-VER-003",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r3",
+      "is_winning_gate": "False",
+      "policy_obligation": "A single Record, even with high theta, can justify at most a Probabilistic Assessment. A Verified Fact from a single Rec..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-FRS-005",
+      "canon_reference": "VEDS-00 §4.2",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "Any epistemic state above RAW requires each supporting Evidence Record to carry a timestamp within the applicable Freshn..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-FRS-005",
+      "canon_reference": "VEDS-00 §4.2",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "Any epistemic state above RAW requires each supporting Evidence Record to carry a timestamp within the applicable Freshn..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-FRS-005",
+      "canon_reference": "VEDS-00 §4.2",
+      "evidence_id": "r3",
+      "is_winning_gate": "False",
+      "policy_obligation": "Any epistemic state above RAW requires each supporting Evidence Record to carry a timestamp within the applicable Freshn..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-IND-004",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "To reach COMMITTED, Records must be independently produced (distinct verifier-id, distinct provenance roots, no shared c..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-IND-004",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "To reach COMMITTED, Records must be independently produced (distinct verifier-id, distinct provenance roots, no shared c..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-IND-004",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r3",
+      "is_winning_gate": "False",
+      "policy_obligation": "To reach COMMITTED, Records must be independently produced (distinct verifier-id, distinct provenance roots, no shared c..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-NSD-007",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "If evidence no longer satisfies the conditions of a previously assigned epistemic state, the system must explicitly tran..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-NSD-007",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "If evidence no longer satisfies the conditions of a previously assigned epistemic state, the system must explicitly tran..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-NSD-007",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r3",
+      "is_winning_gate": "False",
+      "policy_obligation": "If evidence no longer satisfies the conditions of a previously assigned epistemic state, the system must explicitly tran..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-PRV-006",
+      "canon_reference": "VEDS-00 §4.3",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "For high-impact decisions (safety, critical infrastructure), provenance must be cryptographically bound and resolvable. ..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-PRV-006",
+      "canon_reference": "VEDS-00 §4.3",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "For high-impact decisions (safety, critical infrastructure), provenance must be cryptographically bound and resolvable. ..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-PRV-006",
+      "canon_reference": "VEDS-00 §4.3",
+      "evidence_id": "r3",
+      "is_winning_gate": "False",
+      "policy_obligation": "For high-impact decisions (safety, critical infrastructure), provenance must be cryptographically bound and resolvable. ..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-RES-012",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "The `result` field of an Evidence Record is the producer's verdict on the asserted claim, bound into its signature: true..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-RES-012",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "The `result` field of an Evidence Record is the producer's verdict on the asserted claim, bound into its signature: true..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-RES-012",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r3",
+      "is_winning_gate": "False",
+      "policy_obligation": "The `result` field of an Evidence Record is the producer's verdict on the asserted claim, bound into its signature: true..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-SIG-011",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "A Verified Fact must converge on Records that are signed by keys listed in the verifier registry, not revoked, and whose..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-SIG-011",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "A Verified Fact must converge on Records that are signed by keys listed in the verifier registry, not revoked, and whose..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-SIG-011",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r3",
+      "is_winning_gate": "False",
+      "policy_obligation": "A Verified Fact must converge on Records that are signed by keys listed in the verifier registry, not revoked, and whose..."
+     }
+    ],
+    "status": "SUCCESS",
+    "trust_root_digest": "38bf337eadc5e565c32f26da16ce368fb1f88ada4758cd90ea529d53d14a3c3c"
+   },
+   "id": "SP-009",
+   "name": "operators_three_true",
+   "registry": "registry"
+  },
+  {
+   "claimed_state": "Probabilistic Assessment",
+   "context": {
+    "evidence_profile": {
+     "claimed_state": "Probabilistic Assessment",
+     "min_independent_operators": 2,
+     "profile_id": "gevp-profile/test-support",
+     "registry_required": true,
+     "version": 1
+    }
+   },
+   "description": "a null Record shares a key and a provenance with two true ones: two supporting sources, met",
+   "evidence": [
+    {
+     "integrity_hash": "h",
+     "key_id": "cca2ba4e22252230",
+     "provenance": "A",
+     "record_id": "r1",
+     "result": true,
+     "signature": "rbn6hHymngj2qy7l/kgJj1PVGefzWx7N3ZP+VNaw/Yo2ID3DeMheRZ7lKWsQEwM8vHnMkxT6wiS604ueaKVIDw==",
+     "theta": 0.9,
+     "timestamp": "2026-09-06T12:00:00Z",
+     "verifier_id": "v1"
+    },
+    {
+     "integrity_hash": "h",
+     "key_id": "5360925ba455e21a",
+     "provenance": "B",
+     "record_id": "r2",
+     "result": true,
+     "signature": "EOfL7OQ+6U8qrTk2SwrjipwZNg4wBz3APb9yhNEJMSbSHYW/uKe9hb0gY/ud9TqrW17fybKpsalo2xHFiV3+CQ==",
+     "theta": 0.9,
+     "timestamp": "2026-09-06T12:00:00Z",
+     "verifier_id": "v2"
+    },
+    {
+     "integrity_hash": "h",
+     "key_id": "cca2ba4e22252230",
+     "provenance": "B",
+     "record_id": "r3",
+     "result": null,
+     "signature": "YYv5BaK0JtGM/PLUQsOMRol1AXMT3rQLNbIRlC+q0D6yad0ybsExhwKMSelHCYmZKUOWIAIxi9bsMsxJdYajDA==",
+     "theta": 0.9,
+     "timestamp": "2026-09-06T12:00:00Z",
+     "verifier_id": "v1"
+    }
+   ],
+   "expected": {
+    "artifact_id": "operators_null_does_not_merge",
+    "c_down": true,
+    "c_up": true,
+    "canon_trace": [
+     "Gravit Canon v1.1",
+     "Gravit Canon v1.1",
+     "Gravit Canon v1.1",
+     "VEDS-00 §4.2",
+     "Gravit Canon v1.1",
+     "Gravit Canon v1.1",
+     "VEDS-00 §4.3",
+     "Gravit Canon v1.1",
+     "Gravit Canon v1.1"
+    ],
+    "convergence_metrics": {
+     "CANON-FRS-005": {
+      "constraint_ok": true
+     },
+     "CANON-IND-004": {
+      "constraint_ok": true
+     },
+     "CANON-NAL-001": {
+      "independent_records": 1
+     },
+     "CANON-NSD-007": {
+      "constraint_ok": true
+     },
+     "CANON-PRV-006": {
+      "constraint_ok": true
+     },
+     "CANON-RES-012": {
+      "constraint_ok": true,
+      "contradicting_records": [],
+      "no_verdict_records": [
+       "r3"
+      ],
+      "supporting_sources": 2
+     },
+     "CANON-SIG-011": {
+      "constraint_ok": true
+     },
+     "CANON-VAL-002": {
+      "record_count": 3
+     },
+     "CANON-VER-003": {
+      "record_count": 3
+     }
+    },
+    "decision_id": "d0f4fc6aee103e3a",
+    "evidence_ids": [
+     "r1",
+     "r2",
+     "r3"
+    ],
+    "evidence_profile": {
+     "met": true,
+     "profile_digest": "d3e472f948e6153d26a608b2296334c9ec079762b2473a053fbe29333f330a77",
+     "profile_id": "gevp-profile/test-support",
+     "unmet": [],
+     "version": 1
+    },
+    "excluded_evidence": [],
+    "final_epistemic_state": "Probabilistic Assessment",
+    "reason": "All applicable Bindings satisfied",
+    "registry_digest": "65579301a6f35f5ca8d20c0b5a538934d3c48860e545a3355f571748fbb5d40c",
+    "requirement_ids": [
+     "CANON-NAL-001",
+     "CANON-VAL-002",
+     "CANON-VER-003",
+     "CANON-FRS-005",
+     "CANON-IND-004",
+     "CANON-NSD-007",
+     "CANON-PRV-006",
+     "CANON-RES-012",
+     "CANON-SIG-011"
+    ],
+    "reverse_trace": [
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-NAL-001",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "Aggregation of any number of RAW, VALIDATED, or Speculative Claim items does not by itself produce a Verified Fact. Elev..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-NAL-001",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "Aggregation of any number of RAW, VALIDATED, or Speculative Claim items does not by itself produce a Verified Fact. Elev..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-NAL-001",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r3",
+      "is_winning_gate": "False",
+      "policy_obligation": "Aggregation of any number of RAW, VALIDATED, or Speculative Claim items does not by itself produce a Verified Fact. Elev..."
+     },
+     {
+      "achieved_state": "Speculative Claim",
+      "binding_id": "CANON-VAL-002",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "An artifact that has only passed admissibility checks (provenance, integrity, freshness, interpretability) but has not r..."
+     },
+     {
+      "achieved_state": "Speculative Claim",
+      "binding_id": "CANON-VAL-002",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "An artifact that has only passed admissibility checks (provenance, integrity, freshness, interpretability) but has not r..."
+     },
+     {
+      "achieved_state": "Speculative Claim",
+      "binding_id": "CANON-VAL-002",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r3",
+      "is_winning_gate": "False",
+      "policy_obligation": "An artifact that has only passed admissibility checks (provenance, integrity, freshness, interpretability) but has not r..."
+     },
+     {
+      "achieved_state": "Probabilistic Assessment",
+      "binding_id": "CANON-VER-003",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "True",
+      "policy_obligation": "A single Record, even with high theta, can justify at most a Probabilistic Assessment. A Verified Fact from a single Rec..."
+     },
+     {
+      "achieved_state": "Probabilistic Assessment",
+      "binding_id": "CANON-VER-003",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "True",
+      "policy_obligation": "A single Record, even with high theta, can justify at most a Probabilistic Assessment. A Verified Fact from a single Rec..."
+     },
+     {
+      "achieved_state": "Probabilistic Assessment",
+      "binding_id": "CANON-VER-003",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r3",
+      "is_winning_gate": "True",
+      "policy_obligation": "A single Record, even with high theta, can justify at most a Probabilistic Assessment. A Verified Fact from a single Rec..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-FRS-005",
+      "canon_reference": "VEDS-00 §4.2",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "Any epistemic state above RAW requires each supporting Evidence Record to carry a timestamp within the applicable Freshn..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-FRS-005",
+      "canon_reference": "VEDS-00 §4.2",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "Any epistemic state above RAW requires each supporting Evidence Record to carry a timestamp within the applicable Freshn..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-FRS-005",
+      "canon_reference": "VEDS-00 §4.2",
+      "evidence_id": "r3",
+      "is_winning_gate": "False",
+      "policy_obligation": "Any epistemic state above RAW requires each supporting Evidence Record to carry a timestamp within the applicable Freshn..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-IND-004",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "To reach COMMITTED, Records must be independently produced (distinct verifier-id, distinct provenance roots, no shared c..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-IND-004",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "To reach COMMITTED, Records must be independently produced (distinct verifier-id, distinct provenance roots, no shared c..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-IND-004",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r3",
+      "is_winning_gate": "False",
+      "policy_obligation": "To reach COMMITTED, Records must be independently produced (distinct verifier-id, distinct provenance roots, no shared c..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-NSD-007",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "If evidence no longer satisfies the conditions of a previously assigned epistemic state, the system must explicitly tran..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-NSD-007",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "If evidence no longer satisfies the conditions of a previously assigned epistemic state, the system must explicitly tran..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-NSD-007",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r3",
+      "is_winning_gate": "False",
+      "policy_obligation": "If evidence no longer satisfies the conditions of a previously assigned epistemic state, the system must explicitly tran..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-PRV-006",
+      "canon_reference": "VEDS-00 §4.3",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "For high-impact decisions (safety, critical infrastructure), provenance must be cryptographically bound and resolvable. ..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-PRV-006",
+      "canon_reference": "VEDS-00 §4.3",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "For high-impact decisions (safety, critical infrastructure), provenance must be cryptographically bound and resolvable. ..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-PRV-006",
+      "canon_reference": "VEDS-00 §4.3",
+      "evidence_id": "r3",
+      "is_winning_gate": "False",
+      "policy_obligation": "For high-impact decisions (safety, critical infrastructure), provenance must be cryptographically bound and resolvable. ..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-RES-012",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "The `result` field of an Evidence Record is the producer's verdict on the asserted claim, bound into its signature: true..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-RES-012",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "The `result` field of an Evidence Record is the producer's verdict on the asserted claim, bound into its signature: true..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-RES-012",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r3",
+      "is_winning_gate": "False",
+      "policy_obligation": "The `result` field of an Evidence Record is the producer's verdict on the asserted claim, bound into its signature: true..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-SIG-011",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "A Verified Fact must converge on Records that are signed by keys listed in the verifier registry, not revoked, and whose..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-SIG-011",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "A Verified Fact must converge on Records that are signed by keys listed in the verifier registry, not revoked, and whose..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-SIG-011",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r3",
+      "is_winning_gate": "False",
+      "policy_obligation": "A Verified Fact must converge on Records that are signed by keys listed in the verifier registry, not revoked, and whose..."
+     }
+    ],
+    "status": "SUCCESS",
+    "trust_root_digest": "38bf337eadc5e565c32f26da16ce368fb1f88ada4758cd90ea529d53d14a3c3c"
+   },
+   "id": "SP-010",
+   "name": "operators_null_does_not_merge",
+   "registry": "registry"
+  },
+  {
+   "claimed_state": "Verified Fact",
+   "context": {
+    "artifact_content": "QHJlYWQxCkFDR1RBQ0dUQUNHVAorCklJSUlJSUlJSUlJSQo=",
+    "artifact_statement": {
+     "artifact_id": "cover_met",
+     "content_sha3_256": "bc99a08fd1a41956a698bb5b96350a7cd7ed520e0776c5b53e3a818f3e11b38b",
+     "created": "2026-09-06T11:30:00Z",
+     "key_id": "96bc827fa9b766e2",
+     "schema_id": "bio-fastq-v1",
+     "signature": "qDBmMoWR+TRtERxCiTvHgn1f+50mE0k4Rq7MlOp+saQRagkb7wlUBEZ0nChU08CC1wA0Wg2AodZrg/NP0Mn1Bw=="
+    },
+    "evidence_profile": {
+     "claimed_state": "Verified Fact",
+     "profile_id": "gevp-profile/test-cover",
+     "records_cover_artifact": true,
+     "registry_required": true,
+     "version": 1
+    }
+   },
+   "description": "both Records carry the hash of the Artifact Statement: met",
+   "evidence": [
+    {
+     "integrity_hash": "bc99a08fd1a41956a698bb5b96350a7cd7ed520e0776c5b53e3a818f3e11b38b",
+     "key_id": "cca2ba4e22252230",
+     "provenance": "A",
+     "record_id": "r1",
+     "result": true,
+     "signature": "V5QJKr/mF12A95Wu5k6ik/c4GKgnvxdrV4sXaNVQA71XzTiM1o6DPTvxFfB+jE1dIOTSbAFdySTgpoHDyIhOAg==",
+     "theta": 0.9,
+     "timestamp": "2026-09-06T12:00:00Z",
+     "verifier_id": "v1"
+    },
+    {
+     "integrity_hash": "bc99a08fd1a41956a698bb5b96350a7cd7ed520e0776c5b53e3a818f3e11b38b",
+     "key_id": "5360925ba455e21a",
+     "provenance": "B",
+     "record_id": "r2",
+     "result": true,
+     "signature": "Pz+IrHbyExz3PEBOe3zPQvkky7YnktNwnRm/K/MYMg0duz4a29f5CcqmXu/vH8uQIwfoqQArCxioCw0BSTfxDA==",
+     "theta": 0.9,
+     "timestamp": "2026-09-06T12:00:00Z",
+     "verifier_id": "v2"
+    }
+   ],
+   "expected": {
+    "artifact_admissibility": {
+     "admissible": true,
+     "content_sha3_256": "bc99a08fd1a41956a698bb5b96350a7cd7ed520e0776c5b53e3a818f3e11b38b",
+     "origin": "op-origin",
+     "reason": ""
+    },
+    "artifact_id": "cover_met",
+    "c_down": true,
+    "c_up": true,
+    "canon_trace": [
+     "Gravit Canon v1.1",
+     "Gravit Canon v1.1",
+     "Gravit Canon v1.1",
+     "VEDS-00 §4.2",
+     "Gravit Canon v1.1",
+     "Gravit Canon v1.1",
+     "VEDS-00 §4.3",
+     "Gravit Canon v1.1",
+     "Gravit Canon v1.1"
+    ],
+    "convergence_metrics": {
+     "CANON-FRS-005": {
+      "constraint_ok": true
+     },
+     "CANON-IND-004": {
+      "constraint_ok": true
+     },
+     "CANON-NAL-001": {
+      "f": 0.0,
+      "h": 1.0,
+      "independent_records": 2
+     },
+     "CANON-NSD-007": {
+      "constraint_ok": true
+     },
+     "CANON-PRV-006": {
+      "constraint_ok": true
+     },
+     "CANON-RES-012": {
+      "constraint_ok": true,
+      "contradicting_records": [],
+      "no_verdict_records": [],
+      "supporting_sources": 2
+     },
+     "CANON-SIG-011": {
+      "admissible_records": 2,
+      "constraint_ok": true,
+      "f": 0.0,
+      "h": 1.0,
+      "independent_sources": 2,
+      "integrity_hashes": 1,
+      "registry": true
+     },
+     "CANON-VAL-002": {
+      "record_count": 2
+     },
+     "CANON-VER-003": {
+      "record_count": 2
+     }
+    },
+    "decision_id": "6bbaac6fff25da63",
+    "evidence_ids": [
+     "r1",
+     "r2"
+    ],
+    "evidence_profile": {
+     "met": true,
+     "profile_digest": "235410d0201235fd16ca209f4655d463b8560e06d295f1f87933c22fdbb163ef",
+     "profile_id": "gevp-profile/test-cover",
+     "unmet": [],
+     "version": 1
+    },
+    "excluded_evidence": [],
+    "final_epistemic_state": "Verified Fact",
+    "reason": "All applicable Bindings satisfied",
+    "registry_digest": "719d87343a62f43c8ddfc8849a72d352b7f69eea3ee928a1c9f515ddbb5f7c2e",
+    "requirement_ids": [
+     "CANON-NAL-001",
+     "CANON-VAL-002",
+     "CANON-VER-003",
+     "CANON-FRS-005",
+     "CANON-IND-004",
+     "CANON-NSD-007",
+     "CANON-PRV-006",
+     "CANON-RES-012",
+     "CANON-SIG-011"
+    ],
+    "reverse_trace": [
+     {
+      "achieved_state": "Verified Fact",
+      "binding_id": "CANON-NAL-001",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "True",
+      "policy_obligation": "Aggregation of any number of RAW, VALIDATED, or Speculative Claim items does not by itself produce a Verified Fact. Elev..."
+     },
+     {
+      "achieved_state": "Verified Fact",
+      "binding_id": "CANON-NAL-001",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "True",
+      "policy_obligation": "Aggregation of any number of RAW, VALIDATED, or Speculative Claim items does not by itself produce a Verified Fact. Elev..."
+     },
+     {
+      "achieved_state": "Speculative Claim",
+      "binding_id": "CANON-VAL-002",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "An artifact that has only passed admissibility checks (provenance, integrity, freshness, interpretability) but has not r..."
+     },
+     {
+      "achieved_state": "Speculative Claim",
+      "binding_id": "CANON-VAL-002",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "An artifact that has only passed admissibility checks (provenance, integrity, freshness, interpretability) but has not r..."
+     },
+     {
+      "achieved_state": "Probabilistic Assessment",
+      "binding_id": "CANON-VER-003",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "A single Record, even with high theta, can justify at most a Probabilistic Assessment. A Verified Fact from a single Rec..."
+     },
+     {
+      "achieved_state": "Probabilistic Assessment",
+      "binding_id": "CANON-VER-003",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "A single Record, even with high theta, can justify at most a Probabilistic Assessment. A Verified Fact from a single Rec..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-FRS-005",
+      "canon_reference": "VEDS-00 §4.2",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "Any epistemic state above RAW requires each supporting Evidence Record to carry a timestamp within the applicable Freshn..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-FRS-005",
+      "canon_reference": "VEDS-00 §4.2",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "Any epistemic state above RAW requires each supporting Evidence Record to carry a timestamp within the applicable Freshn..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-IND-004",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "To reach COMMITTED, Records must be independently produced (distinct verifier-id, distinct provenance roots, no shared c..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-IND-004",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "To reach COMMITTED, Records must be independently produced (distinct verifier-id, distinct provenance roots, no shared c..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-NSD-007",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "If evidence no longer satisfies the conditions of a previously assigned epistemic state, the system must explicitly tran..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-NSD-007",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "If evidence no longer satisfies the conditions of a previously assigned epistemic state, the system must explicitly tran..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-PRV-006",
+      "canon_reference": "VEDS-00 §4.3",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "For high-impact decisions (safety, critical infrastructure), provenance must be cryptographically bound and resolvable. ..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-PRV-006",
+      "canon_reference": "VEDS-00 §4.3",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "For high-impact decisions (safety, critical infrastructure), provenance must be cryptographically bound and resolvable. ..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-RES-012",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "The `result` field of an Evidence Record is the producer's verdict on the asserted claim, bound into its signature: true..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-RES-012",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "The `result` field of an Evidence Record is the producer's verdict on the asserted claim, bound into its signature: true..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-SIG-011",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "A Verified Fact must converge on Records that are signed by keys listed in the verifier registry, not revoked, and whose..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-SIG-011",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "A Verified Fact must converge on Records that are signed by keys listed in the verifier registry, not revoked, and whose..."
+     }
+    ],
+    "status": "SUCCESS",
+    "trust_root_digest": "38bf337eadc5e565c32f26da16ce368fb1f88ada4758cd90ea529d53d14a3c3c"
+   },
+   "id": "SP-011",
+   "name": "cover_met",
+   "registry": "registry_bio"
+  },
+  {
+   "claimed_state": "Verified Fact",
+   "context": {
+    "artifact_content": "QHJlYWQxCkFDR1RBQ0dUQUNHVAorCklJSUlJSUlJSUlJSQo=",
+    "artifact_statement": {
+     "artifact_id": "cover_other_content",
+     "content_sha3_256": "bc99a08fd1a41956a698bb5b96350a7cd7ed520e0776c5b53e3a818f3e11b38b",
+     "created": "2026-09-06T11:30:00Z",
+     "key_id": "96bc827fa9b766e2",
+     "schema_id": "bio-fastq-v1",
+     "signature": "QYl8MlCqyn0nlRw/O6h0SLxSXXUmqnDHZdF/H86bO24Flqnj5QiQyjpVhY8wWDOcOFMk/hmlU7aQAQJrevOBAw=="
+    },
+    "evidence_profile": {
+     "claimed_state": "Verified Fact",
+     "profile_id": "gevp-profile/test-cover",
+     "records_cover_artifact": true,
+     "registry_required": true,
+     "version": 1
+    }
+   },
+   "description": "both Records agree with each other but cover other content: unmet",
+   "evidence": [
+    {
+     "integrity_hash": "h",
+     "key_id": "cca2ba4e22252230",
+     "provenance": "A",
+     "record_id": "r1",
+     "result": true,
+     "signature": "VXfMvfnJ/pxvRzTXIs3lTl3VdBjCL/aUnL7MjfDYl9ODH595q829kimlsgG5hpMPUN0NPbmrwqt5fgNoJ5zdAw==",
+     "theta": 0.9,
+     "timestamp": "2026-09-06T12:00:00Z",
+     "verifier_id": "v1"
+    },
+    {
+     "integrity_hash": "h",
+     "key_id": "5360925ba455e21a",
+     "provenance": "B",
+     "record_id": "r2",
+     "result": true,
+     "signature": "z0UfKl0+0zg3PryqfcngIc/XI5F3J9eS0L6hfySk2db5L1frIyAPFmucSdvlczXZiKxcD2V7XwMmG3850NYiBg==",
+     "theta": 0.9,
+     "timestamp": "2026-09-06T12:00:00Z",
+     "verifier_id": "v2"
+    }
+   ],
+   "expected": {
+    "artifact_admissibility": {
+     "admissible": true,
+     "content_sha3_256": "bc99a08fd1a41956a698bb5b96350a7cd7ed520e0776c5b53e3a818f3e11b38b",
+     "origin": "op-origin",
+     "reason": ""
+    },
+    "artifact_id": "cover_other_content",
+    "c_down": false,
+    "c_up": true,
+    "canon_trace": [
+     "Gravit Canon v1.1",
+     "Gravit Canon v1.1",
+     "Gravit Canon v1.1",
+     "VEDS-00 §4.2",
+     "Gravit Canon v1.1",
+     "Gravit Canon v1.1",
+     "VEDS-00 §4.3",
+     "Gravit Canon v1.1",
+     "Gravit Canon v1.1"
+    ],
+    "convergence_metrics": {
+     "CANON-FRS-005": {
+      "constraint_ok": true
+     },
+     "CANON-IND-004": {
+      "constraint_ok": true
+     },
+     "CANON-NAL-001": {
+      "f": 0.0,
+      "h": 1.0,
+      "independent_records": 2
+     },
+     "CANON-NSD-007": {
+      "constraint_ok": true
+     },
+     "CANON-PRV-006": {
+      "constraint_ok": true
+     },
+     "CANON-RES-012": {
+      "constraint_ok": true,
+      "contradicting_records": [],
+      "no_verdict_records": [],
+      "supporting_sources": 2
+     },
+     "CANON-SIG-011": {
+      "admissible_records": 2,
+      "constraint_ok": true,
+      "f": 0.0,
+      "h": 1.0,
+      "independent_sources": 2,
+      "integrity_hashes": 1,
+      "registry": true
+     },
+     "CANON-VAL-002": {
+      "record_count": 2
+     },
+     "CANON-VER-003": {
+      "record_count": 2
+     }
+    },
+    "decision_id": "579b2581f8a395f3",
+    "evidence_ids": [
+     "r1",
+     "r2"
+    ],
+    "evidence_profile": {
+     "met": false,
+     "profile_digest": "235410d0201235fd16ca209f4655d463b8560e06d295f1f87933c22fdbb163ef",
+     "profile_id": "gevp-profile/test-cover",
+     "unmet": [
+      "records do not cover the artifact content"
+     ],
+     "version": 1
+    },
+    "excluded_evidence": [],
+    "final_epistemic_state": null,
+    "reason": "evidence profile not met: records do not cover the artifact content",
+    "registry_digest": "719d87343a62f43c8ddfc8849a72d352b7f69eea3ee928a1c9f515ddbb5f7c2e",
+    "requirement_ids": [
+     "CANON-NAL-001",
+     "CANON-VAL-002",
+     "CANON-VER-003",
+     "CANON-FRS-005",
+     "CANON-IND-004",
+     "CANON-NSD-007",
+     "CANON-PRV-006",
+     "CANON-RES-012",
+     "CANON-SIG-011"
+    ],
+    "reverse_trace": [
+     {
+      "achieved_state": "Verified Fact",
+      "binding_id": "CANON-NAL-001",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "True",
+      "policy_obligation": "Aggregation of any number of RAW, VALIDATED, or Speculative Claim items does not by itself produce a Verified Fact. Elev..."
+     },
+     {
+      "achieved_state": "Verified Fact",
+      "binding_id": "CANON-NAL-001",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "True",
+      "policy_obligation": "Aggregation of any number of RAW, VALIDATED, or Speculative Claim items does not by itself produce a Verified Fact. Elev..."
+     },
+     {
+      "achieved_state": "Speculative Claim",
+      "binding_id": "CANON-VAL-002",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "An artifact that has only passed admissibility checks (provenance, integrity, freshness, interpretability) but has not r..."
+     },
+     {
+      "achieved_state": "Speculative Claim",
+      "binding_id": "CANON-VAL-002",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "An artifact that has only passed admissibility checks (provenance, integrity, freshness, interpretability) but has not r..."
+     },
+     {
+      "achieved_state": "Probabilistic Assessment",
+      "binding_id": "CANON-VER-003",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "A single Record, even with high theta, can justify at most a Probabilistic Assessment. A Verified Fact from a single Rec..."
+     },
+     {
+      "achieved_state": "Probabilistic Assessment",
+      "binding_id": "CANON-VER-003",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "A single Record, even with high theta, can justify at most a Probabilistic Assessment. A Verified Fact from a single Rec..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-FRS-005",
+      "canon_reference": "VEDS-00 §4.2",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "Any epistemic state above RAW requires each supporting Evidence Record to carry a timestamp within the applicable Freshn..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-FRS-005",
+      "canon_reference": "VEDS-00 §4.2",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "Any epistemic state above RAW requires each supporting Evidence Record to carry a timestamp within the applicable Freshn..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-IND-004",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "To reach COMMITTED, Records must be independently produced (distinct verifier-id, distinct provenance roots, no shared c..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-IND-004",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "To reach COMMITTED, Records must be independently produced (distinct verifier-id, distinct provenance roots, no shared c..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-NSD-007",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "If evidence no longer satisfies the conditions of a previously assigned epistemic state, the system must explicitly tran..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-NSD-007",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "If evidence no longer satisfies the conditions of a previously assigned epistemic state, the system must explicitly tran..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-PRV-006",
+      "canon_reference": "VEDS-00 §4.3",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "For high-impact decisions (safety, critical infrastructure), provenance must be cryptographically bound and resolvable. ..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-PRV-006",
+      "canon_reference": "VEDS-00 §4.3",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "For high-impact decisions (safety, critical infrastructure), provenance must be cryptographically bound and resolvable. ..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-RES-012",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "The `result` field of an Evidence Record is the producer's verdict on the asserted claim, bound into its signature: true..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-RES-012",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "The `result` field of an Evidence Record is the producer's verdict on the asserted claim, bound into its signature: true..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-SIG-011",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "A Verified Fact must converge on Records that are signed by keys listed in the verifier registry, not revoked, and whose..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-SIG-011",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "A Verified Fact must converge on Records that are signed by keys listed in the verifier registry, not revoked, and whose..."
+     }
+    ],
+    "status": "REJECTED",
+    "trust_root_digest": "38bf337eadc5e565c32f26da16ce368fb1f88ada4758cd90ea529d53d14a3c3c"
+   },
+   "id": "SP-012",
+   "name": "cover_other_content",
+   "registry": "registry_bio"
+  },
+  {
+   "claimed_state": "Verified Fact",
+   "context": {
+    "evidence_profile": {
+     "claimed_state": "Verified Fact",
+     "profile_id": "gevp-profile/test-cover",
+     "records_cover_artifact": true,
+     "registry_required": true,
+     "version": 1
+    }
+   },
+   "description": "no Artifact Statement: unmet",
+   "evidence": [
+    {
+     "integrity_hash": "bc99a08fd1a41956a698bb5b96350a7cd7ed520e0776c5b53e3a818f3e11b38b",
+     "key_id": "cca2ba4e22252230",
+     "provenance": "A",
+     "record_id": "r1",
+     "result": true,
+     "signature": "UUbSUlBduIPVXJorh5EwtHitvcqrorq6nseqeGSAngFatpW5SQYG32Opa13wW3tle8gOHHDu/an/mhJ+Zw1rBQ==",
+     "theta": 0.9,
+     "timestamp": "2026-09-06T12:00:00Z",
+     "verifier_id": "v1"
+    },
+    {
+     "integrity_hash": "bc99a08fd1a41956a698bb5b96350a7cd7ed520e0776c5b53e3a818f3e11b38b",
+     "key_id": "5360925ba455e21a",
+     "provenance": "B",
+     "record_id": "r2",
+     "result": true,
+     "signature": "QeGFXQMLYYzPR3aQ7o2LJNmjI/V9ypg/Lv4kijs9kY3X6ZwvPqlg//vzm8PpGa0Ox9iWcA4/I5tIu8Yz2aPxBw==",
+     "theta": 0.9,
+     "timestamp": "2026-09-06T12:00:00Z",
+     "verifier_id": "v2"
+    }
+   ],
+   "expected": {
+    "artifact_id": "cover_no_statement",
+    "c_down": false,
+    "c_up": true,
+    "canon_trace": [
+     "Gravit Canon v1.1",
+     "Gravit Canon v1.1",
+     "Gravit Canon v1.1",
+     "VEDS-00 §4.2",
+     "Gravit Canon v1.1",
+     "Gravit Canon v1.1",
+     "VEDS-00 §4.3",
+     "Gravit Canon v1.1",
+     "Gravit Canon v1.1"
+    ],
+    "convergence_metrics": {
+     "CANON-FRS-005": {
+      "constraint_ok": true
+     },
+     "CANON-IND-004": {
+      "constraint_ok": true
+     },
+     "CANON-NAL-001": {
+      "f": 0.0,
+      "h": 1.0,
+      "independent_records": 2
+     },
+     "CANON-NSD-007": {
+      "constraint_ok": true
+     },
+     "CANON-PRV-006": {
+      "constraint_ok": true
+     },
+     "CANON-RES-012": {
+      "constraint_ok": true,
+      "contradicting_records": [],
+      "no_verdict_records": [],
+      "supporting_sources": 2
+     },
+     "CANON-SIG-011": {
+      "admissible_records": 2,
+      "constraint_ok": true,
+      "f": 0.0,
+      "h": 1.0,
+      "independent_sources": 2,
+      "integrity_hashes": 1,
+      "registry": true
+     },
+     "CANON-VAL-002": {
+      "record_count": 2
+     },
+     "CANON-VER-003": {
+      "record_count": 2
+     }
+    },
+    "decision_id": "2505097f29591dfb",
+    "evidence_ids": [
+     "r1",
+     "r2"
+    ],
+    "evidence_profile": {
+     "met": false,
+     "profile_digest": "235410d0201235fd16ca209f4655d463b8560e06d295f1f87933c22fdbb163ef",
+     "profile_id": "gevp-profile/test-cover",
+     "unmet": [
+      "records do not cover the artifact content"
+     ],
+     "version": 1
+    },
+    "excluded_evidence": [],
+    "final_epistemic_state": null,
+    "reason": "evidence profile not met: records do not cover the artifact content",
+    "registry_digest": "719d87343a62f43c8ddfc8849a72d352b7f69eea3ee928a1c9f515ddbb5f7c2e",
+    "requirement_ids": [
+     "CANON-NAL-001",
+     "CANON-VAL-002",
+     "CANON-VER-003",
+     "CANON-FRS-005",
+     "CANON-IND-004",
+     "CANON-NSD-007",
+     "CANON-PRV-006",
+     "CANON-RES-012",
+     "CANON-SIG-011"
+    ],
+    "reverse_trace": [
+     {
+      "achieved_state": "Verified Fact",
+      "binding_id": "CANON-NAL-001",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "True",
+      "policy_obligation": "Aggregation of any number of RAW, VALIDATED, or Speculative Claim items does not by itself produce a Verified Fact. Elev..."
+     },
+     {
+      "achieved_state": "Verified Fact",
+      "binding_id": "CANON-NAL-001",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "True",
+      "policy_obligation": "Aggregation of any number of RAW, VALIDATED, or Speculative Claim items does not by itself produce a Verified Fact. Elev..."
+     },
+     {
+      "achieved_state": "Speculative Claim",
+      "binding_id": "CANON-VAL-002",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "An artifact that has only passed admissibility checks (provenance, integrity, freshness, interpretability) but has not r..."
+     },
+     {
+      "achieved_state": "Speculative Claim",
+      "binding_id": "CANON-VAL-002",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "An artifact that has only passed admissibility checks (provenance, integrity, freshness, interpretability) but has not r..."
+     },
+     {
+      "achieved_state": "Probabilistic Assessment",
+      "binding_id": "CANON-VER-003",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "A single Record, even with high theta, can justify at most a Probabilistic Assessment. A Verified Fact from a single Rec..."
+     },
+     {
+      "achieved_state": "Probabilistic Assessment",
+      "binding_id": "CANON-VER-003",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "A single Record, even with high theta, can justify at most a Probabilistic Assessment. A Verified Fact from a single Rec..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-FRS-005",
+      "canon_reference": "VEDS-00 §4.2",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "Any epistemic state above RAW requires each supporting Evidence Record to carry a timestamp within the applicable Freshn..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-FRS-005",
+      "canon_reference": "VEDS-00 §4.2",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "Any epistemic state above RAW requires each supporting Evidence Record to carry a timestamp within the applicable Freshn..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-IND-004",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "To reach COMMITTED, Records must be independently produced (distinct verifier-id, distinct provenance roots, no shared c..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-IND-004",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "To reach COMMITTED, Records must be independently produced (distinct verifier-id, distinct provenance roots, no shared c..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-NSD-007",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "If evidence no longer satisfies the conditions of a previously assigned epistemic state, the system must explicitly tran..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-NSD-007",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "If evidence no longer satisfies the conditions of a previously assigned epistemic state, the system must explicitly tran..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-PRV-006",
+      "canon_reference": "VEDS-00 §4.3",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "For high-impact decisions (safety, critical infrastructure), provenance must be cryptographically bound and resolvable. ..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-PRV-006",
+      "canon_reference": "VEDS-00 §4.3",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "For high-impact decisions (safety, critical infrastructure), provenance must be cryptographically bound and resolvable. ..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-RES-012",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "The `result` field of an Evidence Record is the producer's verdict on the asserted claim, bound into its signature: true..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-RES-012",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "The `result` field of an Evidence Record is the producer's verdict on the asserted claim, bound into its signature: true..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-SIG-011",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "A Verified Fact must converge on Records that are signed by keys listed in the verifier registry, not revoked, and whose..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-SIG-011",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "A Verified Fact must converge on Records that are signed by keys listed in the verifier registry, not revoked, and whose..."
+     }
+    ],
+    "status": "REJECTED",
+    "trust_root_digest": "38bf337eadc5e565c32f26da16ce368fb1f88ada4758cd90ea529d53d14a3c3c"
+   },
+   "id": "SP-013",
+   "name": "cover_no_statement",
+   "registry": "registry_bio"
+  },
+  {
+   "claimed_state": "Speculative Claim",
+   "context": {
+    "artifact_content": "QHJlYWQxCkFDR1RBQ0dUQUNHVAorCklJSUlJSUlJSUlJSQo=",
+    "artifact_statement": {
+     "artifact_id": "cover_no_records",
+     "content_sha3_256": "bc99a08fd1a41956a698bb5b96350a7cd7ed520e0776c5b53e3a818f3e11b38b",
+     "created": "2026-09-06T11:30:00Z",
+     "key_id": "96bc827fa9b766e2",
+     "schema_id": "bio-fastq-v1",
+     "signature": "tI1Q8ZroxboTxsvaMd6UQJUtyrzxLZp6w5/onhJiy8kPQAkzOMTL+sMu1ebSL69d1dDhX0K8iNJxo2EHxetZDw=="
+    },
+    "evidence_profile": {
+     "claimed_state": "Speculative Claim",
+     "profile_id": "gevp-profile/test-cover",
+     "records_cover_artifact": true,
+     "registry_required": true,
+     "version": 1
+    }
+   },
+   "description": "admissible statement without any Record: unmet",
+   "evidence": [],
+   "expected": {
+    "artifact_admissibility": {
+     "admissible": true,
+     "content_sha3_256": "bc99a08fd1a41956a698bb5b96350a7cd7ed520e0776c5b53e3a818f3e11b38b",
+     "origin": "op-origin",
+     "reason": ""
+    },
+    "artifact_id": "cover_no_records",
+    "c_down": false,
+    "c_up": true,
+    "canon_trace": [
+     "Gravit Canon v1.1",
+     "Gravit Canon v1.1",
+     "Gravit Canon v1.1",
+     "VEDS-00 §4.2",
+     "Gravit Canon v1.1",
+     "Gravit Canon v1.1",
+     "VEDS-00 §4.3",
+     "Gravit Canon v1.1",
+     "Gravit Canon v1.1"
+    ],
+    "convergence_metrics": {
+     "CANON-FRS-005": {
+      "constraint_ok": true
+     },
+     "CANON-IND-004": {
+      "constraint_ok": true
+     },
+     "CANON-NAL-001": {
+      "independent_records": 0
+     },
+     "CANON-NSD-007": {
+      "constraint_ok": true
+     },
+     "CANON-PRV-006": {
+      "constraint_ok": true
+     },
+     "CANON-RES-012": {
+      "constraint_ok": true
+     },
+     "CANON-SIG-011": {
+      "constraint_ok": true
+     },
+     "CANON-VAL-002": {
+      "record_count": 0
+     },
+     "CANON-VER-003": {
+      "record_count": 0
+     }
+    },
+    "decision_id": "2eb731d664516b40",
+    "evidence_ids": [],
+    "evidence_profile": {
+     "met": false,
+     "profile_digest": "1fefbbe3183343ccd2870d1f1cdc19be970f7ec3b5a97367808176237864b844",
+     "profile_id": "gevp-profile/test-cover",
+     "unmet": [
+      "records do not cover the artifact content"
+     ],
+     "version": 1
+    },
+    "excluded_evidence": [],
+    "final_epistemic_state": null,
+    "reason": "evidence profile not met: records do not cover the artifact content",
+    "registry_digest": "719d87343a62f43c8ddfc8849a72d352b7f69eea3ee928a1c9f515ddbb5f7c2e",
+    "requirement_ids": [
+     "CANON-NAL-001",
+     "CANON-VAL-002",
+     "CANON-VER-003",
+     "CANON-FRS-005",
+     "CANON-IND-004",
+     "CANON-NSD-007",
+     "CANON-PRV-006",
+     "CANON-RES-012",
+     "CANON-SIG-011"
+    ],
+    "reverse_trace": [],
+    "status": "REJECTED",
+    "trust_root_digest": "38bf337eadc5e565c32f26da16ce368fb1f88ada4758cd90ea529d53d14a3c3c"
+   },
+   "id": "SP-014",
+   "name": "cover_no_records",
+   "registry": "registry_bio"
+  },
+  {
+   "claimed_state": "Verified Fact",
+   "context": {
+    "artifact_content": "QHJlYWQxCkFDR1RBQ0dUQUNHVAorCklJSUlJSUlJSUlJSQo=",
+    "artifact_statement": {
+     "artifact_id": "cover_not_boolean",
+     "content_sha3_256": "bc99a08fd1a41956a698bb5b96350a7cd7ed520e0776c5b53e3a818f3e11b38b",
+     "created": "2026-09-06T11:30:00Z",
+     "key_id": "96bc827fa9b766e2",
+     "schema_id": "bio-fastq-v1",
+     "signature": "DRghCJUpsPaVIPwtc7cTGkg4EFecOD4SotDmoi9uf+XYDf5JNRaGmXbogaoxclIv/EAePluTRWXD8MbqCYf3DA=="
+    },
+    "evidence_profile": {
+     "claimed_state": "Verified Fact",
+     "profile_id": "gevp-profile/test-cover",
+     "records_cover_artifact": "yes",
+     "registry_required": true,
+     "version": 1
+    }
+   },
+   "description": "records_cover_artifact is a string: profile invalid",
+   "evidence": [
+    {
+     "integrity_hash": "bc99a08fd1a41956a698bb5b96350a7cd7ed520e0776c5b53e3a818f3e11b38b",
+     "key_id": "cca2ba4e22252230",
+     "provenance": "A",
+     "record_id": "r1",
+     "result": true,
+     "signature": "M9B1W19dDE6hLc5WZOHEU+u93pJMnjAniCl3Q+lbXuO3buyt/NgqK+aLVjMXfpwseXAAWOFmDE+I2zSeTeglCQ==",
+     "theta": 0.9,
+     "timestamp": "2026-09-06T12:00:00Z",
+     "verifier_id": "v1"
+    },
+    {
+     "integrity_hash": "bc99a08fd1a41956a698bb5b96350a7cd7ed520e0776c5b53e3a818f3e11b38b",
+     "key_id": "5360925ba455e21a",
+     "provenance": "B",
+     "record_id": "r2",
+     "result": true,
+     "signature": "fYSMemI11VED8iHPVAPs9ZaqqpDvLc7kFeGlkhzsEM9CUiYTQ109yEFrhOUltoTz0uZMZwDkf/rt+wXYqhneCw==",
+     "theta": 0.9,
+     "timestamp": "2026-09-06T12:00:00Z",
+     "verifier_id": "v2"
+    }
+   ],
+   "expected": {
+    "artifact_admissibility": {
+     "admissible": true,
+     "content_sha3_256": "bc99a08fd1a41956a698bb5b96350a7cd7ed520e0776c5b53e3a818f3e11b38b",
+     "origin": "op-origin",
+     "reason": ""
+    },
+    "artifact_id": "cover_not_boolean",
+    "c_down": false,
+    "c_up": true,
+    "canon_trace": [
+     "Gravit Canon v1.1",
+     "Gravit Canon v1.1",
+     "Gravit Canon v1.1",
+     "VEDS-00 §4.2",
+     "Gravit Canon v1.1",
+     "Gravit Canon v1.1",
+     "VEDS-00 §4.3",
+     "Gravit Canon v1.1",
+     "Gravit Canon v1.1"
+    ],
+    "convergence_metrics": {
+     "CANON-FRS-005": {
+      "constraint_ok": true
+     },
+     "CANON-IND-004": {
+      "constraint_ok": true
+     },
+     "CANON-NAL-001": {
+      "f": 0.0,
+      "h": 1.0,
+      "independent_records": 2
+     },
+     "CANON-NSD-007": {
+      "constraint_ok": true
+     },
+     "CANON-PRV-006": {
+      "constraint_ok": true
+     },
+     "CANON-RES-012": {
+      "constraint_ok": true,
+      "contradicting_records": [],
+      "no_verdict_records": [],
+      "supporting_sources": 2
+     },
+     "CANON-SIG-011": {
+      "admissible_records": 2,
+      "constraint_ok": true,
+      "f": 0.0,
+      "h": 1.0,
+      "independent_sources": 2,
+      "integrity_hashes": 1,
+      "registry": true
+     },
+     "CANON-VAL-002": {
+      "record_count": 2
+     },
+     "CANON-VER-003": {
+      "record_count": 2
+     }
+    },
+    "decision_id": "dd2a6f98974111db",
+    "evidence_ids": [
+     "r1",
+     "r2"
+    ],
+    "evidence_profile": {
+     "met": false,
+     "profile_digest": "8a70f6fe334672ffee36f6fcfc2487178189f9ecbea2c470434f8c51a2856338",
+     "profile_id": "gevp-profile/test-cover",
+     "unmet": [
+      "records_cover_artifact invalid in profile"
+     ],
+     "version": 1
+    },
+    "excluded_evidence": [],
+    "final_epistemic_state": null,
+    "reason": "evidence profile not met: records_cover_artifact invalid in profile",
+    "registry_digest": "719d87343a62f43c8ddfc8849a72d352b7f69eea3ee928a1c9f515ddbb5f7c2e",
+    "requirement_ids": [
+     "CANON-NAL-001",
+     "CANON-VAL-002",
+     "CANON-VER-003",
+     "CANON-FRS-005",
+     "CANON-IND-004",
+     "CANON-NSD-007",
+     "CANON-PRV-006",
+     "CANON-RES-012",
+     "CANON-SIG-011"
+    ],
+    "reverse_trace": [
+     {
+      "achieved_state": "Verified Fact",
+      "binding_id": "CANON-NAL-001",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "True",
+      "policy_obligation": "Aggregation of any number of RAW, VALIDATED, or Speculative Claim items does not by itself produce a Verified Fact. Elev..."
+     },
+     {
+      "achieved_state": "Verified Fact",
+      "binding_id": "CANON-NAL-001",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "True",
+      "policy_obligation": "Aggregation of any number of RAW, VALIDATED, or Speculative Claim items does not by itself produce a Verified Fact. Elev..."
+     },
+     {
+      "achieved_state": "Speculative Claim",
+      "binding_id": "CANON-VAL-002",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "An artifact that has only passed admissibility checks (provenance, integrity, freshness, interpretability) but has not r..."
+     },
+     {
+      "achieved_state": "Speculative Claim",
+      "binding_id": "CANON-VAL-002",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "An artifact that has only passed admissibility checks (provenance, integrity, freshness, interpretability) but has not r..."
+     },
+     {
+      "achieved_state": "Probabilistic Assessment",
+      "binding_id": "CANON-VER-003",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "A single Record, even with high theta, can justify at most a Probabilistic Assessment. A Verified Fact from a single Rec..."
+     },
+     {
+      "achieved_state": "Probabilistic Assessment",
+      "binding_id": "CANON-VER-003",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "A single Record, even with high theta, can justify at most a Probabilistic Assessment. A Verified Fact from a single Rec..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-FRS-005",
+      "canon_reference": "VEDS-00 §4.2",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "Any epistemic state above RAW requires each supporting Evidence Record to carry a timestamp within the applicable Freshn..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-FRS-005",
+      "canon_reference": "VEDS-00 §4.2",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "Any epistemic state above RAW requires each supporting Evidence Record to carry a timestamp within the applicable Freshn..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-IND-004",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "To reach COMMITTED, Records must be independently produced (distinct verifier-id, distinct provenance roots, no shared c..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-IND-004",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "To reach COMMITTED, Records must be independently produced (distinct verifier-id, distinct provenance roots, no shared c..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-NSD-007",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "If evidence no longer satisfies the conditions of a previously assigned epistemic state, the system must explicitly tran..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-NSD-007",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "If evidence no longer satisfies the conditions of a previously assigned epistemic state, the system must explicitly tran..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-PRV-006",
+      "canon_reference": "VEDS-00 §4.3",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "For high-impact decisions (safety, critical infrastructure), provenance must be cryptographically bound and resolvable. ..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-PRV-006",
+      "canon_reference": "VEDS-00 §4.3",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "For high-impact decisions (safety, critical infrastructure), provenance must be cryptographically bound and resolvable. ..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-RES-012",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "The `result` field of an Evidence Record is the producer's verdict on the asserted claim, bound into its signature: true..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-RES-012",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "The `result` field of an Evidence Record is the producer's verdict on the asserted claim, bound into its signature: true..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-SIG-011",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "A Verified Fact must converge on Records that are signed by keys listed in the verifier registry, not revoked, and whose..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-SIG-011",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "A Verified Fact must converge on Records that are signed by keys listed in the verifier registry, not revoked, and whose..."
+     }
+    ],
+    "status": "REJECTED",
+    "trust_root_digest": "38bf337eadc5e565c32f26da16ce368fb1f88ada4758cd90ea529d53d14a3c3c"
+   },
+   "id": "SP-015",
+   "name": "cover_not_boolean",
+   "registry": "registry_bio"
+  },
+  {
+   "claimed_state": "Verified Fact",
+   "context": {
+    "artifact_content": "QHJlYWQxCkFDR1RBQ0dUQUNHVAorCklJSUlJSUlJSUlJSQo=",
+    "artifact_statement": {
+     "artifact_id": "cover_false_asks_nothing",
+     "content_sha3_256": "bc99a08fd1a41956a698bb5b96350a7cd7ed520e0776c5b53e3a818f3e11b38b",
+     "created": "2026-09-06T11:30:00Z",
+     "key_id": "96bc827fa9b766e2",
+     "schema_id": "bio-fastq-v1",
+     "signature": "mSFxWtRRkYz6wNkVW/RyFLgLp8lZzAZcreLJy7humLyJx7N/ZX2Wd0dQTD/VDwyI380up8Wy7AakoUhrwL5ZCA=="
+    },
+    "evidence_profile": {
+     "claimed_state": "Verified Fact",
+     "profile_id": "gevp-profile/test-cover",
+     "records_cover_artifact": false,
+     "registry_required": true,
+     "version": 1
+    }
+   },
+   "description": "records_cover_artifact false: other content is allowed (control)",
+   "evidence": [
+    {
+     "integrity_hash": "h",
+     "key_id": "cca2ba4e22252230",
+     "provenance": "A",
+     "record_id": "r1",
+     "result": true,
+     "signature": "trMk5ziJf40Fxs5PNehSCwFcSL7yCPyw8lWgCSexzJXcC/TKIlPbagZq3L6A8zfTKgwETxKohE6mOCxNXWVUAA==",
+     "theta": 0.9,
+     "timestamp": "2026-09-06T12:00:00Z",
+     "verifier_id": "v1"
+    },
+    {
+     "integrity_hash": "h",
+     "key_id": "5360925ba455e21a",
+     "provenance": "B",
+     "record_id": "r2",
+     "result": true,
+     "signature": "lpbyuJei5JLc9NYFIQKvrhGvbvGcV0BOqsRNUri8+J01T+U2YBPR+QKcJ/xZYmnwgi02gybtuxWsE4qP9/9HDQ==",
+     "theta": 0.9,
+     "timestamp": "2026-09-06T12:00:00Z",
+     "verifier_id": "v2"
+    }
+   ],
+   "expected": {
+    "artifact_admissibility": {
+     "admissible": true,
+     "content_sha3_256": "bc99a08fd1a41956a698bb5b96350a7cd7ed520e0776c5b53e3a818f3e11b38b",
+     "origin": "op-origin",
+     "reason": ""
+    },
+    "artifact_id": "cover_false_asks_nothing",
+    "c_down": true,
+    "c_up": true,
+    "canon_trace": [
+     "Gravit Canon v1.1",
+     "Gravit Canon v1.1",
+     "Gravit Canon v1.1",
+     "VEDS-00 §4.2",
+     "Gravit Canon v1.1",
+     "Gravit Canon v1.1",
+     "VEDS-00 §4.3",
+     "Gravit Canon v1.1",
+     "Gravit Canon v1.1"
+    ],
+    "convergence_metrics": {
+     "CANON-FRS-005": {
+      "constraint_ok": true
+     },
+     "CANON-IND-004": {
+      "constraint_ok": true
+     },
+     "CANON-NAL-001": {
+      "f": 0.0,
+      "h": 1.0,
+      "independent_records": 2
+     },
+     "CANON-NSD-007": {
+      "constraint_ok": true
+     },
+     "CANON-PRV-006": {
+      "constraint_ok": true
+     },
+     "CANON-RES-012": {
+      "constraint_ok": true,
+      "contradicting_records": [],
+      "no_verdict_records": [],
+      "supporting_sources": 2
+     },
+     "CANON-SIG-011": {
+      "admissible_records": 2,
+      "constraint_ok": true,
+      "f": 0.0,
+      "h": 1.0,
+      "independent_sources": 2,
+      "integrity_hashes": 1,
+      "registry": true
+     },
+     "CANON-VAL-002": {
+      "record_count": 2
+     },
+     "CANON-VER-003": {
+      "record_count": 2
+     }
+    },
+    "decision_id": "6b1a2efd54f9c577",
+    "evidence_ids": [
+     "r1",
+     "r2"
+    ],
+    "evidence_profile": {
+     "met": true,
+     "profile_digest": "78b576c23e585ae7ae5856a890fd6d12b5bca0d23621ad07aa730459a0f3e856",
+     "profile_id": "gevp-profile/test-cover",
+     "unmet": [],
+     "version": 1
+    },
+    "excluded_evidence": [],
+    "final_epistemic_state": "Verified Fact",
+    "reason": "All applicable Bindings satisfied",
+    "registry_digest": "719d87343a62f43c8ddfc8849a72d352b7f69eea3ee928a1c9f515ddbb5f7c2e",
+    "requirement_ids": [
+     "CANON-NAL-001",
+     "CANON-VAL-002",
+     "CANON-VER-003",
+     "CANON-FRS-005",
+     "CANON-IND-004",
+     "CANON-NSD-007",
+     "CANON-PRV-006",
+     "CANON-RES-012",
+     "CANON-SIG-011"
+    ],
+    "reverse_trace": [
+     {
+      "achieved_state": "Verified Fact",
+      "binding_id": "CANON-NAL-001",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "True",
+      "policy_obligation": "Aggregation of any number of RAW, VALIDATED, or Speculative Claim items does not by itself produce a Verified Fact. Elev..."
+     },
+     {
+      "achieved_state": "Verified Fact",
+      "binding_id": "CANON-NAL-001",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "True",
+      "policy_obligation": "Aggregation of any number of RAW, VALIDATED, or Speculative Claim items does not by itself produce a Verified Fact. Elev..."
+     },
+     {
+      "achieved_state": "Speculative Claim",
+      "binding_id": "CANON-VAL-002",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "An artifact that has only passed admissibility checks (provenance, integrity, freshness, interpretability) but has not r..."
+     },
+     {
+      "achieved_state": "Speculative Claim",
+      "binding_id": "CANON-VAL-002",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "An artifact that has only passed admissibility checks (provenance, integrity, freshness, interpretability) but has not r..."
+     },
+     {
+      "achieved_state": "Probabilistic Assessment",
+      "binding_id": "CANON-VER-003",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "A single Record, even with high theta, can justify at most a Probabilistic Assessment. A Verified Fact from a single Rec..."
+     },
+     {
+      "achieved_state": "Probabilistic Assessment",
+      "binding_id": "CANON-VER-003",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "A single Record, even with high theta, can justify at most a Probabilistic Assessment. A Verified Fact from a single Rec..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-FRS-005",
+      "canon_reference": "VEDS-00 §4.2",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "Any epistemic state above RAW requires each supporting Evidence Record to carry a timestamp within the applicable Freshn..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-FRS-005",
+      "canon_reference": "VEDS-00 §4.2",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "Any epistemic state above RAW requires each supporting Evidence Record to carry a timestamp within the applicable Freshn..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-IND-004",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "To reach COMMITTED, Records must be independently produced (distinct verifier-id, distinct provenance roots, no shared c..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-IND-004",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "To reach COMMITTED, Records must be independently produced (distinct verifier-id, distinct provenance roots, no shared c..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-NSD-007",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "If evidence no longer satisfies the conditions of a previously assigned epistemic state, the system must explicitly tran..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-NSD-007",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "If evidence no longer satisfies the conditions of a previously assigned epistemic state, the system must explicitly tran..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-PRV-006",
+      "canon_reference": "VEDS-00 §4.3",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "For high-impact decisions (safety, critical infrastructure), provenance must be cryptographically bound and resolvable. ..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-PRV-006",
+      "canon_reference": "VEDS-00 §4.3",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "For high-impact decisions (safety, critical infrastructure), provenance must be cryptographically bound and resolvable. ..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-RES-012",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "The `result` field of an Evidence Record is the producer's verdict on the asserted claim, bound into its signature: true..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-RES-012",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "The `result` field of an Evidence Record is the producer's verdict on the asserted claim, bound into its signature: true..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-SIG-011",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "A Verified Fact must converge on Records that are signed by keys listed in the verifier registry, not revoked, and whose..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-SIG-011",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "A Verified Fact must converge on Records that are signed by keys listed in the verifier registry, not revoked, and whose..."
+     }
+    ],
+    "status": "SUCCESS",
+    "trust_root_digest": "38bf337eadc5e565c32f26da16ce368fb1f88ada4758cd90ea529d53d14a3c3c"
+   },
+   "id": "SP-016",
+   "name": "cover_false_asks_nothing",
+   "registry": "registry_bio"
+  },
+  {
+   "claimed_state": "Verified Fact",
+   "context": {
+    "artifact_content": "QHJlYWQxCkFDR1RBQ0dUQUNHQQorCklJSUlJSUlJSUlJSQo=",
+    "artifact_statement": {
+     "artifact_id": "cover_statement_integrity",
+     "content_sha3_256": "bc99a08fd1a41956a698bb5b96350a7cd7ed520e0776c5b53e3a818f3e11b38b",
+     "created": "2026-09-06T11:30:00Z",
+     "key_id": "96bc827fa9b766e2",
+     "schema_id": "bio-fastq-v1",
+     "signature": "Gtad98SYqlTTu2qiLJBXDK6dp6yFOuE2gL4jS07xw0vdJ5AaESgmsGGFyNTMmBOI6S7aPYKeMTWpkGg36jaGBA=="
+    },
+    "evidence_profile": {
+     "claimed_state": "Verified Fact",
+     "profile_id": "gevp-profile/test-cover",
+     "records_cover_artifact": true,
+     "registry_required": true,
+     "version": 1
+    }
+   },
+   "description": "content changed after signing: statement not admissible, unmet",
+   "evidence": [
+    {
+     "integrity_hash": "bc99a08fd1a41956a698bb5b96350a7cd7ed520e0776c5b53e3a818f3e11b38b",
+     "key_id": "cca2ba4e22252230",
+     "provenance": "A",
+     "record_id": "r1",
+     "result": true,
+     "signature": "Fp9uUVAiSY1UpiIJMY/uxdDnokOHvtMRut8Qdw1Xnmb+kV6TI1U1WDhfEBYwU7nqxlm6W1OP7xr+DA6IuWqvDA==",
+     "theta": 0.9,
+     "timestamp": "2026-09-06T12:00:00Z",
+     "verifier_id": "v1"
+    },
+    {
+     "integrity_hash": "bc99a08fd1a41956a698bb5b96350a7cd7ed520e0776c5b53e3a818f3e11b38b",
+     "key_id": "5360925ba455e21a",
+     "provenance": "B",
+     "record_id": "r2",
+     "result": true,
+     "signature": "7zg0SJa3lxGy0O1/oVQ9JvOb9erKw0fSsGin9ygXFqyJzyd47GLE8YK1k6PW91MtrJPnoN5to/N4xCwex15wAA==",
+     "theta": 0.9,
+     "timestamp": "2026-09-06T12:00:00Z",
+     "verifier_id": "v2"
+    }
+   ],
+   "expected": {
+    "artifact_admissibility": {
+     "admissible": false,
+     "content_sha3_256": "daf5c065686e9513d7d5ac6ccad5ba1ecf984484b69ff8098685d5c5e63ea7a6",
+     "origin": "op-origin",
+     "reason": "integrity"
+    },
+    "artifact_id": "cover_statement_integrity",
+    "c_down": false,
+    "c_up": true,
+    "canon_trace": [
+     "Gravit Canon v1.1",
+     "Gravit Canon v1.1",
+     "Gravit Canon v1.1",
+     "VEDS-00 §4.2",
+     "Gravit Canon v1.1",
+     "Gravit Canon v1.1",
+     "VEDS-00 §4.3",
+     "Gravit Canon v1.1",
+     "Gravit Canon v1.1"
+    ],
+    "convergence_metrics": {
+     "CANON-FRS-005": {
+      "constraint_ok": true
+     },
+     "CANON-IND-004": {
+      "constraint_ok": true
+     },
+     "CANON-NAL-001": {
+      "f": 0.0,
+      "h": 1.0,
+      "independent_records": 2
+     },
+     "CANON-NSD-007": {
+      "constraint_ok": true
+     },
+     "CANON-PRV-006": {
+      "constraint_ok": true
+     },
+     "CANON-RES-012": {
+      "constraint_ok": true,
+      "contradicting_records": [],
+      "no_verdict_records": [],
+      "supporting_sources": 2
+     },
+     "CANON-SIG-011": {
+      "admissible_records": 2,
+      "constraint_ok": true,
+      "f": 0.0,
+      "h": 1.0,
+      "independent_sources": 2,
+      "integrity_hashes": 1,
+      "registry": true
+     },
+     "CANON-VAL-002": {
+      "record_count": 2
+     },
+     "CANON-VER-003": {
+      "record_count": 2
+     }
+    },
+    "decision_id": "4bb07c551e8fa969",
+    "evidence_ids": [
+     "r1",
+     "r2"
+    ],
+    "evidence_profile": {
+     "met": false,
+     "profile_digest": "235410d0201235fd16ca209f4655d463b8560e06d295f1f87933c22fdbb163ef",
+     "profile_id": "gevp-profile/test-cover",
+     "unmet": [
+      "records do not cover the artifact content"
+     ],
+     "version": 1
+    },
+    "excluded_evidence": [],
+    "final_epistemic_state": null,
+    "reason": "CANON-VAL-002: artifact statement not admissible (integrity); evidence profile not met: records do not cover the artifact content",
+    "registry_digest": "719d87343a62f43c8ddfc8849a72d352b7f69eea3ee928a1c9f515ddbb5f7c2e",
+    "requirement_ids": [
+     "CANON-NAL-001",
+     "CANON-VAL-002",
+     "CANON-VER-003",
+     "CANON-FRS-005",
+     "CANON-IND-004",
+     "CANON-NSD-007",
+     "CANON-PRV-006",
+     "CANON-RES-012",
+     "CANON-SIG-011"
+    ],
+    "reverse_trace": [
+     {
+      "achieved_state": "Verified Fact",
+      "binding_id": "CANON-NAL-001",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "True",
+      "policy_obligation": "Aggregation of any number of RAW, VALIDATED, or Speculative Claim items does not by itself produce a Verified Fact. Elev..."
+     },
+     {
+      "achieved_state": "Verified Fact",
+      "binding_id": "CANON-NAL-001",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "True",
+      "policy_obligation": "Aggregation of any number of RAW, VALIDATED, or Speculative Claim items does not by itself produce a Verified Fact. Elev..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-VAL-002",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "An artifact that has only passed admissibility checks (provenance, integrity, freshness, interpretability) but has not r..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-VAL-002",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "An artifact that has only passed admissibility checks (provenance, integrity, freshness, interpretability) but has not r..."
+     },
+     {
+      "achieved_state": "Probabilistic Assessment",
+      "binding_id": "CANON-VER-003",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "A single Record, even with high theta, can justify at most a Probabilistic Assessment. A Verified Fact from a single Rec..."
+     },
+     {
+      "achieved_state": "Probabilistic Assessment",
+      "binding_id": "CANON-VER-003",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "A single Record, even with high theta, can justify at most a Probabilistic Assessment. A Verified Fact from a single Rec..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-FRS-005",
+      "canon_reference": "VEDS-00 §4.2",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "Any epistemic state above RAW requires each supporting Evidence Record to carry a timestamp within the applicable Freshn..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-FRS-005",
+      "canon_reference": "VEDS-00 §4.2",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "Any epistemic state above RAW requires each supporting Evidence Record to carry a timestamp within the applicable Freshn..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-IND-004",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "To reach COMMITTED, Records must be independently produced (distinct verifier-id, distinct provenance roots, no shared c..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-IND-004",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "To reach COMMITTED, Records must be independently produced (distinct verifier-id, distinct provenance roots, no shared c..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-NSD-007",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "If evidence no longer satisfies the conditions of a previously assigned epistemic state, the system must explicitly tran..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-NSD-007",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "If evidence no longer satisfies the conditions of a previously assigned epistemic state, the system must explicitly tran..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-PRV-006",
+      "canon_reference": "VEDS-00 §4.3",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "For high-impact decisions (safety, critical infrastructure), provenance must be cryptographically bound and resolvable. ..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-PRV-006",
+      "canon_reference": "VEDS-00 §4.3",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "For high-impact decisions (safety, critical infrastructure), provenance must be cryptographically bound and resolvable. ..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-RES-012",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "The `result` field of an Evidence Record is the producer's verdict on the asserted claim, bound into its signature: true..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-RES-012",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "The `result` field of an Evidence Record is the producer's verdict on the asserted claim, bound into its signature: true..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-SIG-011",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r1",
+      "is_winning_gate": "False",
+      "policy_obligation": "A Verified Fact must converge on Records that are signed by keys listed in the verifier registry, not revoked, and whose..."
+     },
+     {
+      "achieved_state": "None",
+      "binding_id": "CANON-SIG-011",
+      "canon_reference": "Gravit Canon v1.1",
+      "evidence_id": "r2",
+      "is_winning_gate": "False",
+      "policy_obligation": "A Verified Fact must converge on Records that are signed by keys listed in the verifier registry, not revoked, and whose..."
+     }
+    ],
+    "status": "REJECTED",
+    "trust_root_digest": "38bf337eadc5e565c32f26da16ce368fb1f88ada4758cd90ea529d53d14a3c3c"
+   },
+   "id": "SP-017",
+   "name": "cover_statement_integrity",
+   "registry": "registry_bio"
+  }
+ ]
+}

@@ -669,7 +669,9 @@ type constraintResult struct {
 	reason      string
 	informative bool
 	cap         *Epistemic
-	metrics     map[string]any
+	// contradicted: every verdict in the counted records is false (CANON-RES-012, GEVP-23)
+	contradicted bool
+	metrics      map[string]any
 }
 
 func check(ok bool, reason string) constraintResult {
@@ -754,9 +756,10 @@ func signedResult(tentative *Epistemic, evidence []Evidence, s *screening) const
 	}
 	sources := len(independentSubset(supRecords, supOps))
 	metrics := map[string]any{"supporting_sources": sources, "contradicting_records": contradicting, "no_verdict_records": noVerdict}
+	contradicted := len(contradicting) > 0 && len(supRecords) == 0
 	if !isFact {
-		r := check(true, "")
-		r.metrics = metrics
+		r := check(!contradicted, fmt.Sprintf("%d record(s) report result=false and none reports result=true: the claim is contradicted", len(contradicting)))
+		r.cap, r.contradicted, r.metrics = capAt(Probabilistic), contradicted, metrics
 		return r
 	}
 	reason := ""
@@ -766,8 +769,7 @@ func signedResult(tentative *Epistemic, evidence []Evidence, s *screening) const
 		reason = fmt.Sprintf("only %d independent source(s) report result=true (%d record(s) report no verdict)", sources, len(noVerdict))
 	}
 	r := check(reason == "", reason)
-	r.cap = capAt(Probabilistic)
-	r.metrics = metrics
+	r.cap, r.contradicted, r.metrics = capAt(Probabilistic), contradicted, metrics
 	return r
 }
 
@@ -991,6 +993,8 @@ func Verify(bindings []any, artifactID string, claimed *Epistemic, evidence []Ev
 				demoted = true
 				reasons = append(reasons, ir.id+": "+r.reason)
 				achieved = capAt(*r.cap)
+			} else if r.contradicted {
+				reasons = append(reasons, ir.id+": "+r.reason)
 			}
 			continue
 		}
@@ -1015,6 +1019,12 @@ func Verify(bindings []any, artifactID string, claimed *Epistemic, evidence []Ev
 	case *achieved < *claimed:
 		reasons = append(reasons, fmt.Sprintf("claimed '%s' not justified by evidence; capped at '%s'", claimed.Name(), achieved.Name()))
 		status = "DEGRADED"
+	}
+
+	for _, ir := range results {
+		if status == "SUCCESS" && claimed != nil && ir.r.contradicted {
+			status = "DEGRADED"
+		}
 	}
 
 	all := append(append([]any(nil), gates...), constraints...)
@@ -1085,7 +1095,16 @@ func Verify(bindings []any, artifactID string, claimed *Epistemic, evidence []Ev
 			reject(record, "CANON-VAL-002: artifact statement not admissible ("+admissibility["reason"].(string)+")")
 		}
 	}
-	applyMandateAndProfile(record, context, claimed, reg)
+	var support []*Evidence
+	var supportIDs []string
+	hashes := make([]string, len(counted))
+	for i := range counted {
+		hashes[i] = counted[i].IntegrityHash
+		if counted[i].Result == true {
+			support, supportIDs = append(support, &counted[i]), append(supportIDs, identities[i])
+		}
+	}
+	applyMandateAndProfile(record, context, claimed, reg, len(independentSubset(support, supportIDs)), hashes)
 	applySupersedes(record, context)
 	record["decision_id"] = decisionID(record)
 	return record
