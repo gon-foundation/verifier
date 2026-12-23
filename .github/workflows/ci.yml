@@ -38,6 +38,7 @@ jobs:
           python tools/make_revision_vectors.py
           python tools/make_artifact_vectors.py
           python tools/make_bio_profile_vectors.py
+          python tools/make_independence_vectors.py
           git diff --exit-code tests/golden
 
   rust:

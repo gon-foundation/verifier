@@ -357,6 +357,19 @@ def counted_evidence(
     return counted, excluded
 
 
+def counted_identities(
+    counted: List["EvidenceRecord"],
+    screening: Optional[Tuple[List[Tuple["EvidenceRecord", str]], List[Dict[str, str]]]],
+) -> List[str]:
+    """The verifier identity of each counted Record, in the order of
+    counted_evidence (GEVP Section "Independence and Convergence"): with a
+    registry the Operator of the signing key, never verifier_id, which is not
+    signed; without one the self-declared verifier_id (issue #36)."""
+    if screening is not None:
+        return [operator for _, operator in screening[0]]
+    return [e.verifier_id for e in counted]
+
+
 # ---------------------------------------------------------------------------
 # Freshness Bound (CANON-FRS-005)
 # ---------------------------------------------------------------------------
@@ -482,8 +495,10 @@ class ObligationResolver:
 
 class GEVPEvaluator:
     def evaluate(self, binding: Dict[str, Any], evidence: List[EvidenceRecord],
-                 admissibility: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
-        """`admissibility`: the Artifact Statement result (GEVP-21), None without a statement.
+                 admissibility: Optional[Dict[str, Any]] = None,
+                 identities: Optional[List[str]] = None) -> Dict[str, Any]:
+        """`identities`: see counted_identities(); verifier_id if omitted.
+        `admissibility`: the Artifact Statement result (GEVP-21), None without a statement.
         VALIDATED holds on an admissible statement and needs no Record; without a
         statement it is evaluated as in revision 20 (one counted Record), where
         VERIFIED ranks higher, so the outcome and decision_id are unchanged."""
@@ -491,7 +506,7 @@ class GEVPEvaluator:
         required_state = cond["required_verification_state"]
 
         if required_state == VerificationState.COMMITTED.value:
-            return self._check_convergence(evidence)
+            return self._check_convergence(evidence, identities)
         elif required_state == VerificationState.VALIDATED.value and admissibility is not None:
             return {"ok": bool(admissibility["admissible"]), "metrics": {"record_count": len(evidence)}}
         elif required_state in (VerificationState.VERIFIED.value, VerificationState.VALIDATED.value):
@@ -500,11 +515,12 @@ class GEVPEvaluator:
             return {"ok": True, "metrics": {"record_count": len(evidence)}}
         return {"ok": False, "metrics": {}}
 
-    def _check_convergence(self, evidence: List[EvidenceRecord]) -> Dict[str, Any]:
+    def _check_convergence(self, evidence: List[EvidenceRecord],
+                           identities: Optional[List[str]] = None) -> Dict[str, Any]:
         """Convergence per GEVP Section 4.5 (draft -13): h > 0.7, f < 0.3, >= 2
         independent Records. Independence per CANON-IND-004 (VEDS §4.6.2):
         see independent_subset()."""
-        independent = self.independent_subset(evidence)
+        independent = self.independent_subset(evidence, identities)
 
         if len(independent) < 2:
             return {"ok": False, "metrics": {"independent_records": len(independent)}}
@@ -535,14 +551,11 @@ class GEVPEvaluator:
         so a source cannot outvote itself. The result does not depend on
         the order of `evidence`, except for the order of the returned list.
 
-        `identities` replaces verifier_id as the identity of each Record
-        (CANON-SIG-011 passes the registry operator).
+        `identities` replaces verifier_id as the identity of each Record;
+        with a registry every rule passes the Operator of the signing key.
         """
         if identities is None:
-            # With a registry a counted Record may lack a string verifier_id
-            # (it is not signed, GHSA-8m5r-qjj5-7697); such Records share the
-            # identity "", as in the Rust, Go and TypeScript ports.
-            identities = [e.verifier_id if isinstance(e.verifier_id, str) else "" for e in evidence]
+            identities = [e.verifier_id for e in evidence]
         parent = list(range(len(evidence)))
 
         def find(i: int) -> int:
@@ -609,7 +622,7 @@ class ConstraintEvaluator:
         counted, _ = counted_evidence(request.evidence, screening)
 
         if rid == "CANON-IND-004":
-            independent = GEVPEvaluator.independent_subset(counted)
+            independent = GEVPEvaluator.independent_subset(counted, counted_identities(counted, screening))
             ok = len(independent) >= 2 if achieved_state == EpistemicState.VERIFIED_FACT else True
             return {"ok": ok, "reason": "" if ok else "records not independently produced"}
 
@@ -875,12 +888,13 @@ class VerifierKernel:
         counted, excluded = counted_evidence(request.evidence, screening)
         admissibility = artifact_admissibility(request.context, request.artifact_id, self.verifier_registry,
                                                parse_utc_timestamp)
+        identities = counted_identities(counted, screening)
         gevp_results: Dict[str, Dict[str, Any]] = {}
         classifications: Dict[str, Optional[EpistemicState]] = {}
 
         for b in state_gates:
             rid = b["requirement_id"]
-            result = self.gevp.evaluate(b, counted, admissibility)
+            result = self.gevp.evaluate(b, counted, admissibility, identities)
             gevp_results[rid] = result
             classifications[rid] = self.veds.classify(b, result)
 

@@ -1,6 +1,6 @@
 {
  "suite": "gevp-conformance",
- "version": "0.4",
+ "version": "0.5",
  "requirements": [
   {
    "requirement": "CANON-FRS-005",
@@ -85,7 +85,11 @@
     "BP-001",
     "BP-002",
     "BP-008",
-    "BP-014"
+    "BP-014",
+    "OP-001",
+    "OP-002",
+    "OP-003",
+    "OP-008"
    ]
   },
   {
@@ -112,7 +116,8 @@
     "core/result_false_modest_claim",
     "core/verifier_id_removed_false_still_blocks",
     "core/verifier_id_null_false_still_blocks",
-    "core/verifier_id_number_false_still_blocks"
+    "core/verifier_id_number_false_still_blocks",
+    "OP-012"
    ]
   },
   {
@@ -121,7 +126,6 @@
    "cases": [
     "core/not_high_impact_missing_hash_ok",
     "core/no_registry_caps_at_prob",
-    "core/two_keys_one_operator",
     "core/integrity_hash_mismatch_caps",
     "R-003/before"
    ]
@@ -157,6 +161,7 @@
     "core/tampered_theta_bad_signature",
     "core/replayed_from_other_artifact",
     "core/malformed_theta_precision",
+    "core/two_keys_one_operator",
     "core/theta_string_malformed_no_registry",
     "core/theta_bool_malformed_no_registry",
     "core/relay_declared_one_root",
@@ -166,7 +171,11 @@
     "core/coverage_validated_unclaimed",
     "core/verifier_id_removed_no_registry_malformed",
     "R-001/after",
-    "AS-006"
+    "AS-006",
+    "OP-004",
+    "OP-010",
+    "OP-011",
+    "OP-013"
    ]
   },
   {
@@ -200,7 +209,28 @@
     "core/weak_record_drags_source_down_reversed",
     "core/two_keys_one_operator",
     "core/relay_declared_one_root",
-    "BP-006"
+    "BP-006",
+    "OP-004",
+    "OP-005",
+    "OP-006",
+    "OP-007",
+    "OP-009",
+    "OP-010",
+    "OP-011",
+    "OP-013"
+   ]
+  },
+  {
+   "requirement": "CANON-IND-004 (Operator)",
+   "title": "With a registry the verifier identity is the Operator of the key, not verifier_id",
+   "cases": [
+    "OP-001",
+    "OP-002",
+    "OP-003",
+    "OP-006",
+    "OP-007",
+    "OP-008",
+    "OP-009"
    ]
   },
   {
@@ -302,7 +332,11 @@
     "BP-010",
     "BP-011",
     "BP-012",
-    "BP-013"
+    "BP-013",
+    "OP-005",
+    "OP-006",
+    "OP-007",
+    "OP-009"
    ]
   }
  ],

@@ -1,0 +1,683 @@
+{
+ "core/committed_two_strong": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "core/weak_aggregation_three": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "core/single_high_theta": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "core/no_evidence_no_claim": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "core/no_evidence_claims_fact": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "core/no_claim_strong_evidence": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "core/claims_lower_than_achieved": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "core/duplicate_verifier_provenance": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "core/same_verifier_diff_provenance": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "core/same_provenance_diff_verifier": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "core/chain_shared_keys_one_source": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "core/two_sources_with_duplicates": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "core/weak_record_drags_source_down": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "core/weak_record_drags_source_down_reversed": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "core/boundary_h_075_f_025_passes": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "core/boundary_h_exactly_070_fails": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "core/boundary_h_070_f_030_fails": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "core/theta_exactly_07_counts_honest": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "core/missing_timestamp_demotes": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "core/high_impact_missing_hash": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "core/high_impact_ok": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "core/not_high_impact_missing_hash_ok": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "core/two_records_low_theta_claims_prob": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "core/no_registry_caps_at_prob": {
+  "result": "not_evaluable",
+  "reasons": [
+   "no verifier registry loaded: independent signed evidence (CANON-SIG-011) cannot be evaluated"
+  ]
+ },
+ "core/no_registry_missing_timestamp_not_stacked": {
+  "result": "not_evaluable",
+  "reasons": [
+   "no verifier registry loaded: independent signed evidence (CANON-SIG-011) cannot be evaluated"
+  ]
+ },
+ "core/unsigned_record_excluded": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "core/unknown_key_excluded": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "core/revoked_key_excluded": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "core/tampered_theta_bad_signature": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "core/replayed_from_other_artifact": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "core/malformed_theta_precision": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "core/two_keys_one_operator": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "core/one_bad_record_others_converge": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "core/fresh_age_equals_bound_passes": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "core/stale_by_one_second_demotes": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "core/future_timestamp_demotes": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "core/timestamp_wrong_format_demotes": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "core/timestamp_impossible_date_demotes": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "core/leap_day_across_month_passes": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "core/freshness_policy_incomplete_demotes": {
+  "result": "not_evaluable",
+  "reasons": [
+   "the freshness policy in the request is invalid or incomplete"
+  ]
+ },
+ "core/result_false_contradicts": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "core/result_null_is_no_support": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "core/result_one_true_one_null": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "core/result_false_outvoted_still_blocks": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "core/result_false_unsigned_not_counted": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "core/result_false_no_registry": {
+  "result": "not_evaluable",
+  "reasons": [
+   "no verifier registry loaded: independent signed evidence (CANON-SIG-011) cannot be evaluated"
+  ]
+ },
+ "core/result_false_modest_claim": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "core/integrity_hash_mismatch_caps": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "core/excluded_low_theta_does_not_block": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "core/excluded_shared_provenance_does_not_merge": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "core/excluded_stale_record_does_not_demote": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "core/theta_string_malformed": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "core/theta_string_malformed_no_registry": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "core/theta_bool_malformed_no_registry": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "core/relay_declared_one_root": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "core/relay_undeclared_known_limit": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "core/coverage_speculative_unclaimed_no_timestamp": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "core/coverage_speculative_claimed_probabilistic": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "core/coverage_validated_two_demotions": {
+  "result": "not_evaluable",
+  "reasons": [
+   "no verifier registry loaded: independent signed evidence (CANON-SIG-011) cannot be evaluated"
+  ]
+ },
+ "core/coverage_validated_unclaimed": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "core/verifier_id_removed_false_still_blocks": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "core/verifier_id_null_false_still_blocks": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "core/verifier_id_number_false_still_blocks": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "core/verifier_id_removed_true_still_counts": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "core/verifier_id_removed_no_registry_malformed": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "M-001": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "M-002": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "M-003": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "M-004": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "M-005": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "M-006": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "M-007": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "M-008": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "M-009": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "M-010": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "M-011": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "M-012": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "M-013": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "M-014": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "M-015": {
+  "result": "not_evaluable",
+  "reasons": [
+   "no verifier registry loaded: independent signed evidence (CANON-SIG-011) cannot be evaluated",
+   "no verifier registry loaded: mandate events (CANON-MND-013) cannot be checked"
+  ]
+ },
+ "M-016": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "M-017": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "P-001": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "P-002": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "P-003": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "P-004": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "P-005": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "P-006": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "P-007": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "P-008": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "C-001": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "C-002": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "C-003": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "C-004": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "C-005": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "C-006": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "C-007": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "C-008": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "C-009": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "D-001": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "D-002": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "D-003": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "D-004": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "D-005": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "D-006": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "D-007": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "D-008": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "D-009": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "D-010": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "D-011": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "D-012": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "R-001/before": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "R-001/after": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "R-002/before": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "R-002/after": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "R-003/before": {
+  "result": "not_evaluable",
+  "reasons": [
+   "no verifier registry loaded: independent signed evidence (CANON-SIG-011) cannot be evaluated"
+  ]
+ },
+ "R-003/after": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "R-004/before": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "R-004/after": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "AS-001": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "AS-002": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "AS-003": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "AS-004": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "AS-005": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "AS-006": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "AS-007": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "AS-008": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "AS-009": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "AS-010": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "AS-011": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "AS-012": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "AS-013": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "AS-014": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "AS-015": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "AS-016": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "AS-017": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "AS-018": {
+  "result": "not_evaluable",
+  "reasons": [
+   "no verifier registry loaded: the artifact statement (CANON-VAL-002) cannot be checked"
+  ]
+ },
+ "AS-019": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "AS-020": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "BP-001": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "BP-002": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "BP-003": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "BP-004": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "BP-005": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "BP-006": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "BP-007": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "BP-008": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "BP-009": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "BP-010": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "BP-011": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "BP-012": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "BP-013": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "BP-014": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "OP-001": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "OP-002": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "OP-003": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "OP-004": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "OP-005": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "OP-006": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "OP-007": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "OP-008": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "OP-009": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "OP-010": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "OP-011": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "OP-012": {
+  "result": "evaluated",
+  "reasons": []
+ },
+ "OP-013": {
+  "result": "evaluated",
+  "reasons": []
+ }
+}

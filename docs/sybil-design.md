@@ -162,7 +162,8 @@ regulator-facing claim of Sybil resistance.
 2. **Binding:** a new Binding, `CANON-SIG-011` "Evidence must be signed by a
    registered key". IDs 008–010 are left free because other drafts use
    `CANON-CNF-008`, `CANON-SYB-009` and `CANON-PII-010`. `CANON-IND-004`
-   is unchanged (it still groups by `verifier_id`/`provenance`);
+   was unchanged at first (it grouped by `verifier_id`/`provenance`); since
+   issue #36 it groups by `operator` as well when a registry is in use;
    `CANON-SIG-011` adds the stricter check on signed Records grouped by
    `operator`. SIG-011 *caps* the state at Probabilistic Assessment instead
    of stepping it down, so it never double-penalises a Record set that

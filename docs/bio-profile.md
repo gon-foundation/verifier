@@ -25,7 +25,7 @@ All three are optional members of an evidence profile. A member the implementati
 |---|---|---|
 | artifact_statement_required (boolean) | when true, the request must carry an admissible Artifact Statement | `no admissible artifact statement` |
 | accepted_artifact_schemas (non-empty list of distinct non-empty strings) | the statement must be admissible and its schema_id must be in the list; the list narrows the schemas the Trust Root accepts | `artifact schema not accepted by profile` |
-| min_independent_operators (integer, at least 1) | the number of independent sources counted by convergence (CANON-NAL-001, `independent_records`) must be at least this value | `fewer independent sources than profile` |
+| min_independent_operators (integer, at least 1) | the number of independent sources counted by convergence (CANON-NAL-001, `independent_records`; with a registry, by Operator) must be at least this value | `fewer independent sources than profile` |
 
 A malformed value gives `<member> invalid in profile`. Messages appear in the order of the table, after the existing members. A profile that is not met gives REJECTED, as before.
 

@@ -302,7 +302,10 @@ function convergence(reps: Evidence[]): [boolean, number, number] {
   return [h > 0.7 && f < 0.3, h, f];
 }
 
-const independentByVerifier = (ev: Evidence[]): Evidence[] => independentSubset(ev, ev.map((e) => e.verifierId));
+/** The verifier identity of each counted Record, in the order of countedEvidence: with a registry the
+ * Operator of the signing key, never verifier_id, which is not signed; without one verifier_id (issue #36). */
+const countedIdentities = (counted: Evidence[], s: Screening | null): string[] =>
+  s ? s.admissible.map((a) => a.operator) : counted.map((e) => e.verifierId);
 
 /** One representative per independent source (CANON-IND-004). */
 function independentSubset(evidence: Evidence[], identities: string[]): Evidence[] {
@@ -382,12 +385,12 @@ export function artifactAdmissibility(context: Obj, artifactId: string, reg: Reg
 
 // VALIDATED holds on an admissible Artifact Statement and needs no Record; without
 // a statement (admissibility null) it is evaluated as in revision 20.
-function gevpEvaluate(binding: Json, evidence: Evidence[], admissibility: Obj | null): [boolean, Obj] {
+function gevpEvaluate(binding: Json, evidence: Evidence[], identities: string[], admissibility: Obj | null): [boolean, Obj] {
   const required = strOr(at(binding, "verification_condition", "required_verification_state"));
   if (required === "VALIDATED" && admissibility !== null) return [admissibility.admissible === true, { record_count: evidence.length }];
   switch (required) {
     case "COMMITTED": {
-      const ind = independentByVerifier(evidence);
+      const ind = independentSubset(evidence, identities);
       if (ind.length < 2) return [false, { independent_records: ind.length }];
       const [ok, h, f] = convergence(ind);
       return [ok, { h, f, independent_records: ind.length }];
@@ -497,10 +500,11 @@ function freshnessCheck(evidence: Evidence[], context: Obj): ConstraintResult {
   return check(true, "");
 }
 
-function constraintEvaluate(id: string, evidence: Evidence[], context: Obj, tentative: Epistemic | null, s: Screening | null): ConstraintResult {
+function constraintEvaluate(id: string, evidence: Evidence[], identities: string[], context: Obj,
+  tentative: Epistemic | null, s: Screening | null): ConstraintResult {
   switch (id) {
     case "CANON-IND-004":
-      return check(tentative !== FACT || independentByVerifier(evidence).length >= 2, "records not independently produced");
+      return check(tentative !== FACT || independentSubset(evidence, identities).length >= 2, "records not independently produced");
     case "CANON-FRS-005":
       return freshnessCheck(evidence, context);
     case "CANON-PRV-006":
@@ -522,6 +526,7 @@ export function verify(bindings: Json[], artifactId: string, claimed: Epistemic 
   const ctx: Obj = context ?? {};
   const s = reg ? screen(reg, artifactId, evidence) : null;
   const [counted, excluded] = countedEvidence(evidence, s);
+  const identities = countedIdentities(counted, s);
   const admissibility = artifactAdmissibility(ctx, artifactId, reg);
   const normative = bindings.filter((b) => at(b, "status") === "normative");
   const gates = normative.filter((b) => kindOf(b) === "state_gate");
@@ -530,7 +535,7 @@ export function verify(bindings: Json[], artifactId: string, claimed: Epistemic 
   const metrics: Obj = {};
   const classifications = new Map<string, Epistemic>();
   for (const b of gates) {
-    const [ok, m] = gevpEvaluate(b, counted, admissibility);
+    const [ok, m] = gevpEvaluate(b, counted, identities, admissibility);
     metrics[rid(b)] = m;
     const st = classify(b, ok);
     if (st !== null) classifications.set(rid(b), st);
@@ -548,7 +553,7 @@ export function verify(bindings: Json[], artifactId: string, claimed: Epistemic 
   const results: [string, ConstraintResult][] = [];
   for (const c of constraints) {
     const id = rid(c);
-    const r = constraintEvaluate(id, counted, ctx, tentative, s);
+    const r = constraintEvaluate(id, counted, identities, ctx, tentative, s);
     metrics[id] = { ...r.metrics, constraint_ok: r.ok };
     results.push([id, r]);
   }
