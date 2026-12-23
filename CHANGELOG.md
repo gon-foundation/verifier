@@ -2,6 +2,10 @@
 
 The current numbers (release, vectors, draft, keys) are in [STATUS.md](STATUS.md).
 
+## Unreleased
+
+- **Text of draft-gravit-gevp-22 (`ietf/draft-gravit-gevp-22.xml`).** Describes v0.10.0 and changes no decision. New in the text: a Verified Fact needs counted Records with one `integrity_hash` (applied since v0.7.0, issue #39); where false and null Records and a missing registry are stated (issue #33); `verifier_id` is not used for grouping with a registry (issue #36); three further evidence profile members; the corrected order of the reason texts. Three open questions are stated, not decided. `conformance/spec-coverage.md` has a row 40 for the new requirement.
+
 ## v0.10.0 (23 Dec 2026)
 
 Implements draft-gravit-gevp-21. **Upgrading from v0.9.1:**

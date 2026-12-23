@@ -14,7 +14,7 @@ checks the specification itself, requirement by requirement.
 
 | Class | Meaning | Rows |
 |---|---|---|
-| A | Implemented in all four, tested by gevp-conformance vectors | 22 |
+| A | Implemented in all four, tested by gevp-conformance vectors | 23 |
 | B | Implemented in all four, tested outside the suite (own tests, differential runs, code inspection) | 6 |
 | C | Implemented only in part: not in every implementation, or not in every case the text names | 3 |
 | D | Not implemented, or the text describes something the implementations do not model | 0 |
@@ -64,6 +64,7 @@ checks the specification itself, requirement by requirement.
 | 37 | 1436 | Criteria MUST be documented in a VEDS Conformance Statement | E | Published: `conformance/veds-conformance-statement.md`, items (a) to (e) of VEDS Section 5.2, with the 12 year retention of the hosted deployment |
 | 38 | 1445 | RAW or VALIDATED Artifacts MUST NOT be treated as COMMITTED | A | CANON-NAL-001 |
 | 39 | 1448 | Only Convergence over independent Records reaches COMMITTED | A | CANON-NAL-001, IND-004 |
+| 40 | GEVP-22, "Independence and Convergence" | With a registry, no Verified Fact if counted Records carry different integrity_hash values | A | New in the text of draft-gravit-gevp-22, applied since v0.7.0 (issue #39); CANON-SIG-011, `core/integrity_hash_mismatch_caps` |
 
 ## Further observations
 

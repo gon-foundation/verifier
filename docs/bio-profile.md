@@ -1,6 +1,6 @@
 # Design note: evidence profiles for biological hypotheses (draft 0.1)
 
-Status: design proposal with an experimental implementation, 22 December 2026. Not part of GEVP. Tested by conformance suite 0.4 (vectors BP-001 to BP-014) in Python, Rust, Go and TypeScript. Builds on [evidence-profiles.md](evidence-profiles.md) and the Artifact Statement of draft-gravit-gevp-21.
+Status: design proposal with an experimental implementation, 22 December 2026. Its three profile members are in the experimental appendix "Evidence Profiles" from draft-gravit-gevp-22; the example profiles are not part of GEVP. Tested by conformance suite 0.4 (vectors BP-001 to BP-014) in Python, Rust, Go and TypeScript. Builds on [evidence-profiles.md](evidence-profiles.md) and the Artifact Statement of draft-gravit-gevp-21.
 
 ## Question
 
