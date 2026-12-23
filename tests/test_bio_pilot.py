@@ -1,5 +1,5 @@
-"""The RP:CB pilot is reproducible, and its second edition (issue #33) differs
-from the first only in decision_id."""
+"""The RP:CB pilot is reproducible; what differs between its editions is fixed here."""
+import collections
 import json
 import subprocess
 import sys
@@ -7,7 +7,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 FIRST = ROOT / "reports" / "bio-pilot-rpcb-2026-12-22"
-CURRENT = ROOT / "reports" / "bio-pilot-rpcb-2026-12-23"
+SECOND = ROOT / "reports" / "bio-pilot-rpcb-2026-12-23"  # issue #33
+CURRENT = ROOT / "reports" / "bio-pilot-rpcb-2026-12-23-ed3"  # GEVP-23
 
 
 def lines(folder):
@@ -24,10 +25,24 @@ def test_pilot_reproduces(tmp_path):
 
 
 def test_second_edition_changes_only_decision_ids():
-    first, current = lines(FIRST), lines(CURRENT)
-    assert len(first) == len(current) == 136
+    first, second = lines(FIRST), lines(SECOND)
+    assert len(first) == len(second) == 136
     changed = 0
-    for a, b in zip(first, current):
+    for a, b in zip(first, second):
         assert {k: v for k, v in a.items() if k != "decision_id"} == {k: v for k, v in b.items() if k != "decision_id"}
         changed += a["decision_id"] != b["decision_id"]
     assert changed == 93
+
+
+def test_third_edition_rejects_what_two_sources_do_not_support():
+    second, third = lines(SECOND), lines(CURRENT)
+    assert len(third) == 136
+    moves = collections.Counter()
+    for a, b in zip(second, third):
+        assert (a["effect"], a["outcome"]) == (b["effect"], b["outcome"])
+        moves[(a["status"], b["status"])] += 1
+        if a["status"] == b["status"]:
+            assert a == b
+        else:
+            assert b["profile_unmet"] == ["fewer independent sources than profile"]
+    assert moves == {("SUCCESS", "SUCCESS"): 36, ("DEGRADED", "REJECTED"): 96, ("DEGRADED", "DEGRADED"): 4}

@@ -21,9 +21,10 @@ An evidence profile is a named, versioned and hashed set of requirements for one
 | profile_id, version | name and version, e.g. gevp-profile/payment/1 | new |
 | claimed_state | the state the action requires, e.g. Verified Fact | request |
 | freshness_max_age_seconds | maximum age of counted Records | Freshness |
-| min_independent_operators | independent sources whose Records must converge (implemented, suite 0.4: counted as `independent_records` of CANON-NAL-001; since suite 0.5 by Operator, never by the unsigned `verifier_id`) | Independence and Convergence |
+| min_independent_operators | independent sources whose Records must converge (implemented, suite 0.4: counted as `independent_records` of CANON-NAL-001; since suite 0.5 by Operator, never by the unsigned `verifier_id`; since suite 0.7 only sources whose Records have result `true`) | Independence and Convergence |
 | high_impact | marks the decision as high impact (provenance rule CANON-PRV-006) | context |
 | registry_required | an accepted Verifier Registry is mandatory | Verifier Registry |
+| records_cover_artifact | every counted Record carries the content hash of the admissible Artifact Statement as its integrity_hash (implemented, suite 0.7) | Artifact Statement (GEVP-21) |
 | hybrid_required | hybrid post-quantum signatures required | Hybrid Signature Profile |
 | mandate_required, mandate_liveness_max_age_seconds | a mandate reference and its liveness | suspension events note |
 | receipt_required | a Decision Receipt with log inclusion is required | Decision Receipts |

@@ -1,6 +1,6 @@
 {
  "suite": "gevp-conformance",
- "version": "0.6",
+ "version": "0.7",
  "requirements": [
   {
    "requirement": "CANON-FRS-005",
@@ -90,7 +90,10 @@
     "OP-001",
     "OP-002",
     "OP-003",
-    "OP-008"
+    "OP-008",
+    "SP-009",
+    "SP-011",
+    "SP-016"
    ]
   },
   {
@@ -118,7 +121,13 @@
     "core/verifier_id_removed_false_still_blocks",
     "core/verifier_id_null_false_still_blocks",
     "core/verifier_id_number_false_still_blocks",
-    "OP-012"
+    "OP-012",
+    "RS-001",
+    "RS-012",
+    "SP-002",
+    "SP-003",
+    "SP-004",
+    "SP-006"
    ]
   },
   {
@@ -189,7 +198,14 @@
     "RS-010",
     "RS-011",
     "RS-012",
-    "RS-013"
+    "RS-013",
+    "SP-001",
+    "SP-002",
+    "SP-004",
+    "SP-005",
+    "SP-006",
+    "SP-007",
+    "SP-010"
    ]
   },
   {
@@ -231,7 +247,8 @@
     "OP-009",
     "OP-010",
     "OP-011",
-    "OP-013"
+    "OP-013",
+    "SP-010"
    ]
   },
   {
@@ -245,6 +262,18 @@
     "OP-007",
     "OP-008",
     "OP-009"
+   ]
+  },
+  {
+   "requirement": "CANON-RES-012 (contradicted)",
+   "title": "If every verdict in the counted Records is false, a claimed state is never SUCCESS (GEVP-23)",
+   "cases": [
+    "RS-001",
+    "RS-012",
+    "SP-002",
+    "SP-003",
+    "SP-004",
+    "SP-006"
    ]
   },
   {
@@ -350,7 +379,13 @@
     "OP-005",
     "OP-006",
     "OP-007",
-    "OP-009"
+    "OP-009",
+    "SP-008",
+    "SP-012",
+    "SP-013",
+    "SP-014",
+    "SP-015",
+    "SP-017"
    ]
   }
  ],

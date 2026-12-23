@@ -100,6 +100,18 @@ def liveness_off():
     return patched(mandate, "mandate_state", state)
 
 
+def contradiction_off():
+    orig = kernel.ConstraintEvaluator.__dict__["_signed_result"].__func__
+
+    def signed_result(state, *a):
+        r = orig(state, *a)
+        if r.get("contradicted"):
+            r["contradicted"] = False
+            r["ok"] = r["ok"] or state != EpistemicState.VERIFIED_FACT
+        return r
+    return patched(kernel.ConstraintEvaluator, "_signed_result", staticmethod(signed_result))
+
+
 class _Everything:
     def __contains__(self, _):
         return True
@@ -137,6 +149,8 @@ RULES += [
     ("CANON-IND-004 (Operator)", "With a registry the verifier identity is the Operator of the key, not verifier_id",
      patched(kernel, "counted_identities", lambda counted, screening: [
          e.verifier_id if isinstance(e.verifier_id, str) else "" for e in counted])),
+    ("CANON-RES-012 (contradicted)", "If every verdict in the counted Records is false, a claimed state is never "
+     "SUCCESS (GEVP-23)", contradiction_off()),
     ("CANON-MND-013", "A mandate that is not active refuses the action", mandate_off()),
     ("CANON-MND-013 (a)", "Mandate events count only with a valid signature of a key of the issuer",
      patched(mandate, "_verify", lambda *a: True)),
@@ -177,7 +191,7 @@ def render(cases, rows, uncovered):
           "An implementation that leaves the rule out therefore fails at least the listed cases.",
           f"The suite has {len(cases)} cases (65 core, 46 mandate, 4 revision vectors with two decisions each, "
           "20 Artifact Statement vectors, 14 evidence profile vectors, 13 independence vectors, "
-          "14 signed-result vectors).", "",
+          "14 signed-result vectors, 17 support vectors).", "",
           "| Requirement | Rule | Cases that detect its absence |", "|---|---|---|"]
     for r in rows:
         n = len(r["cases"])

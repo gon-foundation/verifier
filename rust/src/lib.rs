@@ -558,6 +558,8 @@ struct ConstraintResult {
     informative: bool,
     /// Cap the state here instead of stepping one rung down (CANON-SIG-011).
     cap: Option<Epistemic>,
+    /// Every verdict in the counted records is false (CANON-RES-012, GEVP-23).
+    contradicted: bool,
     metrics: Map<String, Value>,
 }
 
@@ -568,6 +570,7 @@ impl ConstraintResult {
             reason: if ok { String::new() } else { reason.into() },
             informative: false,
             cap: None,
+            contradicted: false,
             metrics: Map::new(),
         }
     }
@@ -647,8 +650,15 @@ fn signed_result(tentative: Option<Epistemic>, evidence: &[Evidence], screening:
     metrics.insert("supporting_sources".into(), json!(sources));
     metrics.insert("contradicting_records".into(), json!(contradicting));
     metrics.insert("no_verdict_records".into(), json!(no_verdict));
+    let contradicted = !contradicting.is_empty() && supporting.is_empty();
     if !is_fact {
-        return ConstraintResult { metrics, ..ConstraintResult::check(true, "") };
+        let reason = format!("{} record(s) report result=false and none reports result=true: the claim is contradicted", contradicting.len());
+        return ConstraintResult {
+            cap: Some(Epistemic::Probabilistic),
+            contradicted,
+            metrics,
+            ..ConstraintResult::check(!contradicted, &reason)
+        };
     }
     let reason = if !contradicting.is_empty() {
         format!("{} record(s) report result=false: the claim is contradicted", contradicting.len())
@@ -659,6 +669,7 @@ fn signed_result(tentative: Option<Epistemic>, evidence: &[Evidence], screening:
     };
     ConstraintResult {
         cap: Some(Epistemic::Probabilistic),
+        contradicted,
         metrics,
         ..ConstraintResult::check(reason.is_empty(), &reason)
     }
@@ -845,6 +856,8 @@ pub fn verify(
                     demoted = true;
                     reasons.push(format!("{}: {}", id, r.reason));
                     achieved = Some(cap);
+                } else if r.contradicted {
+                    reasons.push(format!("{}: {}", id, r.reason));
                 }
                 continue;
             }
@@ -868,6 +881,8 @@ pub fn verify(
         }
         (Some(_), Some(_)) => "SUCCESS",
     };
+    let contradicted = constraint_results.iter().any(|(_, r)| r.contradicted);
+    let status = if status == "SUCCESS" && claimed.is_some() && contradicted { "DEGRADED" } else { status };
 
     let all: Vec<&Value> = gates.iter().chain(constraints.iter()).copied().collect();
 
@@ -938,7 +953,11 @@ pub fn verify(
             mandate::reject(&mut record, &format!("CANON-VAL-002: artifact statement not admissible ({})", why));
         }
     }
-    mandate::apply_mandate_and_profile(&mut record, context, claimed.map(|c| c.name()), registry);
+    let (support, support_ids): (Vec<&Evidence>, Vec<&str>) =
+        counted.iter().zip(identities.iter().copied()).filter(|(e, _)| e.result == Value::Bool(true)).unzip();
+    let sources = independent_subset(&support, &support_ids).len();
+    let hashes: Vec<&str> = counted.iter().map(|e| e.integrity_hash.as_str()).collect();
+    mandate::apply_mandate_and_profile(&mut record, context, claimed.map(|c| c.name()), registry, sources, &hashes);
     apply_supersedes(&mut record, context);
     let id = decision_id(&record);
     record["decision_id"] = json!(id);

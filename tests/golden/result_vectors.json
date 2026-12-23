@@ -50,7 +50,7 @@
       "constraint_ok": true
      },
      "CANON-RES-012": {
-      "constraint_ok": true,
+      "constraint_ok": false,
       "contradicting_records": [
        "r1"
       ],
@@ -67,13 +67,13 @@
       "record_count": 1
      }
     },
-    "decision_id": "1d2a4e88548ad051",
+    "decision_id": "3650240a5c87d614",
     "evidence_ids": [
      "r1"
     ],
     "excluded_evidence": [],
     "final_epistemic_state": "Probabilistic Assessment",
-    "reason": "All applicable Bindings satisfied",
+    "reason": "CANON-RES-012: 1 record(s) report result=false and none reports result=true: the claim is contradicted",
     "registry_digest": "65579301a6f35f5ca8d20c0b5a538934d3c48860e545a3355f571748fbb5d40c",
     "requirement_ids": [
      "CANON-NAL-001",
@@ -160,7 +160,7 @@
       "policy_obligation": "A Verified Fact must converge on Records that are signed by keys listed in the verifier registry, not revoked, and whose..."
      }
     ],
-    "status": "SUCCESS",
+    "status": "DEGRADED",
     "trust_root_digest": "38bf337eadc5e565c32f26da16ce368fb1f88ada4758cd90ea529d53d14a3c3c"
    },
    "id": "RS-001",
@@ -1805,7 +1805,7 @@
       "constraint_ok": true
      },
      "CANON-RES-012": {
-      "constraint_ok": true,
+      "constraint_ok": false,
       "contradicting_records": [
        "r1"
       ],
@@ -1822,13 +1822,13 @@
       "record_count": 1
      }
     },
-    "decision_id": "5da8fe64a57fb963",
+    "decision_id": "f7598094ede0cf99",
     "evidence_ids": [
      "r1"
     ],
     "excluded_evidence": [],
     "final_epistemic_state": "Probabilistic Assessment",
-    "reason": "All applicable Bindings satisfied",
+    "reason": "CANON-RES-012: 1 record(s) report result=false and none reports result=true: the claim is contradicted",
     "registry_digest": "65579301a6f35f5ca8d20c0b5a538934d3c48860e545a3355f571748fbb5d40c",
     "requirement_ids": [
      "CANON-NAL-001",
@@ -2219,7 +2219,7 @@
       "constraint_ok": true
      },
      "CANON-RES-012": {
-      "constraint_ok": true,
+      "constraint_ok": false,
       "contradicting_records": [
        "r1"
       ],
@@ -2236,13 +2236,13 @@
       "record_count": 1
      }
     },
-    "decision_id": "eb5ec08135c5f0b7",
+    "decision_id": "c353a8823c848777",
     "evidence_ids": [
      "r1"
     ],
     "excluded_evidence": [],
     "final_epistemic_state": "Speculative Claim",
-    "reason": "CANON-FRS-005: evidence missing Freshness Bound timestamp; claimed 'Probabilistic Assessment' not justified by evidence; capped at 'Speculative Claim'",
+    "reason": "CANON-FRS-005: evidence missing Freshness Bound timestamp; CANON-RES-012: 1 record(s) report result=false and none reports result=true: the claim is contradicted; claimed 'Probabilistic Assessment' not justified by evidence; capped at 'Speculative Claim'",
     "registry_digest": "65579301a6f35f5ca8d20c0b5a538934d3c48860e545a3355f571748fbb5d40c",
     "requirement_ids": [
      "CANON-NAL-001",
@@ -2547,7 +2547,7 @@
       "constraint_ok": true
      },
      "CANON-RES-012": {
-      "constraint_ok": true,
+      "constraint_ok": false,
       "contradicting_records": [
        "r1"
       ],
@@ -2565,13 +2565,13 @@
       "record_count": 1
      }
     },
-    "decision_id": "0495d98326df9530",
+    "decision_id": "d5b91842eee066bd",
     "evidence_ids": [
      "r1"
     ],
     "excluded_evidence": [],
     "final_epistemic_state": "Probabilistic Assessment",
-    "reason": "All applicable Bindings satisfied",
+    "reason": "CANON-RES-012: 1 record(s) report result=false and none reports result=true: the claim is contradicted",
     "registry_digest": null,
     "requirement_ids": [
      "CANON-NAL-001",
@@ -2658,7 +2658,7 @@
       "policy_obligation": "A Verified Fact must converge on Records that are signed by keys listed in the verifier registry, not revoked, and whose..."
      }
     ],
-    "status": "SUCCESS",
+    "status": "DEGRADED",
     "trust_root_digest": null
    },
    "id": "RS-012",

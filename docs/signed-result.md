@@ -62,5 +62,7 @@ unchanged; their `decision_id`s change because every decision now lists CANON-RE
 - `result` is the producer's own verdict. The kernel does not re-run the producer's check.
 - A producer that signs `true` for a claim it never checked is not detected here; that is the
   independence question of `docs/decision-explanation.md` and `docs/sybil-design.md`.
-- The rule only guards *Verified Fact*. Below that the state already says "not established"; the lists
-  show which records contradict the claim, but a claimed *Probabilistic Assessment* still gets SUCCESS.
+- The rule guards *Verified Fact*. Below that the state already says "not established", and the lists
+  show which records contradict the claim. Since draft-gravit-gevp-23 a claimed state is reported as
+  DEGRADED, never SUCCESS, if at least one counted record says `false` and none says `true`; the state
+  itself does not change. With at least one `true` record, or with `null` records only, nothing changes.
