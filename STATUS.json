@@ -6,7 +6,7 @@
   "conformance_suite": "0.7",
   "conformance_cases": 197,
   "convergence": "h > 0.7 and f < 0.3, at least two independent representatives",
-  "gevp_draft": "draft-gravit-gevp-22",
+  "gevp_draft": "draft-gravit-gevp-23",
   "gevp_posted": "2026-12-23",
   "policy_draft": "draft-gravit-verifiable-epistemic-decision-00",
   "root_keys": "test keys only; the production root key ceremony has not been held",
