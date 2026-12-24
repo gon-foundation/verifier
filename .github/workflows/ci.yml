@@ -52,13 +52,13 @@ jobs:
         working-directory: rust
         env:
           RUSTFLAGS: -D warnings
-        run: cargo test
+        run: cargo test --locked
 
       - name: Hybrid signature profile (ML-DSA-65, SLH-DSA), same vectors as Python
         working-directory: rust
         env:
           RUSTFLAGS: -D warnings
-        run: cargo test --features pq
+        run: cargo test --locked --features pq
 
   go:
     runs-on: ubuntu-latest
