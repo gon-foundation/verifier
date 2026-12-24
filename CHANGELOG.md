@@ -2,6 +2,10 @@
 
 The current numbers (release, vectors, draft, keys) are in [STATUS.md](STATUS.md).
 
+## Unreleased
+
+- **`tools/difftest_compare.py` checks the planned seeds (issue #100).** A seed that appears twice now gives NOT REPRODUCED. With `--seeds FIRST LAST` or `--planned FILE`, a missing or unplanned seed does too, and each is named. Without them the result line says `RESULT: REPRODUCED (listed seeds only; completeness not checked)`; a failure names its reason (differing, repeated, missing, unplanned). Before, a partial output, even a single matching line, printed REPRODUCED. Reported by Toshikatsu Oga with his A-005 receipt.
+
 ## v0.11.0 (23 Dec 2026)
 
 Implements draft-gravit-gevp-23. **Upgrading from v0.10.0:**
