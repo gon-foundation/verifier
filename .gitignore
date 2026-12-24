@@ -8,10 +8,9 @@ dist/
 venv/
 .pytest_cache/
 
-# Rust (library crate: lockfile not committed)
+# Rust (Cargo.lock is committed, so every build and outside run uses the same dependency versions)
 rust/target/
 target/
-rust/Cargo.lock
 
 # OS / editors
 .DS_Store

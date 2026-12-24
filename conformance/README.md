@@ -1,8 +1,8 @@
 # gevp-conformance
 
 A test suite for implementations of the decision rules of
-draft-gravit-gevp-21 ([`ietf/draft-gravit-gevp-21.xml`](../ietf/draft-gravit-gevp-21.xml); suites 0.1
-and 0.2 follow [draft-gravit-gevp-20](https://datatracker.ietf.org/doc/draft-gravit-gevp/20/)).
+draft-gravit-gevp-23 ([`ietf/draft-gravit-gevp-23.xml`](../ietf/draft-gravit-gevp-23.xml)), which suite 0.7
+follows; suites 0.1 and 0.2 follow [draft-gravit-gevp-20](https://datatracker.ietf.org/doc/draft-gravit-gevp/20/)).
 Any implementation, in any language, can run it. The result is one line, for example:
 
 ```
