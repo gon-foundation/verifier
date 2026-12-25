@@ -44,6 +44,7 @@ Suspensions without reason "compromise" are resumed as today. Revocation stays t
 1. Sign mandate-suspended with reason "compromise" (with any key still under its control, or through the Trust Root holders if none is).
 2. Generate a new key and have the Trust Root holders add it to the registry with valid_from after the suspension, and revoke the old key.
 3. Sign mandate-resumed with the new key and the same suspension_id.
+4. Do the same for every earlier suspension that the old key had lifted and that should stay lifted. Once the old key is revoked its resumptions no longer count, while the suspensions do (docs/compromise-edge-cases.md), so these suspensions are open again and the mandate stays suspended until a key that is still listed and not revoked resumes them. Only repeat resumptions the issuer knows to be genuine.
 
 Step 2 is what the attacker cannot do: it needs the Trust Root threshold, not the Operator's key.
 

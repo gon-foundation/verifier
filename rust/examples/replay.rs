@@ -2,7 +2,7 @@
 //! tests/golden/vectors.json, `expected` optional) through the Rust kernel and
 //! prints one JSON line per vector: {"i": index, "got": DecisionRecord} or
 //! {"i": index, "panic": message}. The Python side compares.
-use gravit_verifier_rs::{evaluation_result, verify, Epistemic, Evidence, Registry, TrustRoot};
+use gravit_verifier_rs::{evaluation_result, registry_in_force, verify, Epistemic, Evidence, Registry, TrustRoot};
 use serde_json::{json, Value};
 use std::{env, fs, panic, path::PathBuf};
 
@@ -28,7 +28,7 @@ fn main() {
             let evidence: Vec<Evidence> = v["evidence"].as_array().unwrap().iter().map(Evidence::from_value).collect();
             let reg = if v["use_registry"].as_bool().unwrap() { Some(&registry) } else { None };
             let got = verify(&bindings, name, claimed, &evidence, &v["context"], reg);
-            (got, evaluation_result(claimed, &v["context"], reg.is_some()))
+            (got, evaluation_result(claimed, &v["context"], registry_in_force(reg, &v["context"]).is_some()))
         });
         let line = match r {
             Ok((got, ev)) => json!({"i": i, "got": got, "evaluation": ev}),

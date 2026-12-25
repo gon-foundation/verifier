@@ -231,7 +231,14 @@ type Registry struct {
 	withdrawn map[string]bool
 	// acceptedSchemas: schema identifiers an Artifact Statement may name (GEVP-21).
 	acceptedSchemas map[string]bool
+	// Serial is registry_serial, 0 if absent; Expires is registry_expires in
+	// seconds since 1970, nil if absent (docs/registry-rollback.md).
+	Serial  uint64
+	Expires *int64
 }
+
+// maxRegistrySerial: the integers every JSON implementation reads exactly.
+const maxRegistrySerial = 1<<53 - 1
 
 // TrustRoot holds pinned root public keys and the signing threshold.
 type TrustRoot struct {
@@ -432,8 +439,107 @@ func RegistryFromBytes(data []byte, signatures string, root *TrustRoot) (*Regist
 			schemas[s] = true
 		}
 	}
+	var serial uint64
+	if v, present := obj(doc)["registry_serial"]; present {
+		n, ok := exactUint(v)
+		if !ok || n < 1 || n > maxRegistrySerial {
+			return nil, fmt.Errorf("registry_serial must be an integer from 1 to 2^53-1")
+		}
+		serial = n
+	}
+	var expires *int64
+	if v, present := obj(doc)["registry_expires"]; present {
+		s, _ := v.(string)
+		t, ok := ParseUTCTimestamp(s)
+		if !ok {
+			return nil, fmt.Errorf("registry_expires must be a timestamp YYYY-MM-DDTHH:MM:SSZ")
+		}
+		expires = &t
+	}
 	return &Registry{keys: keys, Digest: sha256Hex(data), TrustRootDigest: root.Digest, Signers: signers, withdrawn: withdrawn,
-		acceptedSchemas: schemas}, nil
+		acceptedSchemas: schemas, Serial: serial, Expires: expires}, nil
+}
+
+// RegistryInForce mirrors registry_in_force in registry.py: nil if the registry
+// has expired at the evaluation_time of the context, or if that time is missing
+// or invalid.
+func RegistryInForce(reg *Registry, context map[string]any) *Registry {
+	if reg == nil || reg.Expires == nil {
+		return reg
+	}
+	s, _ := context["evaluation_time"].(string)
+	if now, ok := ParseUTCTimestamp(s); ok && now <= *reg.Expires {
+		return reg
+	}
+	return nil
+}
+
+// AcceptedRegistry is what a caller stores for the newest registry it accepted.
+type AcceptedRegistry struct {
+	Serial uint64
+	Digest string
+}
+
+// CheckRegistryUpdate mirrors check_registry_update in registry.py: "" if offered
+// may be used for new decisions, otherwise the reason. minimumSerial 0 means none
+// is configured; accepted and previous may be nil. The caller stores the new
+// serial durably, in one atomic step with this check, before the first decision
+// (docs/registry-rollback.md).
+func CheckRegistryUpdate(offered *Registry, accepted *AcceptedRegistry, minimumSerial uint64, previous *Registry) string {
+	if accepted == nil && previous != nil && previous.Serial != 0 {
+		// Without a stored serial, the serial of previous counts as the accepted one.
+		accepted = &AcceptedRegistry{previous.Serial, previous.Digest}
+	}
+	if offered.Serial == 0 {
+		if accepted != nil || minimumSerial != 0 {
+			return "registry has no serial"
+		}
+	} else {
+		if offered.Serial < minimumSerial {
+			return "registry serial is lower than the configured minimum"
+		}
+		if accepted != nil {
+			if offered.Serial < accepted.Serial {
+				return "registry serial is lower than the accepted serial"
+			}
+			if offered.Serial == accepted.Serial && offered.Digest != accepted.Digest {
+				return "another registry has the accepted serial"
+			}
+		}
+	}
+	if previous == nil {
+		return ""
+	}
+	return successorError(previous, offered)
+}
+
+// successorError: what a later registry must keep, in this order over all keys.
+func successorError(previous, offered *Registry) string {
+	operator, revoked, validFrom := false, false, false
+	for kid, old := range previous.keys {
+		k, ok := offered.keys[kid]
+		if !ok {
+			return "a key of the previous registry is missing"
+		}
+		operator = operator || k.operator != old.operator
+		revoked = revoked || (old.revoked && !k.revoked)
+		same := (k.validFrom == nil) == (old.validFrom == nil) && (k.validFrom == nil || *k.validFrom == *old.validFrom)
+		validFrom = validFrom || !same
+	}
+	switch {
+	case operator:
+		return "the operator of a key changed"
+	case revoked:
+		return "a revoked key is no longer revoked"
+	case validFrom:
+		return "the valid_from of a key changed"
+	}
+	for d := range previous.withdrawn {
+		if !offered.withdrawn[d] {
+			return "a withdrawn mandate event is no longer listed"
+		}
+	}
+	return ""
 }
 
 // SigningMessage returns the exact bytes a verifier signs, or false if the Record is malformed.
@@ -918,6 +1024,7 @@ func Verify(bindings []any, artifactID string, claimed *Epistemic, evidence []Ev
 	if context == nil {
 		context = map[string]any{}
 	}
+	reg = RegistryInForce(reg, context)
 	var s *screening
 	if reg != nil {
 		s = screen(reg, artifactID, evidence)

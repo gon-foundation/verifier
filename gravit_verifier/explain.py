@@ -26,7 +26,7 @@ import json
 from typing import Any, Dict, List, Optional
 
 from .kernel import DecisionRecord, VerificationRequest, VerifierKernel, evaluation_result
-from .registry import screen_evidence
+from .registry import registry_in_force, screen_evidence
 
 EXPLANATION_VERSION = "1"
 
@@ -44,7 +44,7 @@ LIMITS = (
 
 
 def explain(request: VerificationRequest, decision: DecisionRecord, kernel: VerifierKernel) -> Dict[str, Any]:
-    reg = kernel.verifier_registry
+    reg = registry_in_force(kernel.verifier_registry, request.context)
     evaluation = evaluation_result(request.claimed_state, request.context, reg is not None)
 
     rules = []

@@ -69,6 +69,11 @@ for `trust_root.json` and `ROOT_KEYS.md` (step 4).
 3. Signatures are collected into `registry/verifiers.json.sig` (one line per
    holder: key id + signature). When three are present, the registry is
    released.
+   Before signing, each holder also checks that `registry_serial` is higher
+   than in the last registry they signed, that `registry_expires` is set, and
+   that `check_registry_update` reports nothing against the previous registry
+   (`registry-rollback.md`). A registry with neither member should not be
+   signed with production keys: its signatures stay valid without limit.
 4. Target time for a routine change: a few days. Emergency revocations:
    same process, holders contacted directly, target within 24 hours.
 

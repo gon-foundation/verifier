@@ -118,6 +118,10 @@ export interface Registry {
   withdrawnMandateEvents?: Set<string>;
   /** GEVP-21: schema identifiers an Artifact Statement may name (CANON-VAL-002). */
   acceptedSchemas?: Set<string>;
+  /** registry_serial (docs/registry-rollback.md); absent or null if the registry has none. */
+  serial?: number | null;
+  /** registry_expires in seconds since 1970; absent or null if the registry has none. */
+  expires?: number | null;
 }
 
 export interface TrustRoot { keys: Map<string, Buffer>; threshold: number; digest: string }
@@ -237,7 +241,62 @@ export function registryFromBytes(data: Uint8Array, signatures: string, root: Tr
     }
     for (const x of a) acceptedSchemas.add(x as string);
   }
-  return { keys, digest: sha256Hex(data), trustRootDigest: root.digest, signers, withdrawnMandateEvents, acceptedSchemas };
+  let serial: number | null = null;
+  if ("registry_serial" in doc) {
+    const n = exactUint(doc.registry_serial);
+    if (n === null || n < 1n || n > BigInt(Number.MAX_SAFE_INTEGER)) throw new Error("registry_serial must be an integer from 1 to 2^53-1");
+    serial = Number(n);
+  }
+  let expires: number | null = null;
+  if ("registry_expires" in doc) {
+    expires = typeof doc.registry_expires === "string" ? parseUtcTimestamp(doc.registry_expires) : null;
+    if (expires === null) throw new Error("registry_expires must be a timestamp YYYY-MM-DDTHH:MM:SSZ");
+  }
+  return { keys, digest: sha256Hex(data), trustRootDigest: root.digest, signers, withdrawnMandateEvents, acceptedSchemas, serial, expires };
+}
+
+/** Mirrors registry_in_force in registry.py: null if the registry has expired at the evaluation_time
+ * of the context, or if that time is missing or invalid. */
+export function registryInForce(reg: Registry | null, context: Json | null): Registry | null {
+  const end = reg?.expires ?? null;
+  if (reg === null || end === null) return reg;
+  const t = isObj(context) ? context.evaluation_time : null;
+  const now = typeof t === "string" ? parseUtcTimestamp(t) : null;
+  return now !== null && now <= end ? reg : null;
+}
+
+/** Mirrors check_registry_update in registry.py: null if `offered` may be used for new decisions,
+ * otherwise the reason. `accepted` is what the caller stored for the newest registry it accepted.
+ * The caller stores the new serial durably, in one atomic step with this check, before the first
+ * decision (docs/registry-rollback.md). */
+export function checkRegistryUpdate(offered: Registry, accepted: { serial: number; digest: string } | null = null,
+  minimumSerial: number | null = null, previous: Registry | null = null): string | null {
+  const last = previous?.serial ?? null;
+  // Without a stored serial, the serial of `previous` counts as the accepted one.
+  if (accepted === null && last !== null) accepted = { serial: last, digest: previous!.digest };
+  const n = offered.serial ?? null;
+  if (n === null) {
+    if (accepted !== null || minimumSerial !== null) return "registry has no serial";
+  } else {
+    if (minimumSerial !== null && n < minimumSerial) return "registry serial is lower than the configured minimum";
+    if (accepted !== null) {
+      if (n < accepted.serial) return "registry serial is lower than the accepted serial";
+      if (n === accepted.serial && offered.digest !== accepted.digest) return "another registry has the accepted serial";
+    }
+  }
+  return previous === null ? null : successorError(previous, offered);
+}
+
+/** What a later registry must keep; the checks run in this order over all keys. */
+function successorError(previous: Registry, offered: Registry): string | null {
+  const pairs = [...previous.keys].map(([kid, old]) => ({ old, now: offered.keys.get(kid) }));
+  if (pairs.some((p) => p.now === undefined)) return "a key of the previous registry is missing";
+  if (pairs.some((p) => p.now!.operator !== p.old.operator)) return "the operator of a key changed";
+  if (pairs.some((p) => p.old.revoked && !p.now!.revoked)) return "a revoked key is no longer revoked";
+  if (pairs.some((p) => p.now!.validFrom !== p.old.validFrom)) return "the valid_from of a key changed";
+  const listed = offered.withdrawnMandateEvents ?? new Set<string>();
+  if ([...(previous.withdrawnMandateEvents ?? [])].some((d) => !listed.has(d))) return "a withdrawn mandate event is no longer listed";
+  return null;
 }
 
 /** Python's "%.6f" (and Rust's {:.6}) for a finite double, exact for large values too. */
@@ -532,6 +591,7 @@ function constraintEvaluate(id: string, evidence: Evidence[], identities: string
 export function verify(bindings: Json[], artifactId: string, claimed: Epistemic | null, evidence: Evidence[],
   context: Obj | null, reg: Registry | null): Obj {
   const ctx: Obj = context ?? {};
+  reg = registryInForce(reg, ctx);
   const s = reg ? screen(reg, artifactId, evidence) : null;
   const [counted, excluded] = countedEvidence(evidence, s);
   const identities = countedIdentities(counted, s);
