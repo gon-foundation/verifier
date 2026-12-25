@@ -7,7 +7,7 @@
   "type": "module",
   "engines": { "node": ">=22.18" },
   "scripts": {
-    "test": "node --test test/golden.test.ts",
+    "test": "node --test test/golden.test.ts test/registry_update.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {

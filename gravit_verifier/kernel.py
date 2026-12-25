@@ -53,7 +53,8 @@ from enum import Enum
 from typing import Any, Dict, List, Optional, Tuple
 
 from .artifact import artifact_admissibility
-from .registry import MISSING, VerifierRegistry, excluded_entry, record_is_well_formed, screen_evidence
+from .registry import MISSING, VerifierRegistry, excluded_entry, record_is_well_formed, registry_in_force, screen_evidence
+from .timestamps import parse_utc_timestamp
 
 
 # ---------------------------------------------------------------------------
@@ -375,32 +376,6 @@ def counted_identities(
 # ---------------------------------------------------------------------------
 # Freshness Bound (CANON-FRS-005)
 # ---------------------------------------------------------------------------
-
-def parse_utc_timestamp(ts: Any) -> Optional[int]:
-    """Seconds since 1970-01-01 for exactly 'YYYY-MM-DDTHH:MM:SSZ', else None.
-    Deliberately strict and hand-rolled so the Rust port matches exactly."""
-    if not isinstance(ts, str) or len(ts) != 20:
-        return None
-    if (ts[4], ts[7], ts[10], ts[13], ts[16], ts[19]) != ("-", "-", "T", ":", ":", "Z"):
-        return None
-    digits = ts[0:4] + ts[5:7] + ts[8:10] + ts[11:13] + ts[14:16] + ts[17:19]
-    if any(c not in "0123456789" for c in digits):
-        return None
-    y, mo, d = int(ts[0:4]), int(ts[5:7]), int(ts[8:10])
-    h, mi, s = int(ts[11:13]), int(ts[14:16]), int(ts[17:19])
-    leap = y % 4 == 0 and (y % 100 != 0 or y % 400 == 0)
-    month_days = [31, 29 if leap else 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
-    if not (1 <= mo <= 12 and 1 <= d <= month_days[mo - 1] and h <= 23 and mi <= 59 and s <= 59):
-        return None
-    # days_from_civil (H. Hinnant); y >= 0 here, so // and Rust's / agree.
-    yy = y - 1 if mo <= 2 else y
-    era = (yy if yy >= 0 else yy - 399) // 400
-    yoe = yy - era * 400
-    doy = (153 * (mo - 3 if mo > 2 else mo + 9) + 2) // 5 + d - 1
-    doe = yoe * 365 + yoe // 4 - yoe // 100 + doy
-    days = era * 146097 + doe - 719468
-    return days * 86400 + h * 3600 + mi * 60 + s
-
 
 def freshness_check(evidence: List["EvidenceRecord"], context: Dict[str, Any]) -> Dict[str, Any]:
     """Without a policy in `context`, only presence of a timestamp is checked.
@@ -900,15 +875,17 @@ class VerifierKernel:
         self.verifier_registry = registry
 
     def verify(self, request: VerificationRequest) -> DecisionRecord:
+        # An expired registry counts as none (docs/registry-rollback.md).
+        registry = registry_in_force(self.verifier_registry, request.context)
         bindings = self.resolver.resolve(request)
         screening = None
-        if self.verifier_registry is not None:
-            screening = screen_evidence(self.verifier_registry, request.artifact_id, request.evidence)
+        if registry is not None:
+            screening = screen_evidence(registry, request.artifact_id, request.evidence)
         state_gates = [b for b in bindings if b.get("kind", "state_gate") == BindingKind.STATE_GATE.value]
         constraints = [b for b in bindings if b.get("kind") == BindingKind.CONSTRAINT.value]
 
         counted, excluded = counted_evidence(request.evidence, screening)
-        admissibility = artifact_admissibility(request.context, request.artifact_id, self.verifier_registry,
+        admissibility = artifact_admissibility(request.context, request.artifact_id, registry,
                                                parse_utc_timestamp)
         identities = counted_identities(counted, screening)
         gevp_results: Dict[str, Dict[str, Any]] = {}
@@ -943,12 +920,12 @@ class VerifierKernel:
         record = self.composer.compose(
             state_gates, constraints, request, gevp_results, classifications, constraint_results,
             excluded_evidence=excluded,
-            registry_digest=self.verifier_registry.digest if self.verifier_registry else None,
-            trust_root_digest=self.verifier_registry.trust_root_digest if self.verifier_registry else None,
+            registry_digest=registry.digest if registry else None,
+            trust_root_digest=registry.trust_root_digest if registry else None,
         )
         record = apply_artifact_admissibility(record, admissibility)
         support = [(e, i) for e, i in zip(counted, identities) if e.result is True]
         sources = GEVPEvaluator.independent_subset([e for e, _ in support], [i for _, i in support])
-        record = apply_mandate_and_profile(record, request, self.verifier_registry, len(sources),
+        record = apply_mandate_and_profile(record, request, registry, len(sources),
                                            tuple(e.integrity_hash for e in counted))
         return apply_supersedes(record, request.context)

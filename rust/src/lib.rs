@@ -173,7 +173,14 @@ pub struct Registry {
     pub(crate) withdrawn_mandate_events: HashSet<String>,
     /// GEVP-21: schema identifiers an Artifact Statement may name (CANON-VAL-002).
     pub(crate) accepted_schemas: HashSet<String>,
+    /// registry_serial (docs/registry-rollback.md); None if absent.
+    pub serial: Option<u64>,
+    /// registry_expires in seconds since 1970; None if absent.
+    pub expires: Option<i64>,
 }
+
+/// The integers every JSON implementation reads exactly.
+const MAX_REGISTRY_SERIAL: u64 = (1 << 53) - 1;
 
 /// Pinned root public keys and how many must sign a registry; mirrors
 /// `TrustRoot` in registry.py.
@@ -348,8 +355,82 @@ impl Registry {
             }
             Some(_) => return Err(schemas_err()),
         }
-        Ok(Registry { keys, digest: sha256_hex(data), trust_root_digest: root.digest.clone(), signers, withdrawn_mandate_events, accepted_schemas })
+        let serial = match doc.get("registry_serial") {
+            None => None,
+            Some(v) => Some(v.as_u64().filter(|n| (1..=MAX_REGISTRY_SERIAL).contains(n))
+                .ok_or("registry_serial must be an integer from 1 to 2^53-1")?),
+        };
+        let expires = match doc.get("registry_expires") {
+            None => None,
+            Some(v) => Some(v.as_str().and_then(parse_utc_timestamp)
+                .ok_or("registry_expires must be a timestamp YYYY-MM-DDTHH:MM:SSZ")?),
+        };
+        Ok(Registry { keys, digest: sha256_hex(data), trust_root_digest: root.digest.clone(), signers, withdrawn_mandate_events, accepted_schemas, serial, expires })
     }
+}
+
+/// Mirrors `registry_in_force` in registry.py: None if the registry has expired
+/// at the evaluation_time of the context, or if that time is missing or invalid.
+pub fn registry_in_force<'a>(registry: Option<&'a Registry>, context: &Value) -> Option<&'a Registry> {
+    registry.filter(|r| match r.expires {
+        None => true,
+        Some(end) => context["evaluation_time"].as_str().and_then(parse_utc_timestamp).is_some_and(|now| now <= end),
+    })
+}
+
+/// Mirrors `check_registry_update` in registry.py: None if `offered` may be used
+/// for new decisions, otherwise the reason. `accepted` is the stored serial and
+/// digest. The caller stores the new serial durably, in one atomic step with this
+/// check, before the first decision (docs/registry-rollback.md).
+pub fn check_registry_update(offered: &Registry, accepted: Option<(u64, &str)>, minimum_serial: Option<u64>,
+                             previous: Option<&Registry>) -> Option<&'static str> {
+    // Without a stored serial, the serial of `previous` counts as the accepted one.
+    let accepted = accepted.or_else(|| previous.and_then(|p| p.serial.map(|n| (n, p.digest.as_str()))));
+    match offered.serial {
+        None => {
+            if accepted.is_some() || minimum_serial.is_some() {
+                return Some("registry has no serial");
+            }
+        }
+        Some(n) => {
+            if minimum_serial.is_some_and(|m| n < m) {
+                return Some("registry serial is lower than the configured minimum");
+            }
+            if let Some((serial, digest)) = accepted {
+                if n < serial {
+                    return Some("registry serial is lower than the accepted serial");
+                }
+                if n == serial && offered.digest != digest {
+                    return Some("another registry has the accepted serial");
+                }
+            }
+        }
+    }
+    previous.and_then(|p| successor_error(p, offered))
+}
+
+/// What a later registry must keep; the checks run in this order over all keys.
+fn successor_error(previous: &Registry, offered: &Registry) -> Option<&'static str> {
+    let mut pairs = Vec::new();
+    for (kid, old) in &previous.keys {
+        match offered.keys.get(kid) {
+            None => return Some("a key of the previous registry is missing"),
+            Some(new) => pairs.push((old, new)),
+        }
+    }
+    if pairs.iter().any(|(old, new)| new.operator != old.operator) {
+        return Some("the operator of a key changed");
+    }
+    if pairs.iter().any(|(old, new)| old.revoked && !new.revoked) {
+        return Some("a revoked key is no longer revoked");
+    }
+    if pairs.iter().any(|(old, new)| new.valid_from != old.valid_from) {
+        return Some("the valid_from of a key changed");
+    }
+    if !previous.withdrawn_mandate_events.is_subset(&offered.withdrawn_mandate_events) {
+        return Some("a withdrawn mandate event is no longer listed");
+    }
+    None
 }
 
 /// The exact bytes a verifier signs; None if the Record is malformed.
@@ -792,6 +873,7 @@ pub fn verify(
     context: &Value,
     registry: Option<&Registry>,
 ) -> Value {
+    let registry = registry_in_force(registry, context);
     let screening = registry.map(|r| screen(r, artifact_id, evidence));
     let (counted, excluded) = counted_evidence(evidence, screening.as_ref());
     let identities = counted_identities(&counted, screening.as_ref());

@@ -4,6 +4,7 @@ The current numbers (release, vectors, draft, keys) are in [STATUS.md](STATUS.md
 
 ## Unreleased
 
+- **Registry serial, expiry and update check (experimental, [docs/registry-rollback.md](docs/registry-rollback.md)).** An older registry that the Trust Root once signed still verifies, and could make a suspended mandate active again. A registry may now carry `registry_serial` and `registry_expires`; an invalid value rejects it. An expired registry counts as none. New function `check_registry_update` (all four implementations) tells a caller whether a registry may replace the last one it accepted; storing the accepted serial is the caller's task, and a caller that does not use the function is not protected. Registries without these members, their digests and all earlier vectors and `decision_id`s are unchanged. 57 vectors in `tests/golden/registry_update_vectors.json`; the conformance suite stays at 0.7.
 - **`tools/difftest_compare.py` checks the planned seeds (issue #100).** A seed that appears twice now gives NOT REPRODUCED. With `--seeds FIRST LAST` or `--planned FILE`, a missing or unplanned seed does too, and each is named. Without them the result line says `RESULT: REPRODUCED (listed seeds only; completeness not checked)`; a failure names its reason (differing, repeated, missing, unplanned). Before, a partial output, even a single matching line, printed REPRODUCED. Reported by Toshikatsu Oga with his A-005 receipt.
 
 ## v0.11.0 (23 Dec 2026)

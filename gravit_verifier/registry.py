@@ -23,8 +23,11 @@ from typing import Any, Dict, List, Optional, Tuple
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
+from .timestamps import parse_utc_timestamp
+
 SIGNING_DOMAIN = "gravit-evidence-v1"
 REGISTRY_SIGNING_DOMAIN = b"gravit-registry-v1\n"
+MAX_REGISTRY_SERIAL = 2 ** 53 - 1  # the integers every JSON implementation reads exactly
 
 
 class RegistryError(ValueError):
@@ -233,6 +236,7 @@ class VerifierRegistry:
     def __init__(
         self, keys: Dict[str, RegisteredKey], digest: str, trust_root_digest: str, signers: List[str],
         withdrawn_mandate_events: frozenset = frozenset(), accepted_schemas: frozenset = frozenset(),
+        serial: Optional[int] = None, expires: Optional[int] = None,
     ) -> None:
         self.keys = keys
         # GEVP-21: schema identifiers an Artifact Statement may name (CANON-VAL-002).
@@ -244,6 +248,10 @@ class VerifierRegistry:
         self.digest = digest  # SHA-256 hex of the registry file bytes
         self.trust_root_digest = trust_root_digest
         self.signers = signers  # root key_ids whose signatures verified
+        # docs/registry-rollback.md: registry_serial, and registry_expires in
+        # seconds since 1970; None when the registry does not carry the member.
+        self.serial = serial
+        self.expires = expires
 
     @classmethod
     def from_bytes(cls, data: bytes, signatures: str, trust_root: TrustRoot) -> "VerifierRegistry":
@@ -277,8 +285,15 @@ class VerifierRegistry:
         if not isinstance(schemas, list) or not all(
                 isinstance(x, str) and x and "\n" not in x and "\r" not in x for x in schemas):
             raise RegistryError("accepted_schemas must be a list of non-empty strings without line breaks")
+        serial = doc.get("registry_serial")
+        if "registry_serial" in doc and (isinstance(serial, bool) or not isinstance(serial, int)
+                                         or not 1 <= serial <= MAX_REGISTRY_SERIAL):
+            raise RegistryError("registry_serial must be an integer from 1 to 2^53-1")
+        expires = parse_utc_timestamp(doc.get("registry_expires"))
+        if "registry_expires" in doc and expires is None:
+            raise RegistryError("registry_expires must be a timestamp YYYY-MM-DDTHH:MM:SSZ")
         return cls(keys, hashlib.sha256(data).hexdigest(), trust_root.digest, signers, frozenset(withdrawn),
-                   frozenset(schemas))
+                   frozenset(schemas), serial, expires)
 
     @classmethod
     def from_file(cls, path: str | Path, trust_root: TrustRoot) -> "VerifierRegistry":
@@ -286,6 +301,63 @@ class VerifierRegistry:
         path = Path(path)
         sig_path = path.with_name(path.name + ".sig")
         return cls.from_bytes(path.read_bytes(), sig_path.read_text(encoding="utf-8"), trust_root)
+
+
+def registry_in_force(registry: Optional[VerifierRegistry], context: Any) -> Optional[VerifierRegistry]:
+    """The registry to decide with, or None if it has expired at the
+    evaluation_time of the context, or if it carries registry_expires and the
+    context has no valid evaluation_time. The caller must take evaluation_time
+    from its own clock, not from the requester."""
+    if registry is None or registry.expires is None:
+        return registry
+    now = parse_utc_timestamp(context.get("evaluation_time")) if isinstance(context, dict) else None
+    return registry if now is not None and now <= registry.expires else None
+
+
+def check_registry_update(
+    offered: VerifierRegistry, accepted_serial: Optional[int] = None, accepted_digest: Optional[str] = None,
+    minimum_serial: Optional[int] = None, previous: Optional[VerifierRegistry] = None,
+) -> Optional[str]:
+    """May `offered`, already verified by from_bytes, be used for new decisions?
+    Returns None if so, otherwise the reason (docs/registry-rollback.md).
+
+    accepted_serial and accepted_digest are what the caller stored for the
+    newest registry it accepted; minimum_serial comes from its configuration;
+    previous is the registry accepted last, if the caller still holds it; without
+    an accepted_serial its serial counts as the accepted one. After
+    None the caller stores offered.serial and offered.digest durably, in one
+    atomic step with this check, before the first decision. Not for repeating
+    an earlier decision: that uses the registry the decision names."""
+    if accepted_serial is None and previous is not None:
+        accepted_serial, accepted_digest = previous.serial, previous.digest
+    if offered.serial is None:
+        if accepted_serial is not None or minimum_serial is not None:
+            return "registry has no serial"
+    else:
+        if minimum_serial is not None and offered.serial < minimum_serial:
+            return "registry serial is lower than the configured minimum"
+        if accepted_serial is not None:
+            if offered.serial < accepted_serial:
+                return "registry serial is lower than the accepted serial"
+            if offered.serial == accepted_serial and offered.digest != accepted_digest:
+                return "another registry has the accepted serial"
+    return _successor_error(previous, offered) if previous is not None else None
+
+
+def _successor_error(previous: VerifierRegistry, offered: VerifierRegistry) -> Optional[str]:
+    """What a later registry must keep; the checks run in this order over all keys."""
+    pairs = [(old, offered.keys.get(kid)) for kid, old in previous.keys.items()]
+    if any(new is None for _, new in pairs):
+        return "a key of the previous registry is missing"
+    if any(new.operator != old.operator for old, new in pairs):
+        return "the operator of a key changed"
+    if any(old.revoked and not new.revoked for old, new in pairs):
+        return "a revoked key is no longer revoked"
+    if any(new.valid_from != old.valid_from for old, new in pairs):
+        return "the valid_from of a key changed"
+    if not previous.withdrawn_mandate_events <= offered.withdrawn_mandate_events:
+        return "a withdrawn mandate event is no longer listed"
+    return None
 
 
 def signing_message(artifact_id: str, record: Any, domain: str = SIGNING_DOMAIN) -> bytes:

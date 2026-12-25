@@ -17,7 +17,7 @@ sys.path.insert(0, str(ROOT))
 from gravit_verifier.kernel import (EpistemicState, EvidenceRecord, VerificationRequest,  # noqa: E402
                                     VerifierKernel, canonical_json, evaluation_result)
 from gravit_verifier.loader import load_bindings_from_dir  # noqa: E402
-from gravit_verifier.registry import TrustRoot, VerifierRegistry  # noqa: E402
+from gravit_verifier.registry import TrustRoot, VerifierRegistry, registry_in_force  # noqa: E402
 
 
 def main() -> int:
@@ -39,7 +39,8 @@ def main() -> int:
             req = VerificationRequest(v["name"], claimed, [EvidenceRecord.from_json(e) for e in v["evidence"]],
                                       v["context"])
             got = kernels[bool(v["use_registry"])].verify(req).to_dict()
-            ev = evaluation_result(claimed, v["context"], bool(v["use_registry"]))
+            ev = evaluation_result(claimed, v["context"], bool(v["use_registry"])
+                                   and registry_in_force(registry, v["context"]) is not None)
             out.write('{"i":%d,"got":%s,"evaluation":%s}\n' % (i, canonical_json(got), canonical_json(ev)))
         except Exception as e:  # noqa: BLE001  (a rejected input, as a panic in the other ports)
             out.write('{"i":%d,"panic":%s}\n' % (i, json.dumps(type(e).__name__ + ": " + str(e)[:200])))
