@@ -228,7 +228,7 @@ dependencies = [
 
 [[package]]
 name = "gravit-verifier-rs"
-version = "0.11.0"
+version = "0.12.0"
 dependencies = [
  "base64",
  "ed25519-dalek",

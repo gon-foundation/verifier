@@ -2,7 +2,15 @@
 
 The current numbers (release, vectors, draft, keys) are in [STATUS.md](STATUS.md).
 
-## Unreleased
+## v0.12.0 (date set at merge)
+
+Adds protection against registry rollback. **Upgrading from v0.11.0:**
+
+- **No decision changes for registries without the new members.** Decision Records, `decision_id`s, the 65 core vectors, the 197 cases of gevp-conformance 0.7 and registry digests are unchanged.
+- **A registry with an invalid `registry_serial` or `registry_expires` is rejected.** If `evaluation_time` is later than `registry_expires`, or missing or invalid while the registry has an expiry, the kernel decides as if no registry had been loaded: a named mandate is `unknown` and REJECTED, other claims reach at most Probabilistic Assessment.
+- **The protection works only if the caller uses it.** Call `check_registry_update` before accepting a new registry, store the accepted serial and digest in one atomic step, take `evaluation_time` from your own clock and pin a minimum serial next to the Trust Root (docs/registry-rollback.md). A caller that does not do this is not protected.
+- **Registries that expire must be signed again in time** by the root key holders, even if nothing changed; the period is not decided yet.
+- **`tools/difftest_compare.py`:** a partial output no longer prints REPRODUCED, and the result line has new wording. Scripts that parse it need to follow.
 
 - **Registry serial, expiry and update check (experimental, [docs/registry-rollback.md](docs/registry-rollback.md)).** An older registry that the Trust Root once signed still verifies, and could make a suspended mandate active again. A registry may now carry `registry_serial` and `registry_expires`; an invalid value rejects it. An expired registry counts as none. New function `check_registry_update` (all four implementations) tells a caller whether a registry may replace the last one it accepted; storing the accepted serial is the caller's task, and a caller that does not use the function is not protected. Registries without these members, their digests and all earlier vectors and `decision_id`s are unchanged. 57 vectors in `tests/golden/registry_update_vectors.json`; the conformance suite stays at 0.7.
 - **Compromise procedure, step 4 ([docs/compromise-resumption.md](docs/compromise-resumption.md)).** After a key is revoked, the issuer signs again, with the new key, the genuine resumptions the old key had signed; otherwise those suspensions are open again. Text only, no change of behaviour.

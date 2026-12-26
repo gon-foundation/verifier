@@ -5,7 +5,7 @@ repositories link here instead of repeating these numbers.
 
 | Item | Today |
 |---|---|
-| Reference verifier | v0.11.0, Python and Rust, Apache-2.0 |
+| Reference verifier | v0.12.0, Python and Rust, Apache-2.0 |
 | Further implementations | Go (`go/`) and TypeScript (`ts/`), same rules; the hybrid profile is in Python and Rust only |
 | Conformance suite | gevp-conformance 0.7, 197 cases, passed by Python, Rust, Go and TypeScript |
 | Golden test vectors | 65, reproduced by Python and Rust in CI |
