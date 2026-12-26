@@ -2,7 +2,7 @@
 
 The current numbers (release, vectors, draft, keys) are in [STATUS.md](STATUS.md).
 
-## v0.12.0 (date set at merge)
+## v0.12.0 (26 Dec 2026)
 
 Adds protection against registry rollback. **Upgrading from v0.11.0:**
 
