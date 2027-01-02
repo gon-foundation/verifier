@@ -1,6 +1,7 @@
 # Verifier registry policy
 
 Status: **approved by the Gravit Open Network Foundation on 2026-10-06.**
+Amended on 2027-01-02: §3 point 3 names the bytes that are signed.
 Until at least one operator has been admitted under it and the real root
 keys exist (`ROOT_KEYS.md`), the only registry in use is the test registry
 in `tests/golden/registry.json`, and no document may claim Sybil resistance
@@ -56,7 +57,9 @@ pull request that adds it:
 3. **Independence statement:** a signed statement that the operator is not
    under common control with any operator already listed (ownership,
    management, or shared infrastructure that could sign on its behalf). The
-   maintainers check this against the existing list.
+   operator signs these bytes with the key that is being added: the text
+   `gravit-independence-v1`, one line feed, then the bytes of the statement
+   file. The maintainers check the statement against the existing list.
 4. **Own key generation:** the operator generated its key pair itself; the
    Foundation never sees or holds the private key.
 5. **Proof of possession:** a signature with the new key over the text
