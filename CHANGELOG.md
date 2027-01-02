@@ -2,6 +2,10 @@
 
 The current numbers (release, vectors, draft, keys) are in [STATUS.md](STATUS.md).
 
+## Unreleased
+
+- **No changes to the decision rules from 4 January to 5 March 2027** ([docs/decision-rules-freeze.md](docs/decision-rules-freeze.md)). Security fixes and corrections of errors stay possible and are listed there.
+
 ## v0.12.0 (26 Dec 2026)
 
 Adds protection against registry rollback. **Upgrading from v0.11.0:**
